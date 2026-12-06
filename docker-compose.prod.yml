@@ -175,6 +175,13 @@ services:
       BACKEND_ORIGIN: http://backend:8080
     depends_on:
       - backend
+    healthcheck:
+      # 127.0.0.1, not localhost: nginx listens on IPv4 and busybox wget tries
+      # IPv6 first.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backup:
     image: postgres:18-alpine

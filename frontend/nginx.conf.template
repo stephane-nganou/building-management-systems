@@ -8,6 +8,14 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
     gzip_min_length 1024;
 
+    # This service's own health: nginx is serving, whatever the backend is
+    # doing. The compose healthcheck asks it.
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
     # The API is served from this same origin, which is the whole point: the
     # browser holds a session cookie for one host and the application never
     # learns that an identity provider exists. BACKEND_ORIGIN is substituted

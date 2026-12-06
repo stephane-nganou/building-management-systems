@@ -117,6 +117,14 @@ services:
         condition: service_healthy
       keycloak-sync:
         condition: service_completed_successfully
+    # The start scripts wait for it (--wait): without a healthcheck a service
+    # counts as ready the moment it runs, long before Spring answers.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
 
   frontend:
     build:
@@ -130,6 +138,13 @@ services:
       - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - backend
+    healthcheck:
+      # 127.0.0.1, not localhost: nginx listens on IPv4 and busybox wget tries
+      # IPv6 first.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # A web view of this stack's logs, live, at http://localhost:9999. Off unless
   # the "logs" profile is on: COMPOSE_PROFILES=logs in .env, or scripts/logs.sh
