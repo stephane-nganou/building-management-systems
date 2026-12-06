@@ -1036,3 +1036,75 @@ controller mappings, the 23 frontend and 276 test `/api` literals, the 40 error
 keys, the 75 decisions, the 13 tables, the image tags, the branch and commit
 names) was measured with the commands in its appendix, and every statement
 about A-Shop and HMS was read in their repositories at the commits it names.
+
+### BM-33 The documentation format of A-Shop and HMS - DONE
+
+Phase 1 of `REFACTORING.md`: documents only, no code changed, so every later
+phase has a `CONVENTIONS.md` to update and a section here to append.
+
+**Decisions** (put to the user first)
+
+- *The product name in titles*: "BMS - Hausbuch", the code's id and the name
+  users see, mirroring "HMS - Hotel Management System". Alternatives: "BMS -
+  Building Management System", or "Hausbuch" alone.
+- *Sections in merge order*, as HMS, so each builds only on what came before
+  (BM-14 before BM-12 and BM-5). Alternative: by ticket number.
+- *Comments that named `DEPLOYMENT.md`* in the production compose file, its
+  example settings, `backup.sh`, `start-prod.sh` and `logs-prod.sh` now name
+  `GO_LIVE.md` or `RESTORE.md`: comment-only edits. Alternative: leave them for
+  phase 6.
+- *The ER diagram gained `user_activity` and `api_stat_daily`* (BM-31), and now
+  matches the eleven migrations: V6's role and creator, V8's restrict rules,
+  V9's email index. Alternative: leave that to BM-39.
+- *One commit per step of the plan*, each checked before the next; the renames
+  are commits of their own, so `git log --follow` keeps the history.
+- Per the plan's review findings: the README stays, in HMS's sections (#8);
+  `BACKEND_ARCHITECTURE.md` section 5 records the siblings' list contract as
+  the target (#11); BM-32 reads "Refactoring study" here (#13).
+
+**Built**
+
+- `CLAUDE.md` (61 lines to 50) in HMS's shape, importing `@docs/CONVENTIONS.md`.
+- `docs/CONVENTIONS.md`: 64 rules under Process, Backend, Frontend and Tooling,
+  each `**Rule.** Why. (BM-nn, path::Symbol)`, from the 76 "Deliberate
+  decisions" and the siblings' Process rules. The decisions with no ticket were
+  attributed by the commit that first wrote them (`git log -S`); three came from
+  commits without an id, attributed to the pull request that merged them.
+- This file (980 lines to one section per ticket): the table rows, "For BM-nn"
+  passages, decisions, test notes and rough edges moved into their ticket;
+  BM-1, BM-6, BM-17 and BM-18, which had no passage, filled from their commits.
+- `docs/BACKEND_ARCHITECTURE.md` in HMS's numbering, for Java, with Keycloak
+  under Identity (the README's "How access works" moved there).
+- `docs/DIAGRAMS.md` (`git mv` of `ARCHITECTURE_DIAGRAMS.md`), the 18 sections
+  regrouped under HMS's seven, a CI diagram added, ER relations written
+  `PARENT ||--o{ CHILD : fk_column`, the "section N" references named.
+- `docs/PLAN.md`, `docs/RELEASE_NOTES.md` (`## Unreleased`, `## v1.0.0`, 11
+  migrations), `docs/GO_LIVE.md` and `docs/RESTORE.md` (from `DEPLOYMENT.md`,
+  deleted), `docs/ADVERSARY_REVIEW.md` (`git mv` of the folder's README) with a
+  Status column naming BM-19 to BM-24, and the missing CSP as finding 15.
+
+**Verified**
+
+- Every `BM-nn` of the old status file is in the new one (`grep -o 'BM-[0-9]*'
+  | sort -u`, old against new: none missing), every ticket in `git log` has a
+  section, and none is empty.
+- Every rule in `CONVENTIONS.md` names a ticket and a file that exists, and its
+  symbol is in that file: a script checked all 64; run before `RELEASE_NOTES.md`
+  existed, it failed on that one rule.
+- Every old decision, rough edge and "not built" bullet was looked for in the
+  new documents by its code spans or its words; the ones the script could not
+  match were reworded, and each was found by hand.
+- No link names a renamed file (`grep -rn ARCHITECTURE_DIAGRAMS`,
+  `DEPLOYMENT.md`, `ADVERSARY_REVIEW/`): the mentions left are history ("was",
+  "now") and `REFACTORING.md`'s own plan. Every relative Markdown link resolves.
+- A new session loads `CONVENTIONS.md`: `claude -p` with no tools quoted its
+  first Process rule word for word.
+- The 14 foreign keys of the migrations are the 14 relations drawn; the
+  diagrams were not rendered locally (the Mermaid CLI's browser was not run),
+  and are checked by GitHub's rendering on the pull request.
+
+**Known limitations**
+
+- `DIAGRAMS.md` and the rules are still kept by hand until BM-39's tests.
+- BM-7, BM-9, BM-10 and BM-15 are open in Jira with nothing merged; `PLAN.md`
+  maps them.
