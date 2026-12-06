@@ -32,7 +32,8 @@ or `admin` / `admin-demo-pass` for the service's administrator (users of the
 landlords sign up at http://localhost:4200/register and confirm their address
 through a link that lands in Mailpit.
 
-Keycloak takes about a minute on first start. The `keycloak-sync` service
+The start script returns once every service is healthy, about a minute on the
+first start, and fails if one is not. The `keycloak-sync` service
 applies `docker/keycloak/realm-bms.json` to the realm on every start, before
 the backend comes up; `node scripts/sync-realm.mjs` does it to a running stack
 (with `KEYCLOAK_USERS_FILE=docker/keycloak/users-demo.json` to seed the demo

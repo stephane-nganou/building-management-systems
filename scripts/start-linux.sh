@@ -18,4 +18,4 @@ echo "Backend    http://localhost:${BACKEND_PORT:-8080}"
 echo "API docs   http://localhost:${BACKEND_PORT:-8080}/swagger-ui.html"
 echo "Keycloak   http://localhost:${KEYCLOAK_PORT:-8081}  (admin / admin)"
 echo
-echo "Sign in as owner / owner, assistant / assistant, or admin / admin."
+echo "Sign in as owner / owner-demo-pass, assistant / assistant-demo-pass, or admin / admin-demo-pass."

@@ -88,6 +88,12 @@ Three details here have caused real problems and are pinned deliberately:
   `docker/keycloak/realm-bms.json` changes nothing on a stack that has already
   started; `node scripts/sync-realm.mjs` applies it to a running instance.
 
+The start scripts return once every service is healthy: they run
+`docker compose up -d --build --wait`, which waits for each healthcheck and
+fails on an unhealthy one. A service without a healthcheck counts as ready the
+moment it runs, so the backend has one (`/actuator/health`) and nginx answers
+its own `GET /health`. Every image is pinned as `version@digest`.
+
 #### In production
 
 `docker-compose.prod.yml` puts Caddy in front and closes everything else. The
@@ -127,25 +133,32 @@ flowchart TB
 
 #### CI
 
-`.github/workflows/e2e.yml`, named "tests", runs on every pull request and on
-a push to `main`, three jobs side by side. The same end to end suite runs
-before every push through `.githooks/pre-push`; CI is the gate that holds when
-a hook is skipped.
+`.github/workflows/ci.yml`, named "CI", runs on every pull request and on a
+push to `main`, four jobs side by side. A newer push to a pull request cancels
+its older run; on `main` every push keeps its own. The token is read only, and
+every action is pinned by commit. The same end to end suite runs before every
+push through `.githooks/pre-push`; CI is the gate that holds when a hook is
+skipped. Dependabot proposes every pin's next version weekly
+(`.github/dependabot.yml`), and CI is that pull request's gate too.
 
 ```mermaid
 flowchart LR
     pr["pull request,<br/>push to main"]
     hook["pre-push hook<br/>scripts/e2e.sh"]
+    bot["Dependabot, weekly<br/>maven, npm, actions,<br/>Dockerfiles, compose"]
 
-    subgraph ci["e2e.yml: tests"]
-        backend["backend<br/>mvn test, Postgres 18<br/>through Testcontainers"]
-        frontend["frontend<br/>npm test (Vitest)"]
-        e2e["end to end<br/>scripts/e2e.sh: the whole stack<br/>on its own compose project,<br/>Playwright, Chromium"]
+    subgraph ci["ci.yml: CI"]
+        backend["Backend<br/>mvn test, Postgres 18<br/>through Testcontainers"]
+        frontend["Frontend<br/>npm test (Vitest),<br/>npm run build, budgets"]
+        e2e["End-to-end<br/>scripts/e2e.sh: the whole stack<br/>on its own compose project,<br/>Playwright, Chromium"]
+        docker["Docker stack<br/>start-linux.sh --wait, health URLs,<br/>stop-linux.sh, nothing left,<br/>shellcheck, prod compose config,<br/>caddy validate"]
     end
 
+    bot --> pr
     pr --> backend
     pr --> frontend
     pr --> e2e
+    pr --> docker
     e2e -->|"on failure"| report[("playwright-report<br/>kept 7 days")]
 ```
 
