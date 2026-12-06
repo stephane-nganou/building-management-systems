@@ -26,6 +26,14 @@ only, so going back is safe only when the release ran none.
   API needs the `kc-admin-api` scope on `bms-backend`, which `keycloak-sync`
   applies on start. **The operator must**: nothing; the next start pulls the
   pinned images.
+- The API is versioned by URL (BM-35): `/api/v1/...` instead of `/api/...`,
+  the sign in flow included (`/api/v1/auth/login/keycloak`). The version is one
+  setting, `API_VERSION` (`v1` when unset), given by compose to the backend,
+  the frontend's build and the realm's redirect URI. The old paths answer 404;
+  Swagger stays at `/swagger-ui.html`. The Metrics screen's signed PDF count
+  includes the days before. **The operator must**: rebuild the frontend with
+  the backend (`scripts/start-prod.sh` does both); `keycloak-sync` moves the
+  redirect URI on start. A phone client calling `/api/...` must add `/v1`.
 
 ## v1.0.0 - 2026-10-07
 

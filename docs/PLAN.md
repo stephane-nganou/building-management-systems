@@ -66,7 +66,7 @@ Process). Decisions with more than one defensible answer go to the user first.
 
 - **E1.1 The documentation format** - BM-33, done.
 - **E1.2 Branches, commits, `ci.yml`, Dependabot, pinned images** - BM-34.
-- **E1.3 The API versioned by URL** (`/api/v1`) - BM-35.
+- **E1.3 The API versioned by URL** (`/api/v1`) - BM-35, done.
 - **E1.4 One error envelope with stable codes** - BM-36.
 - **E1.5 The Angular client in HMS's layout** - BM-37.
 - **E1.6 Releases, off-site backups, the restore drill** - BM-38.

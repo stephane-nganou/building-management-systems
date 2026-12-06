@@ -61,10 +61,10 @@ flowchart TB
     other["Other clients<br/>a mobile app, say"]
 
     spa -->|"static bundle"| fe
-    spa -->|"/api/**, session cookie,<br/>XSRF header, Accept-Language"| fe
+    spa -->|"/api/v1/**, session cookie,<br/>XSRF header, Accept-Language"| fe
     fe -->|"proxy_pass /api"| be
     nav -.->|"sign in page, sign out"| kc
-    other -->|"/api/**, Bearer token"| be
+    other -->|"/api/v1/**, Bearer token"| be
     be -->|"authorization code exchange,<br/>userinfo, JWKS"| kc
     be -->|"admin REST API,<br/>client credentials"| kc
     be -->|"JDBC, Flyway on start"| db
@@ -538,15 +538,15 @@ The sidebar and the router read the same list, `NAV_ENTRIES`, so a screen can
 never be advertised in the navigation while its route refuses to load.
 
 "Signed in" is not a flag the page can read any more, because the session is a
-cookie it cannot see. It is a question with one answer: whether `/api/me`
+cookie it cannot see. It is a question with one answer: whether `/api/v1/me`
 replies. That is also why the password screen is guarded from both sides, so it
 exists exactly while it is required and not a moment longer.
 
 ```mermaid
 flowchart TB
     start(["Router matches a path"]) --> load["authGuard: session.load(),<br/>once per session"]
-    load --> signed{"did /api/me answer?"}
-    signed -->|"no, it was 401"| login["AuthService.signIn(currentPath)<br/>navigates to /api/auth/login/keycloak"]
+    load --> signed{"did /api/v1/me answer?"}
+    signed -->|"no, it was 401"| login["AuthService.signIn(currentPath)<br/>navigates to /api/v1/auth/login/keycloak"]
     login --> stop1(["route does not match"])
     signed -->|yes| handed{"mustChangePassword?"}
     handed -->|yes| pw(["UrlTree to /password,<br/>the only screen there is"])
@@ -1029,22 +1029,22 @@ sequenceDiagram
 
     U->>B: opens http://localhost:4200/buildings
     B->>G: router matches a route, canMatch runs
-    G->>A: GET /api/me
+    G->>A: GET /api/v1/me
     A-->>G: 401, never a redirect
     Note over G,A: A redirect to another host is unreadable to a<br/>background request. The browser would follow it<br/>and hand back an opaque failure.
-    G->>A: navigate to /api/auth/login/keycloak<br/>?redirect=/buildings&ui_locales=fr
+    G->>A: navigate to /api/v1/auth/login/keycloak<br/>?redirect=/buildings&ui_locales=fr
     A->>A: LoginReturnPathFilter keeps the path in the session
     A-->>K: 302 to /protocol/openid-connect/auth<br/>code + PKCE S256, ui_locales
     K-->>U: sign in page, bms theme, in that language
     U->>K: credentials
-    K-->>A: 302 to /api/auth/callback/keycloak with the code
+    K-->>A: 302 to /api/v1/auth/callback/keycloak with the code
     A->>K: code + verifier, client secret
     K-->>A: ID token, access token
     A->>K: userinfo
     A->>A: realm_access.roles from the ID token<br/>to ROLE_OWNER / ROLE_ASSISTANT
     A-->>B: 302 to http://localhost:4200/buildings<br/>Set-Cookie: JSESSIONID, HttpOnly
     B->>G: guards run again, now with a session
-    G->>A: GET /api/me, cookie only
+    G->>A: GET /api/v1/me, cookie only
     A->>F: filter chain, /api/** only
     F->>DB: find app_user by keycloak_id
     alt no local record yet
@@ -1068,7 +1068,7 @@ cookie alone could otherwise authorize are covered by the forgery token in
 
 The profile is still loaded by the guards rather than an app initializer.
 Angular starts every initializer at once without waiting for the one before,
-and a failed `/api/me` is deliberately not remembered, so the next guard tries
+and a failed `/api/v1/me` is deliberately not remembered, so the next guard tries
 again rather than stranding the user because the backend was a moment slower to
 start than the browser.
 
@@ -1093,17 +1093,17 @@ sequenceDiagram
     H->>B: signs in with the handed over password
     Note over H,K: An ordinary password as far as Keycloak is<br/>concerned, so the sign in flow just works.
     B->>G: canMatch on /expenses
-    G->>A: GET /api/me
+    G->>A: GET /api/v1/me
     A-->>G: mustChangePassword: true
     G-->>B: UrlTree to /password, no other screen matches
     H->>P: new password, twice
-    P->>A: POST /api/auth/password, XSRF header
+    P->>A: POST /api/v1/auth/password, XSRF header
     A->>S: changePassword(userId, newPassword)
     S->>DB: load app_user inside this transaction
     S->>K: PUT reset-password, temporary false
     S->>DB: must_change_password = false
     A-->>P: 204
-    P->>A: GET /api/me again
+    P->>A: GET /api/v1/me again
     P-->>H: lands on the first screen they may see
 ```
 
@@ -1138,7 +1138,7 @@ sequenceDiagram
     participant DB as Postgres
 
     U->>B: name, email, password
-    B->>A: POST /api/auth/register, no session
+    B->>A: POST /api/v1/auth/register, no session
     A->>S: createOwner(email, first, last, password)
     S->>DB: find by email, ignoring case
     alt the email is already taken
@@ -1194,7 +1194,7 @@ sequenceDiagram
     participant R as BuildingRepository
     participant DB as Postgres
 
-    B->>SEC: GET /api/buildings, Accept-Language: fr<br/>session cookie, or Bearer token
+    B->>SEC: GET /api/v1/buildings, Accept-Language: fr<br/>session cookie, or Bearer token
     alt a browser this backend signed in
         SEC->>SEC: read the session, OidcUser principal
     else any other client
@@ -1252,7 +1252,7 @@ sequenceDiagram
     participant DB as Postgres
 
     O->>B: email, name, ticks permissions
-    B->>C: POST /api/assistants
+    B->>C: POST /api/v1/assistants
     C->>S: grant(request)
     S->>DB: find app_user by email
     alt the person already has an account
@@ -1271,7 +1271,7 @@ sequenceDiagram
 
     Note over O: later
     O->>B: reset password
-    B->>C: POST /api/assistants/{id}/password
+    B->>C: POST /api/v1/assistants/{id}/password
     C->>S: resetPassword(assignmentId)
     S->>AS: resetPassword(user)
     AS->>K: PUT reset-password, temporary true
@@ -1306,7 +1306,7 @@ sequenceDiagram
     participant DB as Postgres
 
     U->>B: tenant, type RENT, period, dates
-    B->>C: POST /api/invoices, Accept-Language
+    B->>C: POST /api/v1/invoices, Accept-Language
     C->>S: create(request)
     S->>TS: require(tenantId, INVOICE_WRITE)
     TS->>AC: accessibleOwnerIds(INVOICE_WRITE)
@@ -1353,7 +1353,7 @@ sequenceDiagram
     participant DB as Postgres
 
     U->>B: Download
-    B->>C: GET /api/invoices/{id}/pdf, Accept-Language: fr
+    B->>C: GET /api/v1/invoices/{id}/pdf, Accept-Language: fr
     Note over C: @Transactional(readOnly = true) on the method,<br/>so lazy associations can still be walked
     C->>S: require(id, INVOICE_READ)
     S->>DB: invoice scoped to accessible owners
@@ -1391,7 +1391,7 @@ sequenceDiagram
     participant IR as InvoiceRepository
     participant ER as ExpenseRepository
 
-    B->>C: GET /api/reports/profit-loss?from&to&buildingId
+    B->>C: GET /api/v1/reports/profit-loss?from&to&buildingId
     C->>P: report(from, to, buildingId)
     P->>P: refuse to > from reversed, error.report.dateOrder
     P->>AC: accessibleOwnerIds(REPORT_READ)
