@@ -8,7 +8,8 @@ if (-not (Test-Path '.env')) {
     Copy-Item '.env.example' '.env'
 }
 
-docker compose up --build -d
+# --wait returns once every service is healthy, and fails if one is not.
+docker compose up -d --build --wait
 if ($LASTEXITCODE -ne 0) { throw 'docker compose failed to start the stack.' }
 
 Write-Host ''
@@ -17,5 +18,4 @@ Write-Host 'Backend    http://localhost:8080'
 Write-Host 'API docs   http://localhost:8080/swagger-ui.html'
 Write-Host 'Keycloak   http://localhost:8081  (admin / admin)'
 Write-Host ''
-Write-Host 'Sign in as owner / owner, assistant / assistant, or admin / admin.'
-Write-Host 'Keycloak takes about a minute on the first run while it imports the realm.'
+Write-Host 'Sign in as owner / owner-demo-pass, assistant / assistant-demo-pass, or admin / admin-demo-pass.'

@@ -44,3 +44,6 @@ Thumbs.db
 
 # Logs saved by scripts/logs.sh --save
 /logs/
+
+# A local IDE tool's Java upgrade workspace, never part of the project
+/.github/modernize/

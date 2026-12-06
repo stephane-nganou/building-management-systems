@@ -74,8 +74,9 @@ from Let's Encrypt. Everything is served from one domain:
   scripts/start-prod.sh
   ```
 
-  The first start builds the images and takes a few minutes. When
-  `scripts/start-prod.sh` lists every service as running, open
+  The first start builds the images and takes a few minutes.
+  `scripts/start-prod.sh` returns once every service is healthy, and fails if
+  one is not. Then open
   `https://<BMS_DOMAIN>` and sign in as `BMS_ADMIN_USERNAME` with
   `BMS_ADMIN_PASSWORD`. Keycloak asks for a new password straight away; the
   one in `.env.production` works only once. From the **Accounts** screen, sign

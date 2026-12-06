@@ -24,6 +24,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `IMPLEMENTATION_STATUS.md`), then a `### BM-nn Title - DONE` section appended
   there, and this file updated if a rule changed. (BM-33,
   `docs/IMPLEMENTATION_STATUS.md`)
+- **A branch is `BM-nn-slug`, a commit `BM-nn Sentence-case summary`**: no
+  `feat/` or `fix/` prefix, no colon after the id. A commit for two tickets
+  names both, `BM-nn BM-mm ...`. The names are the siblings', so the three
+  projects read alike. (BM-34, `docs/CONVENTIONS.md`)
 - **Decisions with more than one defensible answer go to the user first**, and
   the section records them with the alternatives. (BM-23,
   `docs/IMPLEMENTATION_STATUS.md`)
@@ -130,6 +134,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **Accounts are created through Keycloak's admin REST API** with a plain
   `RestClient`, the account and its password in one call. (BM-3, BM-21,
   `identity/KeycloakAdminClient.java`)
+- **The service account asks for the `kc-admin-api` scope**, optional on
+  `bms-backend`, so only its token carries the admin API's audience; since
+  Keycloak 26.8.2 the admin API answers 401 without it. (BM-34,
+  `identity/KeycloakAdminClient.java::accessToken`)
 - **Changing a password needs the current one**, checked through the
   `bms-password-check` client. (BM-24, `identity/AccountService.java::changePassword`)
 - **No start with a known secret**: a blank or committed client secret and a
@@ -217,6 +225,24 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 
 ## Tooling
 
+- **Every build input is pinned**: actions by commit with the release as a
+  comment, images as `version@digest`, and Dependabot proposes the next of
+  each weekly. Postgres's pin in `AbstractIntegrationTest` is the one it does
+  not see, moved by hand with the compose files, and given by digest alone:
+  Testcontainers refuses `postgres:tag@digest`. nginx stays on its stable
+  series (an even minor) and Postgres within its major; both are moved past
+  them by hand. (BM-34, `.github/dependabot.yml`)
+- **The start scripts wait until every service is healthy**
+  (`up -d --build --wait`), so a service gets a healthcheck: without one it
+  counts as ready the moment it runs. nginx answers `GET /health`, asked at
+  `127.0.0.1`, since busybox `wget` tries IPv6 first. (BM-34,
+  `docker-compose.yml`)
+- **`ci.yml` is the gate**: Backend, Frontend (with the production build),
+  End-to-end and Docker stack, the four checks branch protection requires.
+  The Docker job starts and stops the development stack and checks the
+  production files as written: shellcheck, the compose file resolved on the
+  example settings, `caddy validate`. Nothing is path-filtered, as a skipped
+  required job never resolves. (BM-34, `.github/workflows/ci.yml`)
 - **nginx sends a strict Content-Security-Policy** with `index.html`; critical
   CSS inlining is off, and `csp.spec.ts` fails on any violation. (BM-24,
   `frontend/e2e/csp.spec.ts`)

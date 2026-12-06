@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: bms-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bms}
@@ -23,13 +23,13 @@ services:
   # owner's address. Read them at http://localhost:8025; the end to end suite
   # reads them through its API.
   mailpit:
-    image: axllent/mailpit:v1.31.3
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     container_name: bms-mailpit
     ports:
       - "${MAILPIT_PORT:-8025}:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.3
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     container_name: bms-keycloak
     command: ["start-dev", "--import-realm"]
     environment:
@@ -68,7 +68,7 @@ services:
   # started once never sees later changes to realm-bms.json. This applies the
   # export on every start, before the backend comes up.
   keycloak-sync:
-    image: node:24-alpine
+    image: node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
     container_name: bms-keycloak-sync
     command: ["node", "/app/scripts/sync-realm.mjs"]
     environment:
@@ -117,6 +117,14 @@ services:
         condition: service_healthy
       keycloak-sync:
         condition: service_completed_successfully
+    # The start scripts wait for it (--wait): without a healthcheck a service
+    # counts as ready the moment it runs, long before Spring answers.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
 
   frontend:
     build:
@@ -130,6 +138,13 @@ services:
       - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - backend
+    healthcheck:
+      # 127.0.0.1, not localhost: nginx listens on IPv4 and busybox wget tries
+      # IPv6 first.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # A web view of this stack's logs, live, at http://localhost:9999. Off unless
   # the "logs" profile is on: COMPOSE_PROFILES=logs in .env, or scripts/logs.sh
@@ -137,7 +152,7 @@ services:
   # shell stay off, as they are by default. The socket is mounted read only, but
   # that does not limit the Docker API, which is why it answers on localhost.
   logs:
-    image: amir20/dozzle:v11.1.3
+    image: amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b0bcb7cfa8df569f56d
     container_name: bms-logs
     profiles: ["logs"]
     environment:

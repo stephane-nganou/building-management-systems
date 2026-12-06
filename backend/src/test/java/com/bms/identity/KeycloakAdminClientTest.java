@@ -74,6 +74,27 @@ class KeycloakAdminClientTest {
         server.verify();
     }
 
+    /** Without the scope Keycloak 26.8.2 answers every admin call with 401. */
+    @Test
+    void theServiceAccountAsksForTheAdminApiAudience() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(PROPERTIES.serverUrl());
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://keycloak:8080/realms/bms/protocol/openid-connect/token"))
+                .andExpect(content().formDataContains(Map.of(
+                        "grant_type", "client_credentials",
+                        "scope", "kc-admin-api")))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"access_token\":\"a-token\"}"));
+        server.expect(requestTo("http://keycloak:8080/admin/realms/bms/users/kc-id/reset-password"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        KeycloakAdminClient client = new KeycloakAdminClient(builder.build(), PROPERTIES);
+
+        client.resetPassword("kc-id", "new-secret");
+
+        server.verify();
+    }
+
     @Test
     void disablingSendsOnlyTheEnabledFlag() {
         RestClient.Builder builder = RestClient.builder().baseUrl(PROPERTIES.serverUrl());

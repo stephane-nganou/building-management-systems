@@ -9,5 +9,5 @@ if [ ! -f .env.production ]; then
   exit 1
 fi
 
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
 docker compose -f docker-compose.prod.yml --env-file .env.production ps

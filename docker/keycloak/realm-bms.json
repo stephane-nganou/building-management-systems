@@ -79,6 +79,9 @@
         "roles",
         "email"
       ],
+      "optionalClientScopes": [
+        "kc-admin-api"
+      ],
       "protocolMappers": [
         {
           "name": "realm roles in id token",

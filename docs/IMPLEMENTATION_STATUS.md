@@ -1171,3 +1171,115 @@ Left: the ER entities stay upper case, unlike HMS's lower case table names.
 - `DIAGRAMS.md` and the rules are still kept by hand until BM-39's tests.
 - BM-7, BM-9, BM-10 and BM-15 are open in Jira with nothing merged; `PLAN.md`
   maps them.
+
+### BM-34 Process and CI in the siblings' shape - DONE
+
+Phase 2 of `REFACTORING.md`: the branch and commit names, one pinned `ci.yml`
+with a Docker stack job, Dependabot, and every image pinned by digest. Done in
+the order of review finding #12: `--wait` and the health endpoints first, so
+the Docker job has something to wait for.
+
+**Decisions** (put to the user first)
+
+- *nginx moves to the stable series, 1.30.8*, from 1.27 (an old mainline), as
+  HMS; Dependabot proposes its patches only. Alternative: the newest 1.27.
+- *Production starts with `--wait` too*, with the frontend's healthcheck in
+  `docker-compose.prod.yml`; BM-38's `prod.sh` keeps it. Alternative: leave
+  production to BM-38.
+- *The Testcontainers image is pinned* to the compose files' Postgres and
+  moved by hand. Alternative: leave it floating.
+- *HMS's job names*: Backend, Frontend, End-to-end, Docker stack. Alternative:
+  today's names plus the new job.
+- *Keycloak 26.8.2 is kept, with the `kc-admin-api` scope* (see Bugs).
+  Alternative: pin 26.7.3 and move later. The scope is optional on
+  `bms-backend` and asked for by the client credentials request only, so a
+  user's token never carries the admin API's audience (a default scope would
+  have put it in every token).
+- *Each image pinned at the newest release of its current series*: Postgres
+  18.7, Caddy 2.11.9, Keycloak 26.8.2, node 24.23.0, nginx 1.30.8, mailpit
+  1.34.1, Dozzle 11.6.1, Maven 3.9.16, Temurin 25.0.5. Dependabot never
+  proposes a Postgres major: a new major does not open the old data directory.
+- The env example keeps its name, `.env.production.example`; BM-38 renames it
+  and updates `ci.yml` with it.
+
+**Built**
+
+- `frontend/nginx.conf.template`: `location = /health`. Healthchecks for the
+  development backend (`/actuator/health`) and both frontends (`wget` at
+  `127.0.0.1`). The four start scripts run `up -d --build --wait`; they also
+  print the demo users' real passwords (`owner-demo-pass`, not `owner`).
+- `.github/workflows/ci.yml` (`git mv` of `e2e.yml`, named "CI"): read-only
+  token, superseded pull request runs cancelled, every action pinned by commit
+  with its release, the frontend's production build, and the Docker stack job:
+  start, three health URLs, stop, no `bms-` container left, `shellcheck`, the
+  production compose file resolved on the example with dummy secrets,
+  `caddy validate` on the image the production compose names.
+- `.github/dependabot.yml`: maven, npm, github-actions, docker (both
+  Dockerfiles), docker-compose; weekly, one group each.
+- Every image in both compose files, both Dockerfiles and
+  `AbstractIntegrationTest` as `version@digest` (Testcontainers by digest
+  alone).
+- `KeycloakAdminClient.accessToken` asks for `scope=kc-admin-api`;
+  `realm-bms.json` makes the scope optional on `bms-backend`.
+- CONVENTIONS: the naming rule (Process), the pinning, `--wait` and CI rules
+  (Tooling), the admin API scope (Identity). `DIAGRAMS.md` section 1: the CI
+  diagram with four jobs and Dependabot, the start scripts' wait. README,
+  `GO_LIVE.md` and `RELEASE_NOTES.md` follow.
+
+**Verified**
+
+- `--wait` with a one-shot service: a throwaway compose file showed an
+  exit-0 service does not fail it, and a service with no healthcheck counts
+  as ready as soon as it runs, which is why the backend and frontend needed
+  one. The development stack came up healthy and the three URLs answered.
+  Bite-check: a backend healthcheck that cannot pass makes `start-mac.sh` exit
+  1 with "container bms-backend is unhealthy". After the stop script, no `bms-`
+  container is left.
+- `caddy validate` passes on the Caddyfile and fails on a broken one
+  ("unrecognized directive: reverse_proxie"). The production compose file
+  resolves with the eight blank secrets given; it does not need
+  `secrets/signing.p12`. `shellcheck scripts/*.sh` is clean. The frontend's
+  production build has no budget warning (413 kB initial).
+- Every digest is the tag's multi-arch index (`docker buildx imagetools
+  inspect`); Caddy's and nginx's match HMS's pins. Keycloak's `keycloak.v2`
+  `login.ftl`, which the sign in theme copies, is identical in 26.7.3 and
+  26.8.2.
+- The `kc-admin-api` fix: the same token got 200 from 26.7.3 and 401 from
+  26.8.2, and the Host header made no difference. With the scope assigned, the
+  token gains the audience `http://localhost:8081/admin/realms/bms` and gets
+  200. A realm created before the change takes the scope from `keycloak-sync`
+  on start (sign up answered 201). `theServiceAccountAsksForTheAdminApiAudience`
+  is bite-checked: it fails with the scope line removed.
+- CI on the pull request: the four jobs green on the first run. Bite-check in
+  CI: a commit breaking the Caddyfile (`reverse_proxie`) failed the Docker
+  stack job at "Caddy accepts its configuration" alone, every other step
+  green; the next commit reverts it.
+- Suites: backend 168 (`mvn test`, in the pinned Maven image, as this machine
+  has no JDK), frontend unit 93, end to end 27. No screen changed, so there
+  was no walk in a browser; the end to end suite signs in through the 26.8.2
+  sign in page.
+
+**Bugs found**
+
+- *Keycloak 26.8.2 answered every admin call with 401*: signing up, adding an
+  owner and adding an assistant failed (7 end to end specs). 26.8.2's admin
+  API checks the token's audience, which only the new `kc-admin-api` client
+  scope adds; Keycloak gives it to its own clients on upgrade, not to ours.
+- *Testcontainers refused `postgres:18.7-alpine@sha256:...`*: it reads the
+  tag as part of the image name, which then is no substitute for `postgres`.
+  Pinned by digest alone.
+- *This machine's `node_modules` held Windows' esbuild*; `npm ci` restored it.
+
+**Review**: three reviewers, for correctness, conventions and simplicity. None
+found a bug. From the simplicity review: the timeout comment above `jobs:`
+reworded, and the scope test calls `resetPassword` like its neighbour. Left:
+the Playwright cache's two install steps (from the CI timeouts fix), the
+dev/prod healthcheck timings, and `scripts/e2e.sh`'s own wait loop, which
+`--wait` could replace (a follow-up).
+
+**Known limitations**
+
+- `.github/modernize/` was never tracked (its own `.gitignore` is `**/*`), so
+  there was nothing to remove in git; a local copy is deleted by hand.
+- Branch protection is changed by hand in GitHub to require the four new job
+  names.
