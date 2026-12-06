@@ -238,6 +238,10 @@ public class KeycloakAdminClient {
     private String accessToken() {
         MultiValueMap<String, String> form = clientForm(properties.clientId());
         form.add("grant_type", "client_credentials");
+        // Since Keycloak 26.8.2 the admin API answers 401 unless the token carries
+        // its audience, which this optional scope adds. Asked for here only, so a
+        // user's token from the same client never carries it.
+        form.add("scope", "kc-admin-api");
 
         Map<String, Object> body;
         try {

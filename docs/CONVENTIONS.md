@@ -134,6 +134,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **Accounts are created through Keycloak's admin REST API** with a plain
   `RestClient`, the account and its password in one call. (BM-3, BM-21,
   `identity/KeycloakAdminClient.java`)
+- **The service account asks for the `kc-admin-api` scope**, optional on
+  `bms-backend`, so only its token carries the admin API's audience; since
+  Keycloak 26.8.2 the admin API answers 401 without it. (BM-34,
+  `identity/KeycloakAdminClient.java::accessToken`)
 - **Changing a password needs the current one**, checked through the
   `bms-password-check` client. (BM-24, `identity/AccountService.java::changePassword`)
 - **No start with a known secret**: a blank or committed client secret and a
