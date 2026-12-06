@@ -797,7 +797,7 @@ erDiagram
         varchar email UK "lower(email), BM-24"
         varchar first_name
         varchar last_name
-        varchar role "OWNER ASSISTANT ADMIN (BM-19)"
+        varchar role "OWNER ASSISTANT ADMIN NONE (BM-19, BM-23)"
         uuid created_by_owner_id FK "an assistant's creator, on delete set null"
         boolean must_change_password "handed over, not yet replaced"
         boolean suspended "refused everywhere by the administrator"
