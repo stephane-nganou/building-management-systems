@@ -1,0 +1,145 @@
+# BMS - Hausbuch
+
+The plan: what the product is for, who uses it, what it shares with its
+siblings, and the backlog still to build, mirrored into the Jira project
+**BM**. What is built is `IMPLEMENTATION_STATUS.md`, one section per ticket.
+
+## 1. Vision
+
+A multi-tenant SaaS for private landlords who own one or more apartment
+buildings: their apartments and tenants, the running costs and why they were
+spent, rent and cold water invoices as signed PDFs, and a profit and loss
+statement per building and overall for the tax declaration. An owner can hand
+parts of the work to assistants, permission by permission. It speaks English,
+French and German, and keeps each building's books in its own currency, so a
+landlord with a building in Berlin and one in Douala sees both.
+
+Sold as a subscription with a free first month, managed by the service's
+administrator; first offered as a free pilot in Germany (`GO-LIVE-PART-1.md`).
+
+## 2. Research - the processes a landlord runs
+
+- **Set up**: a building, its apartments (label, floor, size, rooms, rent and
+  utilities advance), and a tenant per let apartment (lease dates, deposit).
+- **Every month**: a rent invoice per tenant, a cold water invoice when the
+  meter is read; mark them sent and paid; record what the building cost and why.
+- **Every year**: the profit and loss per building for the tax declaration,
+  from issued invoices and recorded expenses; records kept, never deleted
+  (BM-20).
+- **Help**: an assistant (a family member, a caretaker, a bookkeeper) given
+  read or write access to exactly the areas they handle.
+- **When a tenant leaves**: the tenant marked inactive, the deposit settled, the
+  apartment vacant.
+
+## 3. Architecture - what BMS shares with A-Shop and HMS
+
+BMS takes its documentation format, its process and, phase by phase, its
+mechanics from its siblings A-Shop and HMS (`REFACTORING.md`, BM-32): a lean
+`CLAUDE.md` importing `CONVENTIONS.md`, one status section per ticket, an API
+versioned by URL, one error envelope with stable codes, one `ci.yml`, gated
+release and restore scripts, diagrams kept honest by a test.
+
+Where it differs, and stays different:
+
+- **Java, not Python.** Spring Boot 4.1, Java 25, Maven, Flyway, JUnit and
+  Testcontainers; the siblings' rules are translated (`REFACTORING.md`,
+  section 4).
+- **Keycloak, not the siblings' own sessions.** The backend is Keycloak's
+  client; the browser holds a session cookie and the phone will hold a bearer
+  token (`BACKEND_ARCHITECTURE.md`, section 3).
+- **Postgres only**, in tests too: no SQLite dialect beside Flyway's scripts.
+
+## 4. Roles
+
+| Role | Can |
+|---|---|
+| Owner (`owner` realm role) | Everything on their own buildings, assistants, reports; read only outside a subscription period |
+| Assistant (`assistant`) | What each owner they work for granted, among 11 permissions (read or write per area, reports) |
+| Administrator (`admin`) | Accounts (sign owners up, periods, suspension), Metrics, Announcements; no owner data |
+
+## 5. Backlog
+
+Epics `E1`..`E5`. Every story ends the siblings' way (`CONVENTIONS.md`,
+Process). Decisions with more than one defensible answer go to the user first.
+
+### E1 - The refactoring to the siblings' architecture (`REFACTORING.md`)
+
+- **E1.1 The documentation format** - BM-33, done.
+- **E1.2 Branches, commits, `ci.yml`, Dependabot, pinned images** - BM-34.
+- **E1.3 The API versioned by URL** (`/api/v1`) - BM-35.
+- **E1.4 One error envelope with stable codes** - BM-36.
+- **E1.5 The Angular client in HMS's layout** - BM-37.
+- **E1.6 Releases, off-site backups, the restore drill** - BM-38.
+- **E1.7 Diagrams and public routes kept honest by tests** - BM-39.
+- **E1.8 The Flutter phone app** - BM-40. The API already accepts a bearer
+  token; the realm needs a public client with PKCE for it.
+
+### E2 - Before the pilot (`GO-LIVE-PART-1.md`)
+
+- **E2.1 Legal pages**: an Impressum and a privacy policy, and a feedback link
+  in the app.
+- **E2.2 Real contact details** on the landing page: `CONTACTS` in
+  `frontend/src/app/features/home-content.ts` holds placeholders.
+- **E2.3 Delete an account, or export its data**, from the app. Until then it is
+  done by hand on request.
+- **E2.4 Subscription reminder and a manage subscription panel** - BM-15: today
+  nobody is told before a period runs out.
+
+### E3 - Billing
+
+- **E3.1 Payment**: an administrator records periods by hand; nothing charges an
+  owner or renews a subscription on its own.
+
+### E4 - The product, deeper
+
+- **E4.1 Email invoices to tenants**; today they are downloaded as PDF.
+- **E4.2 Cold water meter readings**; a cold water invoice takes its lines
+  directly.
+- **E4.3 Attachments or receipts on expenses.**
+- **E4.4 Every list a page** in the siblings' contract (`BACKEND_ARCHITECTURE.md`,
+  section 5): today expenses and invoices are pages of 50 and every other list
+  returns all rows.
+- **E4.5 A trusted timestamp** on the invoice signature (PAdES B-T) and long term
+  validation data; both need an outside timestamp authority.
+- **E4.6 More languages.** Adding one is listed in BM-29's section.
+
+### E5 - Hardening and operations
+
+- **E5.1 Several backend replicas** - BM-10: the session, the registration rate
+  limit and the request counts live in one backend's memory (Spring Session on
+  Postgres or Redis first).
+- **E5.2 Protection against XSS** - BM-9: a strict CSP (BM-24) and no token in
+  the page (BM-8) are in place; what remains is to be decided with the ticket.
+- **E5.3 Sender constrained tokens** (DPoP) for the clients that carry one, the
+  phone app first; the browser carries none.
+- **E5.4 Tests**: component tests for individual screens, and end to end
+  coverage of the invoice screens and the profit and loss report
+  (`invoice-signature.spec.ts` drives the invoice API only).
+- **E5.5 Alerting** on a failed backup, a certificate not renewed, a service
+  restarting (phase 6 brings `backup-age.sh`).
+
+## 6. Decisions open (put to the user when the ticket is picked up)
+
+| Ticket | Decision | Recommendation |
+|---|---|---|
+| BM-34 | Branch and commit naming moved to `BM-nn-slug` and `BM-nn Summary` | HMS's, as `REFACTORING.md` phase 2 |
+| BM-35 | Whether the sign in flow moves under `/api/v1` | `REFACTORING.md` section 8, finding 12 |
+| BM-36 | The validation `fields` shape | HMS's (`loc`, `msg`, `type`), so the copied client works (finding 7) |
+| E3.1 | Payment provider | Stripe, as HMS |
+| E4.4 | When every list becomes a page | With BM-36, which touches every screen anyway |
+| BM-9 | What XSS protection remains beyond the CSP | Ask the reporter what was meant |
+
+## 7. Jira mapping
+
+Project **BM**. Done (merged): BM-1, BM-3 to BM-6, BM-8, BM-11 to BM-14, BM-16
+to BM-26, BM-28 to BM-33, each a section of `IMPLEMENTATION_STATUS.md`. BM-2
+and BM-27 do not exist.
+
+| Plan id | Jira | State |
+|---|---|---|
+| E1.1 .. E1.8 | BM-33 .. BM-40 | BM-33 done, the rest open |
+| E2.4 | BM-15 | open, nothing merged |
+| E5.1 | BM-10 | open |
+| E5.2 | BM-9 | open |
+| - | BM-7 "Keycloak importing realm" | open in Jira; the realm sync of BM-11 does it |
+| E2.1 .. E2.3, E3, E4, E5.3 .. E5.5 | not yet in Jira | - |
