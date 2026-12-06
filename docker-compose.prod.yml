@@ -88,6 +88,7 @@ services:
       KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_PORT:-8081}/auth
       # Read by the realm import and the sign in theme.
       BMS_PUBLIC_URL: https://${BMS_DOMAIN}
+      API_VERSION: ${API_VERSION:-v1}
       BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
       BMS_REGISTER_URL: https://${BMS_DOMAIN}/register
     ports:

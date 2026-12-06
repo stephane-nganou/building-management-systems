@@ -41,7 +41,7 @@ import {
  */
 declare const BMS_API_VERSION: string | undefined;
 
-export const apiVersion = typeof BMS_API_VERSION === 'string' ? BMS_API_VERSION : 'v1';
+const apiVersion = typeof BMS_API_VERSION === 'string' ? BMS_API_VERSION : 'v1';
 
 /** The prefix every request in this app is built on. */
 export const API = `/api/${apiVersion}`;
