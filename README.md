@@ -4,7 +4,7 @@ Manage apartment buildings: apartments, tenants, running costs, rent and cold
 water invoices as signed PDFs, and a profit and loss statement for the tax
 declaration. Owners delegate fine grained access to assistants. In English,
 French or German. Backend in `backend/` (Spring Boot 4.1, Java 25, Maven,
-Flyway), frontend in `frontend/` (Angular 22), identity by Keycloak 26.7,
+Flyway), frontend in `frontend/` (Angular 22), identity by Keycloak 26.8,
 Postgres 18, Docker compose for development and production.
 
 ## Run it

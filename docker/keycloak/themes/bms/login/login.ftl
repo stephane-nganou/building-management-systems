@@ -1,6 +1,7 @@
 <#--
-  Copied from Keycloak 26.7.3 theme keycloak.v2, with one change: the footer
-  links to this application's own registration page instead of Keycloak's.
+  Copied from Keycloak 26.7.3 theme keycloak.v2 (the same in 26.8.2), with one
+  change: the footer links to this application's own registration page
+  instead of Keycloak's.
   Self registration stays off in the realm, because signing up has to assign the
   owner role, which only our backend does.
 -->

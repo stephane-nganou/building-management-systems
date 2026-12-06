@@ -34,8 +34,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 
+    // postgres:18.7-alpine, the compose files' pin, which Dependabot cannot see
+    // here: move it with docker-compose.yml. By digest alone, because
+    // Testcontainers reads "postgres:tag@digest" as an image named
+    // "postgres:tag" and refuses it as a substitute for postgres.
     @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
+            "postgres@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71");
 
     static {
         POSTGRES.start();
