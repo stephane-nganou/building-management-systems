@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the production stack on a Linux server. See docs/DEPLOYMENT.md.
+# Start the production stack on a Linux server. See docs/GO_LIVE.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

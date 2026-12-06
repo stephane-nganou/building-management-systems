@@ -73,7 +73,7 @@ Each of these is a small ticket. They are in section 3 with the reasons.
    - Hetzner's cloud firewall: allow 22, 80 and 443 only. Use it rather than
      `ufw`, which Docker's published ports bypass.
 3. Install Docker and the Compose plugin, point the domain's `A` and `AAAA`
-   records at the server, and follow [DEPLOYMENT.md](DEPLOYMENT.md) to the end.
+   records at the server, and follow [GO_LIVE.md](GO_LIVE.md), "Deploy day", to the end.
 4. Sign the Hetzner data processing agreement (AVV) in the Hetzner console. Do
    the same with Brevo.
 
@@ -85,7 +85,7 @@ against losing the server.
 1. Copy `backups/` to the Storage Box every night (`rsync` over SSH from a cron
    job on the server, or `rclone`).
 2. **Restore once, for real**, on a throwaway server or locally, with the steps
-   in DEPLOYMENT.md. Sign in afterwards and open a building. A backup that was
+   in [RESTORE.md](RESTORE.md). Sign in afterwards and open a building. A backup that was
    never restored is a hope, not a backup.
 3. Put a reminder in the calendar to repeat it every month of the pilot.
 
@@ -150,7 +150,7 @@ On the live server, before inviting anyone:
   building, an apartment, a tenant, an invoice? When did they last sign in?
   That is enough without an analytics tool.
 
-Release fixes during the pilot as described in DEPLOYMENT.md (`git pull`,
+Release fixes during the pilot as described in [GO_LIVE.md](GO_LIVE.md), "Every release" (`git pull`,
 `scripts/start-prod.sh`), tagging the commit first (`git tag live-YYYY-MM-DD`)
 so there is something to go back to. Deploy in the evening and tell users in
 advance if a change is visible.

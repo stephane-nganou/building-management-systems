@@ -1,6 +1,6 @@
 # Production. Everything sits behind Caddy on one domain with HTTPS from
 # Let's Encrypt, and nothing else listens on the internet. Start it with
-# scripts/start-prod.sh; docs/DEPLOYMENT.md walks through a first install.
+# scripts/start-prod.sh; docs/GO_LIVE.md walks through a first install.
 #
 # Every secret comes from .env.production, and a missing one stops the start
 # with its name rather than falling back to a development default.
@@ -197,7 +197,7 @@ services:
   # A web view of this stack's logs, live. Off unless the "logs" profile is on:
   # COMPOSE_PROFILES=logs in .env.production, or scripts/logs-prod.sh --viewer.
   # Like Keycloak's admin console it answers only on localhost, reached over an
-  # SSH tunnel; see docs/DEPLOYMENT.md. It lists only this project's containers,
+  # SSH tunnel; see docs/GO_LIVE.md. It lists only this project's containers,
   # and its container actions and shell stay off, as they are by default. The
   # socket is mounted read only, but that does not limit the Docker API.
   logs:
@@ -218,7 +218,7 @@ volumes:
   caddy-data:
   caddy-config:
 
-# Ignored by git; see "Signing invoices" in docs/DEPLOYMENT.md.
+# Ignored by git; see "Signing invoices" in docs/GO_LIVE.md.
 secrets:
   signing_keystore:
     file: ./secrets/signing.p12

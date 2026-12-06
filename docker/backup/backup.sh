@@ -2,7 +2,7 @@
 # Dumps the application's database and Keycloak's once on start and then every
 # night at 02:00 UTC into /backups, and deletes dumps older than BACKUP_KEEP_DAYS.
 # Copying /backups off the server is the operator's job. To restore, see
-# docs/DEPLOYMENT.md.
+# docs/RESTORE.md.
 set -eu
 
 dump() {

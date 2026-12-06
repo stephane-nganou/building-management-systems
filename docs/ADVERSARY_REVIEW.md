@@ -1,15 +1,15 @@
 # Adversary review (BM-18)
 
-An adversarial security review of the application, read as code and then attacked
-on a live production stack. The stack was `docker-compose.prod.yml` run locally
-with `BMS_DOMAIN=localhost` and freshly generated secrets, torn down with its
-volumes afterwards. Everything marked **confirmed live** was reproduced with
-`curl` against that stack, signed in through the real Keycloak sign in flow.
+An attacker's read of BMS on 2026-10-01, at `main` 0073850: the code read for
+leaks and weak spots, then the production stack run and attacked. Every
+finding says how it was proven, what an attacker gains and how to fix it.
+Nothing was fixed in the review itself: each fix was a ticket of its own,
+BM-19 to BM-24, named in the Status column. Line numbers are as of that
+commit.
 
-Dates and line numbers are as of this branch. Nothing here was fixed; each
-finding carries a suggested fix.
-
-## The short version
+**Verdict.** One Critical finding, an account takeover that reached the
+administrator, and three High ones; all fifteen have since been fixed. What
+the review found, in short:
 
 - **Isolation between owners holds.** Every by-id lookup is scoped to the
   caller's accessible owners, so one owner cannot read or change another's
@@ -29,28 +29,40 @@ finding carries a suggested fix.
   and a **sent invoice can be walked back to draft and deleted**. Both confirmed
   live, both matter for records kept for tax.
 
-## Severity
+## How it was done
+
+- **Code**: read for authentication, authorisation and owner isolation (every
+  controller and service), input and money, and the infrastructure.
+- **Live**: `docker-compose.prod.yml` run locally with `BMS_DOMAIN=localhost`
+  and freshly generated secrets, signed in through the real Keycloak sign in
+  flow, attacked with `curl`, then torn down with its volumes.
+- **Severity**: Critical means another account is taken over, High means data
+  or accounts are reachable or records lost, Medium means real harm under
+  plausible conditions, Low means harm needs an unlikely condition or is
+  small, Info is a weakness with no direct harm. **Proven** means reproduced
+  on the running stack. **Read** means traced in the code only.
+
+## Findings
 
 | # | Finding | Severity | Status |
-|---|---|---|---|
-| 1 | Account takeover through assistant grant and password reset | Critical | Confirmed live |
-| 2 | Deleting a tenant/apartment/building destroys its issued invoices | High | Confirmed live |
-| 3 | Registration and grant enumerate accounts; no rate limit; endless trials | High | Confirmed live |
-| 4 | Realm has no brute force protection, password policy or email verification | High | Confirmed by code |
-| 5 | A sent invoice can be moved back to draft and deleted | Medium | Confirmed live |
-| 6 | Email marked verified without proof, enabling assistant pre-hijack | Medium | Confirmed by code |
-| 7 | Suspended owner's data stays readable by their assistants | Medium | Confirmed by code |
-| 8 | A lapsed owner cannot revoke an assistant | Medium | Confirmed by code |
-| 9 | Any role-less token is treated as an owner | Medium | Confirmed by code |
-| 10 | No pagination; reports accept any date range | Low | Confirmed by code |
-| 11 | CSRF skipped on any `Authorization` header, not only `Bearer` | Low | Confirmed by code |
-| 12 | Password change needs no current password; "must change" not enforced | Low | Confirmed by code |
-| 13 | `app_user.email` has no unique index | Low | Confirmed by code |
-| 14 | Committed default client secret and datasource password | Low | Confirmed by code |
+|---|---------|----------|--------|
+| 1 | Account takeover through assistant grant and password reset | Critical | Fixed (BM-19) |
+| 2 | Deleting a tenant, apartment or building destroys its issued invoices | High | Fixed (BM-20) |
+| 3 | Registration and grant enumerate accounts; no rate limit; endless trials | High | Fixed (BM-21); the "account exists" message kept on purpose |
+| 4 | The realm has no brute force protection, password policy or email verification | High | Fixed (BM-21) |
+| 5 | A sent invoice can be moved back to draft and deleted | Medium | Fixed (BM-22) |
+| 6 | Email marked verified without proof, enabling an assistant pre-hijack | Medium | Fixed (BM-21) |
+| 7 | A suspended owner's data stays readable by their assistants | Medium | Fixed (BM-23) |
+| 8 | A lapsed owner cannot revoke an assistant | Medium | Fixed (BM-23) |
+| 9 | Any role-less token is treated as an owner | Medium | Fixed (BM-23) |
+| 10 | No pagination; reports accept any date range | Low | Fixed (BM-24) |
+| 11 | CSRF skipped on any `Authorization` header, not only `Bearer` | Low | Fixed (BM-24) |
+| 12 | Password change needs no current password; "must change" not enforced | Low | Fixed (BM-24) |
+| 13 | `app_user.email` has no unique index | Low | Fixed (BM-24) |
+| 14 | Committed default client secret and datasource password | Low | Fixed (BM-24) |
+| 15 | No Content-Security-Policy on the app | Info | Fixed (BM-24) |
 
----
-
-## 1. Account takeover (critical, confirmed live)
+### 1. Account takeover - Critical, proven
 
 **Where:** `backend/src/main/java/com/bms/access/AssistantService.java:48-58`
 (`grant`), `:69-72` (`resetPassword`); `identity/KeycloakAdminClient.java:86`;
@@ -88,7 +100,7 @@ registered owner is reachable immediately.
 - Better, stop handing passwords through the owner at all: use Keycloak's
   execute-actions email so the assistant sets their own.
 
-## 2. Deleting a parent destroys issued invoices (high, confirmed live)
+### 2. Deleting a parent destroys issued invoices - High, proven
 
 **Where:** `backend/src/main/resources/db/migration/V1__init.sql:101-102`
 (`invoice.apartment_id` and `tenant_id` are `on delete cascade`);
@@ -108,7 +120,7 @@ used for tax, so this is a records-integrity problem, not only a nuisance.
 **Fix:** refuse to delete a tenant, apartment or building that has any non-draft
 invoice, or soft delete instead of removing the row.
 
-## 3. Registration and grant leak accounts, with no limits (high, confirmed live)
+### 3. Registration and grant leak accounts, with no limits - High, proven
 
 **Where:** `identity/AuthController.java:37-43`,
 `config/SecurityConfig.java:50,83` (register is public and CSRF-exempt),
@@ -136,7 +148,7 @@ succeeded (201). The orphan was not observed; a `@Size(max=255)` on the
 registration fields is still worth adding so the request fails cleanly rather
 than at the database.
 
-## 4. Realm has no hardening (high, confirmed by code)
+### 4. Realm has no hardening - High, read
 
 **Where:** `docker/keycloak/realm-bms.json` has no `bruteForceProtected`, no
 `passwordPolicy` and no `verifyEmail`; `RegistrationRequest` enforces only
@@ -150,7 +162,7 @@ export does not set them, and `scripts/sync-realm.mjs` does not add them.
 `length(12) and notUsername`, and `verifyEmail:true`; confirm the sync carries
 them to an existing realm.
 
-## 5. A sent invoice can be unwound and deleted (medium, confirmed live)
+### 5. A sent invoice can be unwound and deleted - Medium, proven
 
 **Where:** `invoice/Invoice.java:109-117`. `transitionTo` only guards CANCELLED
 (final) and PAID (only to CANCELLED). SENT to DRAFT is allowed.
@@ -162,7 +174,7 @@ no trail.
 **Fix:** a one-way transition table: DRAFT to SENT or CANCELLED, SENT to PAID or
 CANCELLED, nothing back to DRAFT.
 
-## 6. Email verified without proof (medium, confirmed by code)
+### 6. Email verified without proof - Medium, read
 
 **Where:** `identity/KeycloakAdminClient.java:86` creates users with
 `emailVerified: true`.
@@ -172,7 +184,7 @@ victim is ever invited. When an owner later invites that email as an assistant,
 finding 1 links the attacker's account, handing the owner's data to the
 attacker. Fixing with real verification (finding 4) closes this.
 
-## 7. Suspended owner's data stays readable (medium, confirmed by code)
+### 7. Suspended owner's data stays readable - Medium, read
 
 **Where:** `access/AccessControl.java` checks suspension only for the caller, not
 for the owner whose data is being read; `user/SuspensionInterceptor.java` gates
@@ -181,14 +193,14 @@ access to buildings, tenant PII, invoice PDFs and reports. Decide whether
 suspension is meant to lock the data; if so, skip suspended owners in
 `accessibleOwnerIds`.
 
-## 8. A lapsed owner cannot revoke an assistant (medium, confirmed by code)
+### 8. A lapsed owner cannot revoke an assistant - Medium, read
 
 **Where:** `access/AssistantService.java` runs `requireWritable` before revoke
 and permission changes. An expired or suspended owner cannot remove a
 compromised assistant, who keeps read access and regains write if the owner
 renews. Exempt revoke and permission reduction from the writable check.
 
-## 9. Role-less tokens are owners (medium, confirmed by code)
+### 9. Role-less tokens are owners - Medium, read
 
 **Where:** `user/Roles.java` treats anyone without the assistant or admin role as
 an owner. Safe only while a single confidential client issues tokens and
@@ -196,7 +208,7 @@ Keycloak registration is off. Any role-less principal, including the backend's
 own service account, becomes a billable owner. Require an explicit `ROLE_OWNER`
 on the owner endpoints and in `Roles.isOwner`.
 
-## 10. No pagination; unbounded report ranges (low, confirmed by code)
+### 10. No pagination; unbounded report ranges - Low, read
 
 List endpoints return every row and `GET /api/reports/profit-loss` accepts any
 date range, loading all matching invoices and expenses into a shared heap.
@@ -204,28 +216,28 @@ Limited to the caller's own data, so low, but worth a `Pageable`, a maximum
 range and `@Digits`/`@Size(max)` on amounts and line lists before large
 portfolios arrive.
 
-## 11. CSRF skipped on any Authorization header (low, confirmed by code)
+### 11. CSRF skipped on any Authorization header - Low, read
 
 **Where:** `config/SecurityConfig.java:82` exempts a request from CSRF whenever
 an `Authorization` header is present, not only a `Bearer` one. Harmless while
 CORS is single-origin (a cross-site custom header triggers a denied preflight),
 but it should match `Bearer ` explicitly.
 
-## 12. Password change and "must change" are weak (low, confirmed by code)
+### 12. Password change and "must change" are weak - Low, read
 
 Changing a password needs no current password, so a stolen session is a
 permanent takeover. The `mustChangePassword` flag is only read by the UI;
 the API serves a new assistant indefinitely with the temporary password. Require
 the current password, and block other endpoints while the flag is set.
 
-## 13. No unique index on email (low, confirmed by code)
+### 13. No unique index on email - Low, read
 
 **Where:** `V1__init.sql` and `user/AppUserRepository.java`. If two local rows
 share an email (possible if emails drift on profile sync),
 `findByEmailIgnoreCase` throws and returns 500 on grant, registration and login.
 Add a unique index on `lower(email)`.
 
-## 14. Committed defaults (low, confirmed by code)
+### 14. Committed defaults - Low, read
 
 `application.yml` carries datasource `bms`/`bms` and client secret
 `bms-backend-secret` for development. The prod compose requires the real secret
@@ -233,9 +245,14 @@ on Keycloak (`:?`) but not on the backend and sync services, where a missing
 variable becomes an empty string rather than the default. Fail startup if the
 secret is blank or equal to the default.
 
----
+### 15. No Content-Security-Policy on the app - Info, read
 
-## What is done well
+There is **no Content-Security-Policy** on the frontend responses. Everything is
+served same-origin and there are no XSS sinks today, so this is defence in depth
+rather than a live hole, but a strict CSP (`default-src 'self'`) in the Caddy
+`handle` block or the nginx config would be cheap insurance.
+
+## What held
 
 - **Owner isolation / IDOR.** Every by-id read, update and delete is scoped to
   `accessibleOwnerIds(permission)`; a foreign id gives 404. Nested creates are
@@ -261,17 +278,23 @@ secret is blank or equal to the default.
   Keycloak self-registration off, tightly scoped redirect URIs, and a 14
   character `SecureRandom` generated password.
 
-## One missing header
+## Order of fixing
 
-There is **no Content-Security-Policy** on the frontend responses. Everything is
-served same-origin and there are no XSS sinks today, so this is defence in depth
-rather than a live hole, but a strict CSP (`default-src 'self'`) in the Caddy
-`handle` block or the nginx config would be cheap insurance.
-
-## Suggested order of fixing
+As suggested, and as done:
 
 1. Finding 1 (account takeover) and finding 2 (cascade delete of invoices),
    before anyone else is invited.
 2. Findings 3, 4 and 6 together: rate limit, realm hardening and real email
    verification, which also closes the pre-hijack.
 3. Finding 5 and the rest as ordinary tickets.
+
+Finding 1 was closed by BM-19, finding 2 by BM-20, findings 3, 4 and 6 by
+BM-21, finding 5 by BM-22, findings 7 to 9 by BM-23, and findings 10 to 15 by
+BM-24.
+
+## Reproduce
+
+The `curl` calls are quoted under each finding (1, 2, 3 and 5 were proven
+live), against `https://localhost/api` with `-k`, on a production stack started
+as its own project from `docker-compose.prod.yml` with `BMS_DOMAIN=localhost`,
+signed in as two self-registered owners.
