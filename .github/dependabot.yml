@@ -1,0 +1,68 @@
+# Proposes the next version of everything this project pins, so a pin is a
+# decision somebody reviews rather than a date nobody revisits. Each proposal
+# is a pull request, and CI is its gate like any other.
+#
+# Weekly, and grouped per ecosystem, so a week is a handful of pull requests
+# rather than one per package. A security update is not held for the week.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ['*']
+
+  # The `uses:` lines of `.github/workflows/`, pinned by commit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The bases in both Dockerfiles, each a version and a digest.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ['*']
+    # nginx stays on its stable series (an even minor, 1.30): its next minor
+    # is mainline (1.31), so only patches are proposed. The next stable
+    # (1.32, each April) is moved by hand.
+    ignore:
+      - dependency-name: nginx
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+
+  # Every image in both compose files, moved in both by one pull request.
+  # Postgres's pin in AbstractIntegrationTest, which Dependabot does not see,
+  # is moved with them by hand.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      compose:
+        patterns: ['*']
+    # A new Postgres major does not open the data directory of the last one: it
+    # takes a dump and restore, so it is moved by hand.
+    ignore:
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
