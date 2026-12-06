@@ -1,9 +1,11 @@
 # Implementation status
 
-Last updated: 2026-10-07, after BM-30 (announcements).
+Last updated: 2026-12-06, after BM-32 (the refactoring plan).
 The security review behind BM-19 to BM-24 is in
 [ADVERSARY_REVIEW/README.md](ADVERSARY_REVIEW/README.md).
 The go live plan and the gaps it found are in [GO-LIVE-PART-1.md](GO-LIVE-PART-1.md).
+How to bring this project to the architecture and documentation format of
+A-Shop and HMS, step by step, is in [REFACTORING.md](REFACTORING.md) (BM-32).
 
 The architecture is drawn out in
 [ARCHITECTURE_DIAGRAMS.md](ARCHITECTURE_DIAGRAMS.md): containers, backend and
@@ -37,6 +39,7 @@ main flow. This file records what is built and why it is built that way.
 | Invoices | Done | Rent and cold water, status flow, PDF download |
 | Signed invoices | Done | An issued invoice's PDF carries a PAdES signature by the application and a line saying so (BM-26); the key comes from `secrets/signing.p12` in production, see `docs/DEPLOYMENT.md` |
 | Profit and loss | Done | Per building and total, expense breakdown by category; totals per currency |
+| Refactoring plan | Planned | `docs/REFACTORING.md` (BM-32): eight phases, one ticket each, to the documentation format, API versioning, error envelope, Angular layout, CI and operations of A-Shop and HMS; Java and Keycloak stay. No code changed |
 | Currencies | Done | Each building keeps its books in EUR, XAF, XOF, USD, GBP or CHF; an invoice keeps the one it was issued in |
 | Dashboard | Done | Portfolio counts, rent roll, year to date position |
 | Visual design | Done | "Lights on": Mona Sans served from our own origin, a night and lamplight palette, and each building drawn as its floors with a lit window per let apartment. The sign in page and the invoice PDF match |
@@ -134,7 +137,13 @@ in French after switching language and in English after switching back, then
 dismissed it and found it still gone after a reload. The Announcements screen
 and the banners, an information and a warning together, were looked at 1440
 wide in Classic light and dark and in German, and 390 wide in Magic in French
-and in Ocean blue, with no horizontal scroll at 390.
+and in Ocean blue, with no horizontal scroll at 390. For BM-32, which changes
+no code, every figure `docs/REFACTORING.md` quotes about this repository (the
+11 controller mappings, the 23 frontend and 276 test `/api` literals, the 40
+error keys, the 75 decisions, the 13 tables, the image tags, the branch and
+commit names) was measured with the commands in its appendix, and every
+statement about A-Shop and HMS was read in their own repositories at the
+commits it names.
 
 ## Tests
 
@@ -216,6 +225,26 @@ and in Ocean blue, with no horizontal scroll at 390.
   down.
 
 ## Deliberate decisions
+
+- **The refactoring is planned, not done, and done in phases (BM-32).**
+  - *A document only.* BM-32 asked for the study; each of the eight phases in
+    `docs/REFACTORING.md` becomes its own ticket, so a change of format, of
+    every API path or of every error never lands in one pull request.
+  - *HMS wins where A-Shop and HMS differ*: it is A-Shop's format refined
+    (a lean `CLAUDE.md` importing `CONVENTIONS.md`, diagrams checked by a test,
+    gated release and restore-drill scripts).
+  - *Java, Keycloak, Flyway and the package per feature stay.* The siblings'
+    rules are translated to them (section 4 of the plan) rather than their
+    Python and their own sessions copied. Alternatives were moving identity to
+    the siblings' opaque tokens and refresh cookie, which would mean migrating
+    every account and losing the login theme, for no gain this project needs.
+  - *Adopted*: the API versioned by URL, the `{"error": {"code"}}` envelope
+    translated by the client, one `### BM-nn` section per ticket in this file,
+    and a last phase for a Flutter app.
+  - *Docs first.* Phase 1 changes only documents, so every later phase has a
+    `CONVENTIONS.md` to update and a ticket section to append, the way the
+    siblings work. Alternatives were code first with the docs rewritten last,
+    or area by area with the conventions rewritten each time.
 
 - **The administrator's announcements reach everybody signed in (BM-30).**
   - *Its own endpoint, asked every five minutes*, not a field of `/api/me`. The
@@ -849,8 +878,12 @@ and in Ocean blue, with no horizontal scroll at 390.
 - Emailing invoices to tenants; today they are downloaded as PDF.
 - Cold water meter readings; a cold water invoice takes its lines directly.
 - Attachments or receipts on expenses.
-- Pagination. Every list returns all rows, which is fine at a landlord's scale
-  but should be revisited before large portfolios.
+- Pagination beyond expenses and invoices. Those two are pages of 50; every
+  other list returns all rows, which is fine at a landlord's scale but should
+  be revisited before large portfolios.
+- The refactoring `docs/REFACTORING.md` plans (BM-32): the documentation format,
+  the API versioned by URL, one error envelope, the Angular layout, CI and
+  operations of A-Shop and HMS, and a phone app.
 - Component level frontend tests. The pipes, session and guards have unit tests
   and the main journeys have end to end ones, but individual screens do not.
 - End to end coverage of the invoice screens and the profit and loss report.
