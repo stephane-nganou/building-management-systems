@@ -22,8 +22,10 @@ only, so going back is safe only when the release ran none.
   image is pinned by version and digest, which moves Postgres to 18.7,
   Keycloak to 26.8.2, nginx to 1.30.8 (from 1.27), Caddy to 2.11.9, mailpit
   to 1.34.1 and Dozzle to 11.6.1. `scripts/start-prod.sh` now returns only once
-  every service is healthy, and fails if one is not. **The operator must**:
-  nothing; the next start pulls the pinned images.
+  every service is healthy, and fails if one is not. Keycloak 26.8.2's admin
+  API needs the `kc-admin-api` scope on `bms-backend`, which `keycloak-sync`
+  applies on start. **The operator must**: nothing; the next start pulls the
+  pinned images.
 
 ## v1.0.0 - 2026-10-07
 
