@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import com.bms.user.AppUser;
 import com.bms.user.AppUserRepository;
@@ -61,7 +62,7 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
     }
 
     private ResultActions metrics(String days) throws Exception {
-        return mockMvc.perform(get("/api/admin/metrics").param("days", days).with(ADMIN));
+        return mockMvc.perform(get(Api.path("/admin/metrics")).param("days", days).with(ADMIN));
     }
 
     private AppUser user(String keycloakId) {
@@ -70,9 +71,9 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void onlyAnAdministratorSeesTheMetrics() throws Exception {
-        mockMvc.perform(get("/api/admin/metrics").with(OWNER)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/admin/metrics").with(ASSISTANT)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/admin/metrics").with(ADMIN))
+        mockMvc.perform(get(Api.path("/admin/metrics")).with(OWNER)).andExpect(status().isForbidden());
+        mockMvc.perform(get(Api.path("/admin/metrics")).with(ASSISTANT)).andExpect(status().isForbidden());
+        mockMvc.perform(get(Api.path("/admin/metrics")).with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days").value(30));
     }
@@ -116,12 +117,12 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
     @Test
     void ownersAreCountedByWhereTheyStand() throws Exception {
         for (String owner : new String[] {"owner-trial", "owner-expired", "owner-suspended", "owner-paid"}) {
-            mockMvc.perform(get("/api/me").with(asUser(owner, owner + "@example.com"))).andExpect(status().isOk());
+            mockMvc.perform(get(Api.path("/me")).with(asUser(owner, owner + "@example.com"))).andExpect(status().isOk());
         }
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
         testData.expire("owner-expired");
         testData.suspend("owner-suspended");
-        mockMvc.perform(post("/api/admin/accounts/" + user("owner-paid").getId() + "/periods").with(ADMIN)
+        mockMvc.perform(post(Api.path("/admin/accounts/") + user("owner-paid").getId() + "/periods").with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"startsOn":"%s","endsOn":"%s","note":"Paid for a week"}
@@ -139,11 +140,11 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void anyoneWhoUsedTheServiceTodayIsActiveOnce() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
         // An assistant last seen ten days ago: in the month, not in the week.
-        mockMvc.perform(get("/api/me").with(asAssistant("assistant-old", "old@example.com")));
+        mockMvc.perform(get(Api.path("/me")).with(asAssistant("assistant-old", "old@example.com")));
         jdbc.sql("update user_activity set day = day - 10 where user_id = :id")
                 .param("id", user("assistant-old").getId()).update();
 
@@ -158,7 +159,7 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void eachSignInIsCounted() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
         activity.signedIn(user("owner-m"));
         activity.signedIn(user("owner-m"));
 
@@ -169,16 +170,16 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
     @Test
     void requestsAreCountedByRouteAndStatus() throws Exception {
         String building = scenario.createBuilding(OWNER, "Lindenweg 3");
-        mockMvc.perform(get("/api/buildings/" + building).with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/buildings/00000000-0000-0000-0000-000000000000").with(OWNER))
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/buildings/00000000-0000-0000-0000-000000000000")).with(OWNER))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/buildings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(Api.path("/buildings"))).andExpect(status().isUnauthorized());
         requestStats.flush();
-        mockMvc.perform(get("/api/buildings/" + building).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isOk());
         requestStats.flush();
 
-        assertThat(requests("GET", "/api/buildings/{id}", 200)).isEqualTo(2);
-        assertThat(requests("GET", "/api/buildings/{id}", 404)).isEqualTo(1);
+        assertThat(requests("GET", Api.path("/buildings/{id}"), 200)).isEqualTo(2);
+        assertThat(requests("GET", Api.path("/buildings/{id}"), 404)).isEqualTo(1);
         assertThat(requests("GET", "UNMATCHED", 401)).isEqualTo(1);
         metrics("7").andExpect(jsonPath("$.traffic.clientErrors").value(2));
     }
@@ -190,14 +191,14 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
     @Test
     void anInventedMethodIsCountedAsOther() throws Exception {
         for (String method : new String[] {"VERSION-CONTROL", "BREW", "WHATEVER-ELSE"}) {
-            mockMvc.perform(request(HttpMethod.valueOf(method), "/api/buildings"));
+            mockMvc.perform(request(HttpMethod.valueOf(method), Api.path("/buildings")));
         }
-        mockMvc.perform(get("/api/buildings").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/buildings")).with(OWNER)).andExpect(status().isOk());
         requestStats.flush();
 
         assertThat(jdbc.sql("select distinct method from api_stat_daily").query(String.class).list())
                 .containsExactlyInAnyOrder("OTHER", "GET");
-        assertThat(requests("GET", "/api/buildings", 200)).isEqualTo(1);
+        assertThat(requests("GET", Api.path("/buildings"), 200)).isEqualTo(1);
     }
 
     @Test
@@ -206,7 +207,7 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
         String apartment = scenario.createApartment(OWNER, building, "3C", "900.00");
         String tenant = scenario.createTenant(OWNER, apartment, "Schulz");
         String invoice = scenario.createRentInvoice(OWNER, tenant, "2026-02-01");
-        mockMvc.perform(get("/api/invoices/" + invoice + "/pdf").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice + "/pdf").with(OWNER)).andExpect(status().isOk());
         requestStats.flush();
 
         metrics("7").andExpect(jsonPath("$.features.pdfDownloads" + TODAY + ".count").value(1));
@@ -214,7 +215,7 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void whoWasActiveIsForgottenAfterThirteenMonths() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         insertActivity(user("owner-m"), today.minusMonths(14));
         insertActivity(user("owner-m"), today.minusMonths(12));

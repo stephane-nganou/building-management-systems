@@ -1,6 +1,7 @@
 package com.bms.identity;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -17,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RegistrationRateLimitIntegrationTest extends AbstractIntegrationTest {
 
     private void signUp(String email, int expectedStatus) throws Exception {
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"%s","firstName":"Nina","lastName":"Neu","password":"a-good-secret"}
                                 """.formatted(email)))
@@ -32,7 +33,7 @@ class RegistrationRateLimitIntegrationTest extends AbstractIntegrationTest {
         signUp("one@example.com", 201);
         signUp("two@example.com", 201);
 
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"three@example.com","firstName":"Nina","lastName":"Neu","password":"a-good-secret"}
                                 """))

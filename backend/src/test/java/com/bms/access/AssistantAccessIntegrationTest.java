@@ -3,6 +3,7 @@ package com.bms.access;
 import java.util.List;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
 
     /** The assistant must exist locally before they can be granted access. */
     private void assistantSignsInOnce() throws Exception {
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
     }
 
     private void grant(String permissions) throws Exception {
@@ -45,7 +46,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 {"email":"assistant-a@example.com","firstName":"Adam","lastName":"Assistant",
                  "permissions":[%s]}
                 """.formatted(permissions);
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
     }
@@ -55,7 +56,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         scenario.createBuilding(OWNER, "Hauptstrasse 1");
         assistantSignsInOnce();
 
-        String list = mockMvc.perform(get("/api/buildings").with(ASSISTANT))
+        String list = mockMvc.perform(get(Api.path("/buildings")).with(ASSISTANT))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -68,12 +69,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         assistantSignsInOnce();
         grant("\"BUILDING_READ\"");
 
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Hauptstrasse 1"));
 
         // Writing needs BUILDING_WRITE, which was not granted.
-        mockMvc.perform(post("/api/buildings/" + building + "/apartments").with(ASSISTANT)
+        mockMvc.perform(post(Api.path("/buildings/") + building + "/apartments").with(ASSISTANT)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"label":"2B","rooms":2,"bedrooms":1,"bathrooms":1,"kitchens":1,"toilets":1,
@@ -91,7 +92,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         String apartment = scenario.createApartment(ASSISTANT, building, "2B", "700.00");
         assertThat(apartment).isNotBlank();
 
-        mockMvc.perform(get("/api/apartments").param("buildingId", building).with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/apartments")).param("buildingId", building).with(ASSISTANT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -102,17 +103,17 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         assistantSignsInOnce();
         grant("\"BUILDING_READ\"");
 
-        String assistants = mockMvc.perform(get("/api/assistants").with(OWNER))
+        String assistants = mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andReturn().getResponse().getContentAsString();
         String assignmentId = JsonPath.read(assistants, "$[0].id");
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/api/assistants/" + assignmentId).with(OWNER))
+                        .delete(Api.path("/assistants/") + assignmentId).with(OWNER))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT))
                 .andExpect(status().isNotFound());
     }
 
@@ -122,7 +123,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         assistantSignsInOnce();
         grant("\"BUILDING_READ\",\"EXPENSE_READ\"");
 
-        mockMvc.perform(get("/api/me").with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("assistant-a@example.com"))
                 .andExpect(jsonPath("$.owner").value(false))
@@ -134,7 +135,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     /** An owner holds every permission implicitly, which is what hides nothing from them. */
     @Test
     void meReportsAnOwnerAsHoldingEveryPermission() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.owner").value(true))
                 .andExpect(jsonPath("$.permissions.length()").value(Permission.values().length))
@@ -145,9 +146,9 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     void addingAnUnknownEmailCreatesTheAccountAndReturnsItsPasswordOnce() throws Exception {
         given(keycloak.createUser(eq("new-assistant@example.com"), eq("Nora"), eq("New"),
                 anyString(), eq("assistant"), eq(true))).willReturn("kc-new-assistant");
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
 
-        String created = mockMvc.perform(post("/api/assistants").with(OWNER)
+        String created = mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"new-assistant@example.com","firstName":"Nora","lastName":"New",
@@ -159,12 +160,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         // Listing them again never repeats the password.
-        mockMvc.perform(get("/api/assistants").with(OWNER))
+        mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].temporaryPassword").doesNotExist());
 
         String assignmentId = JsonPath.read(created, "$.id");
-        mockMvc.perform(post("/api/assistants/" + assignmentId + "/password").with(OWNER))
+        mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.temporaryPassword").isNotEmpty());
         // Never a temporary password in Keycloak: the obligation to replace it
@@ -174,9 +175,9 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void ownerCannotAddThemselfAsAssistant() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"owner-a@example.com","firstName":"Olivia","lastName":"Owner",
@@ -194,8 +195,8 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     void deletingTheCreatorKeepsTheAssistantWithoutACreator() throws Exception {
         given(keycloak.createUser(eq("kept@example.com"), eq("Kim"), eq("Kept"),
                 anyString(), eq("assistant"), eq(true))).willReturn("kc-kept");
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"kept@example.com","firstName":"Kim","lastName":"Kept",
@@ -213,11 +214,11 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     /** An owner is not an assistant, so linking one and resetting it cannot take it over. */
     @Test
     void ownerCannotAddAnotherOwnerAsAssistant() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/me").with(asUser("owner-b", "owner-b@example.com")))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(asUser("owner-b", "owner-b@example.com")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"owner-b@example.com","firstName":"Bob","lastName":"Owner",
@@ -229,11 +230,11 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     /** The administrator is not an assistant either. */
     @Test
     void ownerCannotAddTheAdministratorAsAssistant() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/me").with(asAdmin("admin-a", "admin-a@example.com")))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(asAdmin("admin-a", "admin-a@example.com")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"admin-a@example.com","firstName":"Ada","lastName":"Admin",
@@ -250,12 +251,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     void ownerCannotResetThePasswordOfAnAssistantTheyDidNotCreate() throws Exception {
         assistantSignsInOnce();
         grant("\"BUILDING_READ\"");
-        String assistants = mockMvc.perform(get("/api/assistants").with(OWNER))
+        String assistants = mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String assignmentId = JsonPath.read(assistants, "$[0].id");
 
-        mockMvc.perform(post("/api/assistants/" + assignmentId + "/password").with(OWNER))
+        mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
     }
 }

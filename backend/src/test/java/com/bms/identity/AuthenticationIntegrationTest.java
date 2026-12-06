@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.bms.common.exception.ValidationException;
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.user.AppUser;
 import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
@@ -72,34 +73,34 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
         // A redirect to another host is unreadable to a background request: the
         // browser follows it and hands back an opaque failure, so the
         // application could not tell "signed out" from "broken".
-        mockMvc.perform(get("/api/me"))
+        mockMvc.perform(get(Api.path("/me")))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void signingInSendsTheBrowserToKeycloak() throws Exception {
-        mockMvc.perform(get("/api/auth/login/keycloak"))
+        mockMvc.perform(get(Api.path("/auth/login/keycloak")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", startsWith(AUTHORIZE)));
     }
 
     @Test
     void theSignInPageIsAskedForTheReadersLanguage() throws Exception {
-        mockMvc.perform(get("/api/auth/login/keycloak").param("ui_locales", "fr"))
+        mockMvc.perform(get(Api.path("/auth/login/keycloak")).param("ui_locales", "fr"))
                 .andExpect(header().string("Location", containsString("ui_locales=fr")));
-        mockMvc.perform(get("/api/auth/login/keycloak").param("ui_locales", "de"))
+        mockMvc.perform(get(Api.path("/auth/login/keycloak")).param("ui_locales", "de"))
                 .andExpect(header().string("Location", containsString("ui_locales=de")));
     }
 
     @Test
     void aLanguageWeDoNotHaveIsNotPassedOn() throws Exception {
-        mockMvc.perform(get("/api/auth/login/keycloak").param("ui_locales", "evil param"))
+        mockMvc.perform(get(Api.path("/auth/login/keycloak")).param("ui_locales", "evil param"))
                 .andExpect(header().string("Location", not(containsString("ui_locales"))));
     }
 
     @Test
     void aBrowserSessionIdentifiesTheSameUserAnAccessTokenWould() throws Exception {
-        mockMvc.perform(get("/api/me").with(asBrowser(KEYCLOAK_ID, EMAIL, "owner")))
+        mockMvc.perform(get(Api.path("/me")).with(asBrowser(KEYCLOAK_ID, EMAIL, "owner")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(EMAIL))
                 .andExpect(jsonPath("$.owner").value(true))
@@ -111,7 +112,7 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void anAssistantIsRecognisedByTheirSessionsRoleToo() throws Exception {
-        mockMvc.perform(get("/api/me").with(asBrowser("kc-helper", "helper@example.com", "assistant")))
+        mockMvc.perform(get(Api.path("/me")).with(asBrowser("kc-helper", "helper@example.com", "assistant")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.owner").value(false))
                 .andExpect(jsonPath("$.permissions.length()").value(0));
@@ -121,7 +122,7 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     void aBrowserWritingWithoutTheForgeryTokenIsRefused() throws Exception {
         // The session cookie alone is not proof of intent: another site could
         // cause the browser to send it. The header a script has to add is.
-        mockMvc.perform(post("/api/auth/password")
+        mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(passwordChange("handed-over-pass", "a-good-secret")))
@@ -132,7 +133,7 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     void anAuthorizationHeaderThatIsNoBearerTokenDoesNotExcuseTheForgeryToken() throws Exception {
         // Only a bearer token is a credential the caller brought itself. Any
         // other header leaves the session cookie doing the authenticating.
-        mockMvc.perform(post("/api/auth/password")
+        mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .header("Authorization", "Basic c29tZW9uZTpzb21ldGhpbmc=")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -144,11 +145,11 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     void choosingAPasswordClearsTheObligationToChooseOne() throws Exception {
         AppUser handedOver = users.save(new AppUser("kc-handed", "handed@example.com", "Hana", "Over", true));
 
-        mockMvc.perform(get("/api/me").with(asBrowser("kc-handed", "handed@example.com", "assistant")))
+        mockMvc.perform(get(Api.path("/me")).with(asBrowser("kc-handed", "handed@example.com", "assistant")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mustChangePassword").value(true));
 
-        mockMvc.perform(post("/api/auth/password")
+        mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser("kc-handed", "handed@example.com", "assistant"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -166,7 +167,7 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
         willThrow(new ValidationException("error.password.current"))
                 .given(keycloak).verifyPassword(eq("handed@example.com"), eq("a-guess"));
 
-        mockMvc.perform(post("/api/auth/password")
+        mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser("kc-handed", "handed@example.com", "assistant"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -184,16 +185,16 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
 
         // The application keeps such an account on its password screen; another
         // client of the API is held to the same.
-        mockMvc.perform(get("/api/buildings").with(asBrowser("kc-handed", "handed@example.com", "assistant")))
+        mockMvc.perform(get(Api.path("/buildings")).with(asBrowser("kc-handed", "handed@example.com", "assistant")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Choose your own password before going on."));
-        mockMvc.perform(get("/api/me").with(asBrowser("kc-handed", "handed@example.com", "assistant")))
+        mockMvc.perform(get(Api.path("/me")).with(asBrowser("kc-handed", "handed@example.com", "assistant")))
                 .andExpect(status().isOk());
     }
 
     @Test
     void aShortPasswordIsRefusedBeforeKeycloakIsCalled() throws Exception {
-        mockMvc.perform(post("/api/auth/password")
+        mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -206,9 +207,9 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     void anAssistantIsCreatedOwingUsAPasswordOfTheirOwn() throws Exception {
         given(keycloak.createUser(eq("nora@example.com"), eq("Nora"), eq("New"), anyString(), eq("assistant"), eq(true)))
                 .willReturn("kc-nora");
-        mockMvc.perform(get("/api/me").with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))).andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/assistants")
+        mockMvc.perform(post(Api.path("/assistants"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

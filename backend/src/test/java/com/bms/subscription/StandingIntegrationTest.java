@@ -5,6 +5,7 @@ import java.util.Set;
 
 import com.bms.access.Permission;
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,7 @@ class StandingIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void anOwnerSeesTheirSubscriptionAndWhenItRunsOut() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.admin").value(false))
                 .andExpect(jsonPath("$.suspended").value(false))
@@ -37,27 +38,27 @@ class StandingIntegrationTest extends AbstractIntegrationTest {
 
         testData.expire("owner-a");
 
-        mockMvc.perform(get("/api/me").with(OWNER))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER))
                 .andExpect(jsonPath("$.subscription.status").value("EXPIRED"))
                 .andExpect(jsonPath("$.subscription.endsOn").value(LocalDate.now().minusDays(1).toString()));
     }
 
     @Test
     void anAssistantSeesTheStandingOfEachOwnerTheyWorkFor() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
         testData.assign(users.findByKeycloakId("owner-a").orElseThrow(),
                 users.findByKeycloakId("assistant-a").orElseThrow(), Set.of(Permission.BUILDING_READ));
         testData.expire("owner-a");
 
-        mockMvc.perform(get("/api/me").with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT))
                 .andExpect(jsonPath("$.subscription").doesNotExist())
                 .andExpect(jsonPath("$.assistingFor[0].ownerStatus").value("EXPIRED"));
     }
 
     @Test
     void anAdministratorIsNeitherOwnerNorSubscriber() throws Exception {
-        mockMvc.perform(get("/api/me").with(asAdmin("admin-a", "admin@example.com")))
+        mockMvc.perform(get(Api.path("/me")).with(asAdmin("admin-a", "admin@example.com")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.admin").value(true))
                 .andExpect(jsonPath("$.owner").value(false))
@@ -68,15 +69,15 @@ class StandingIntegrationTest extends AbstractIntegrationTest {
     /** Disabling the account in Keycloak stops new sign ins; this stops the session already open. */
     @Test
     void aSuspendedOwnerIsRefusedEverythingButTheirProfile() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
         testData.suspend("owner-a");
 
-        mockMvc.perform(get("/api/buildings").with(OWNER))
+        mockMvc.perform(get(Api.path("/buildings")).with(OWNER))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("This account is suspended."));
-        mockMvc.perform(get("/api/buildings").with(OWNER).header("Accept-Language", "fr"))
+        mockMvc.perform(get(Api.path("/buildings")).with(OWNER).header("Accept-Language", "fr"))
                 .andExpect(jsonPath("$.detail").value("Ce compte est suspendu."));
-        mockMvc.perform(get("/api/me").with(OWNER))
+        mockMvc.perform(get(Api.path("/me")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.suspended").value(true))
                 .andExpect(jsonPath("$.subscription.status").value("SUSPENDED"));

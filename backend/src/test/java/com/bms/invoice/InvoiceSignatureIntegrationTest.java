@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.bms.signing.SigningKey;
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.junit.jupiter.api.Test;
@@ -90,12 +91,12 @@ class InvoiceSignatureIntegrationTest extends AbstractIntegrationTest {
     }
 
     private void moveTo(String invoice, String status) throws Exception {
-        mockMvc.perform(post("/api/invoices/" + invoice + "/status").param("status", status).with(OWNER))
+        mockMvc.perform(post(Api.path("/invoices/") + invoice + "/status").param("status", status).with(OWNER))
                 .andExpect(status().isOk());
     }
 
     private byte[] pdf(String invoice, String language) throws Exception {
-        return mockMvc.perform(get("/api/invoices/" + invoice + "/pdf").with(OWNER)
+        return mockMvc.perform(get(Api.path("/invoices/") + invoice + "/pdf").with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, language))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();

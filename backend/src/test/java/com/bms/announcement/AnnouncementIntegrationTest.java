@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -34,11 +35,11 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
     void onlyAnAdministratorManagesAnnouncements() throws Exception {
         String body = request("INFO", "Hello", NOW, NOW.plus(Duration.ofHours(1)));
 
-        mockMvc.perform(get("/api/admin/announcements").with(OWNER)).andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/admin/announcements").with(OWNER)
+        mockMvc.perform(get(Api.path("/admin/announcements")).with(OWNER)).andExpect(status().isForbidden());
+        mockMvc.perform(post(Api.path("/admin/announcements")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/admin/announcements").with(ASSISTANT)
+        mockMvc.perform(post(Api.path("/admin/announcements")).with(ASSISTANT)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
     }
@@ -50,14 +51,14 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
         create("INFO", "Not yet", NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(2)));
 
         for (RequestPostProcessor user : new RequestPostProcessor[] {OWNER, ASSISTANT, ADMIN}) {
-            mockMvc.perform(get("/api/announcements").with(user))
+            mockMvc.perform(get(Api.path("/announcements")).with(user))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))
                     .andExpect(jsonPath("$[0].kind").value("WARNING"))
                     .andExpect(jsonPath("$[0].messageEn").value("Down for maintenance tonight"));
         }
 
-        mockMvc.perform(get("/api/admin/announcements").with(ADMIN))
+        mockMvc.perform(get(Api.path("/admin/announcements")).with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].messageEn").value("Not yet"));
@@ -65,7 +66,7 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void nobodySignedOutReadsThem() throws Exception {
-        mockMvc.perform(get("/api/announcements")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(Api.path("/announcements"))).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -75,7 +76,7 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
                  "startsAt":"%s","endsAt":"%s"}
                 """.formatted(NOW, NOW.plus(Duration.ofHours(1)));
 
-        mockMvc.perform(post("/api/admin/announcements").with(ADMIN)
+        mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messageFr").doesNotExist())
@@ -88,7 +89,7 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
         String id = com.jayway.jsonpath.JsonPath.read(created, "$.id");
         String firstUpdate = com.jayway.jsonpath.JsonPath.read(created, "$.updatedAt");
 
-        mockMvc.perform(put("/api/admin/announcements/" + id).with(ADMIN)
+        mockMvc.perform(put(Api.path("/admin/announcements/") + id).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request("WARNING", "Update moved to Saturday", NOW, NOW.plus(Duration.ofHours(2)))))
                 .andExpect(status().isOk())
@@ -102,15 +103,15 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
         String id = com.jayway.jsonpath.JsonPath.read(
                 create("INFO", "Short lived", NOW.minus(Duration.ofMinutes(1)), NOW.plus(Duration.ofHours(1))), "$.id");
 
-        mockMvc.perform(delete("/api/admin/announcements/" + id).with(ADMIN)).andExpect(status().isNoContent());
+        mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/announcements").with(OWNER)).andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(delete("/api/admin/announcements/" + id).with(ADMIN)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/announcements")).with(OWNER)).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)).andExpect(status().isNotFound());
     }
 
     @Test
     void anAnnouncementHasToEndAfterItStarts() throws Exception {
-        mockMvc.perform(post("/api/admin/announcements").with(ADMIN)
+        mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "de")
                         .contentType(MediaType.APPLICATION_JSON).content(request("INFO", "Backwards", NOW, NOW)))
                 .andExpect(status().isUnprocessableEntity())
@@ -119,14 +120,14 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void englishIsRequired() throws Exception {
-        mockMvc.perform(post("/api/admin/announcements").with(ADMIN)
+        mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request("INFO", " ", NOW, NOW.plus(Duration.ofHours(1)))))
                 .andExpect(status().isBadRequest());
     }
 
     private String create(String kind, String message, Instant startsAt, Instant endsAt) throws Exception {
-        return mockMvc.perform(post("/api/admin/announcements").with(ADMIN)
+        return mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON).content(request(kind, message, startsAt, endsAt)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
