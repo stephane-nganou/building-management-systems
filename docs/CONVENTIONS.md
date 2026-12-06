@@ -1,0 +1,238 @@
+# Conventions
+
+What to know before writing code. BMS takes its documentation format and its
+process from A-Shop and HMS (`REFACTORING.md`, BM-32), while the backend stays
+Java and identity stays Keycloak. A rule is written down here once the code it
+governs exists, as **the rule**, why, then the ticket that introduced it and
+the file that holds it. The reasoning, the alternatives and what bit are in
+`IMPLEMENTATION_STATUS.md`: grep the ticket id.
+
+Paths are short: a Java path is under `backend/src/main/java/com/bms/` (a test
+under `backend/src/test/java/com/bms/`), a frontend path under
+`frontend/src/app/`, unless it begins with a top folder of the repository or of
+`frontend/` or `backend/`.
+
+## Process
+
+- **Work in small steps, and validate each one.** Prove a bug before fixing it:
+  reproduce it, find the root cause, then fix. A test that guards a rule is
+  **bite-checked**: break the code it guards, watch it fail, restore it.
+  (BM-20, `invoice/IssuedRecordsIntegrationTest.java`)
+- **A ticket ends with all three suites green and a status section.**
+  `mvn test`, `npm test`, `scripts/e2e.sh`, a production build with no budget
+  warning, a walk in a real browser (see Standing notes in
+  `IMPLEMENTATION_STATUS.md`), then a `### BM-nn Title - DONE` section appended
+  there, and this file updated if a rule changed. (BM-33,
+  `docs/IMPLEMENTATION_STATUS.md`)
+- **Decisions with more than one defensible answer go to the user first**, and
+  the section records them with the alternatives. (BM-23,
+  `docs/IMPLEMENTATION_STATUS.md`)
+- **`IMPLEMENTATION_STATUS.md` is grepped, never read whole**: by ticket id,
+  route or file. (BM-33, `CLAUDE.md`)
+- **No new dependency without a measured reason.** The Keycloak admin client
+  was not taken for four calls; Chart.js was, at 56 kB gzipped and only with
+  the Metrics screen. (BM-3, `identity/KeycloakAdminClient.java`)
+- **The system is drawn in `docs/DIAGRAMS.md`, in Mermaid**, so a change is a
+  readable diff and needs no tool. A change to a table, a package, a flow, a
+  state or the client's structure updates its diagram in the same pull
+  request; ER relations are written `PARENT ||--o{ CHILD : fk_column`.
+  (BM-6, `docs/DIAGRAMS.md`)
+- **An analysis document records its review's findings in a section of their
+  own** rather than correcting its text; where a finding contradicts a step,
+  the finding wins. It opens with `## 0. The short version` and ends with an
+  appendix of how its claims were verified. (BM-32, `docs/REFACTORING.md`)
+- **A security review fixes nothing itself**: each finding becomes a ticket,
+  named in the review's Status column. (BM-18, `docs/ADVERSARY_REVIEW.md`)
+- **A release section is written before the release** in `RELEASE_NOTES.md`,
+  under `## Unreleased` as changes land. (BM-33, `docs/RELEASE_NOTES.md`)
+
+## Backend
+
+### Schema and data
+
+- **Flyway owns the schema.** A change is a new `V<n>__<what>.sql`, forward
+  only; Hibernate only validates (`ddl-auto: validate`), so a drift refuses to
+  start. (BM-1, `backend/src/main/resources/application.yml`)
+- **Issued records outlive what they belong to.** A sent, paid or cancelled
+  invoice and every expense refuse the delete of their parent, in the service
+  and in the database (`on delete restrict`); draft invoices go with it.
+  (BM-20, `backend/src/main/resources/db/migration/V8__keep_issued_records.sql`)
+- **An invoice's status only moves forward**: draft to sent or cancelled, sent
+  to paid or cancelled, paid to cancelled. (BM-22,
+  `invoice/InvoiceStatus.java::canBecome`)
+- **Invoice numbers come from a Postgres sequence**, which stays unique under
+  concurrent creation; a count would race. (BM-1,
+  `invoice/InvoiceNumberGenerator.java`)
+- **Income counts `SENT` and `PAID` invoices by issue date**, and report totals
+  are summed in memory from the rounded lines, so they match the invoice.
+  (BM-1, `report/ProfitLossService.java`)
+- **Currency belongs to the building**, and an invoice keeps the one it was
+  issued in. Every amount travels with its currency; totals are per currency
+  and never added across. The list is closed and kept twice, in
+  `CurrencyCode` and in `core/models.ts::CURRENCIES`. (BM-5,
+  `common/CurrencyCode.java`)
+- **Generated invoice lines are stored as text**, in the language they were
+  written in, like a typed line; only the wording around them follows the
+  reader. (BM-4, `invoice/InvoiceService.java`)
+- **Requests are bounded by their columns**: money `@Digits(10, 2)`, at most 50
+  invoice lines, a report under a year. Invoices and expenses are pages of 50
+  (at most 200) with `sort` ignored; a list that can grow without bound is
+  paged too. (BM-24, `invoice/dto/InvoiceRequest.java`)
+
+### Access
+
+- **Every record belongs to an owner, and every lookup is scoped** to
+  `accessibleOwnerIds(permission)`: a foreign id is a 404. (BM-1,
+  `access/AccessControl.java::accessibleOwnerIds`)
+- **Every write asks whether the owner's data is writable**, where the record
+  is loaded for writing (`require(id, *_WRITE)`); revoking or narrowing an
+  assistant is the one exception. (BM-14, BM-23,
+  `access/AccessControl.java::requireWritable`)
+- **A new write route is named in `ReadOnlyIntegrationTest`**, which fails on a
+  non-GET route its list does not name. (BM-14,
+  `subscription/ReadOnlyIntegrationTest.java`)
+- **Only the realm's `owner` role makes an owner**; a role-less account is
+  `NONE` and owns nothing. An administrator is not an owner. (BM-23,
+  `user/Roles.java::isOwner`)
+- **An account carries its role, and an assistant its creator**; only the
+  creator resets its password, and an owner or administrator is never linked
+  as an assistant. (BM-19, `access/AssistantService.java`)
+- **A refusal about the account (suspended, password to change) is an
+  interceptor**, not a filter, so the request's language is resolved and the
+  exception is translated like any other. (BM-14, BM-24,
+  `user/SuspensionInterceptor.java`)
+- **The local user record is created by a servlet filter**, before any
+  transaction opens; created lazily inside a read-only one it silently never
+  flushed. (BM-1, `user/UserProvisioningFilter.java`)
+
+### Identity (Keycloak)
+
+- **The browser is signed in by the backend**: it runs the authorization code
+  flow and hands back an `HttpOnly` session cookie. No token reaches the page.
+  (BM-8, `config/SecurityConfig.java`)
+- **One API serves a session and a bearer token alike**:
+  `CurrentUserService` reads claims (`ClaimAccessor`), not a token type.
+  (BM-8, `user/CurrentUserService.java`)
+- **An unauthenticated request gets 401, never a redirect**, and a Keycloak
+  failure is a 502, never a 401. (BM-8, BM-3,
+  `common/exception/ApiExceptionHandler.java`)
+- **Only a bearer token excuses the forgery token**: the header must start
+  `Bearer `. (BM-24, `config/SecurityConfig.java`)
+- **The sign in return path is a path, never a URL**, and `ui_locales` is
+  checked against the languages there are. (BM-8,
+  `config/LoginReturnPath.java`)
+- **The OAuth2 client registration is written out**, not discovered: the
+  browser and the backend reach Keycloak at two addresses. (BM-8,
+  `config/KeycloakClientConfig.java`)
+- **Accounts are created through Keycloak's admin REST API** with a plain
+  `RestClient`, the account and its password in one call. (BM-3, BM-21,
+  `identity/KeycloakAdminClient.java`)
+- **Changing a password needs the current one**, checked through the
+  `bms-password-check` client. (BM-24, `identity/AccountService.java::changePassword`)
+- **No start with a known secret**: a blank or committed client secret and a
+  self-signed signing certificate are refused unless a development flag says
+  so. (BM-24, BM-26, `identity/KeycloakProperties.java`)
+- **The realm export is applied on every start** by the `keycloak-sync`
+  service. It adds roles and users and never replaces them (a replaced role is
+  dropped from every holder); clients are replaced. (BM-11,
+  `scripts/sync-realm.mjs`)
+- **One realm file; the people are per environment.** Secrets and redirect URIs
+  are `${NAME:default}` placeholders; demo users are `users-demo.json`,
+  production's administrator `users-prod.json`. Realm roles reach the ID token
+  through a mapper, and the `basic` scope is required for `sub`. (BM-16, BM-8,
+  `docker/keycloak/realm-bms.json`)
+- **The sign in page is Keycloak's, themed**, and Keycloak's own registration
+  stays off: only the backend assigns the owner role. (BM-3, BM-13,
+  `docker/keycloak/themes/bms/login/theme.properties`)
+
+### Language, metrics, signing
+
+- **The API answers in the language of `Accept-Language`.** An exception
+  carries a message code and its arguments; the handler resolves them. The
+  languages are one list, and the system locale is never a fallback. (BM-4,
+  BM-29, `config/LocaleConfig.java::SUPPORTED`)
+- **Every `messages_xx.properties` holds the English keys**, tested. French
+  uses the typographic apostrophe `’`, since `'` is MessageFormat's escape.
+  (BM-29, BM-4, `i18n/MessageBundleParityTest.java`)
+- **Nothing a client chooses becomes a metrics key**: a route is its pattern
+  or `UNMATCHED`, a method is standard or `OTHER`. Counts are kept in memory
+  and added once a minute; days are UTC days. (BM-31,
+  `metrics/RequestStatsFilter.java`)
+- **An issued invoice is signed at every download**, a draft never. The PDF is
+  saved with a classic cross-reference table before signing. (BM-26,
+  `signing/PdfSigner.java`)
+- **The invoice PDF embeds its fonts without `GSUB`**, so ligatures never eat
+  letters from copied text. (BM-13, `invoice/InvoicePdfRenderer.java`)
+
+### Tests
+
+- **Integration tests run on Postgres 18 through Testcontainers**, extending
+  `AbstractIntegrationTest`; the Keycloak admin client is mocked. A PDF is
+  checked by reading its words and signatures back. (BM-1, BM-26,
+  `support/Pdfs.java`)
+
+## Frontend (Angular)
+
+- **Zoneless, standalone, signals.** A screen is a lazy route; server state is
+  read into signals. (BM-1, `app.routes.ts`)
+- **The app knows one host, its own.** Every URL is relative, nginx proxies
+  `/api`, and the source names no identity provider and holds no token;
+  `origins.spec.ts` fails on a request leaving the origin. (BM-8,
+  `frontend/e2e/origins.spec.ts`)
+- **Route guards are `canMatch`**, so a screen a user may not use is never
+  matched and its code never downloaded; the empty path is a component, not a
+  redirect. (BM-3, `core/guards.ts::authGuard`)
+- **The profile is loaded by the guards**, not an app initializer, and a failed
+  request is not remembered. (BM-3, `core/session.ts`)
+- **A background request carries `QUIET_UNAUTHORIZED`**, so a 401 leaves nobody
+  signed in instead of navigating to the sign in page. (BM-25, BM-30,
+  `core/auth.ts::QUIET_UNAUTHORIZED`)
+- **Every word is a key of the English dictionary**; French and German are
+  typed `Record<MessageKey, string>`, so a missing key fails the build. The
+  lookup is at runtime and the pipes are impure, so switching language needs
+  no reload. (BM-4, `i18n/en.ts::MessageKey`)
+- **An enum label is looked up per family**, never humanised from its value.
+  (BM-4, `shared/money.pipe.ts::LabelPipe`)
+- **A bare date is a calendar day**, read as local midnight. (BM-14,
+  `shared/money.pipe.ts::DayPipe`)
+- **An amount is shown with its own currency**, given to the `money` pipe.
+  (BM-5, `shared/money.pipe.ts::MoneyPipe`)
+- **No colour outside the tokens.** A theme only restates tokens under
+  `:root[data-theme]`; Classic's dark block names the other themes, so a new
+  theme is added there too. (BM-12, `frontend/src/styles/themes.css`)
+- **The theme is set before the first paint** by the script in `index.html`,
+  allowed by its hash in the CSP: change one, change both. (BM-12, BM-24,
+  `frontend/nginx.conf.template`)
+- **Amber is the lit window and the focus ring, nothing else.** (BM-13,
+  `shared/facade.ts`)
+- **A dialog is the native `<dialog>`**, opened with `showModal`; a failed save
+  shows inside it. (BM-13, `shared/dialog.ts::Dialog`)
+- **Chart.js is loaded only with the Metrics screen**, registering only the
+  parts drawn; a chart reads the theme's tokens and has a table of its
+  numbers. (BM-31, `shared/chart.ts`)
+
+## Tooling
+
+- **nginx sends a strict Content-Security-Policy** with `index.html`; critical
+  CSS inlining is off, and `csp.spec.ts` fails on any violation. (BM-24,
+  `frontend/e2e/csp.spec.ts`)
+- **The end to end suite runs against the whole stack**, on its own compose
+  project, before every push (`.githooks/pre-push`) and on every pull request.
+  It uses the development ports, so the two stacks never run at once. (BM-3,
+  `scripts/e2e.sh`)
+- **Playwright pins the browser's locale** to `en-GB`. (BM-4,
+  `frontend/playwright.config.ts`)
+- **A spec asserts with a retrying matcher** (`toHaveText`), never a read into
+  an array: zoneless change detection lands a tick later. (BM-4,
+  `frontend/e2e/language.spec.ts`)
+- **A script is executable in git itself** (`git update-index --chmod=+x`), as
+  a Windows checkout does not record a local `chmod`. (BM-3,
+  `scripts/install-hooks.sh`)
+- **Logs are read where Docker keeps them.** The scripts wrap
+  `docker compose logs`; the Dozzle viewer sits behind the `logs` profile,
+  which the stop scripts name. (BM-28, `scripts/logs.sh`)
+- **In production Caddy sends `/api` straight to the backend**, which trusts
+  the forwarded headers, and refuses Keycloak's admin paths. (BM-16,
+  `docker/caddy/Caddyfile`)
+- **Every secret in the production compose file is guarded with `:?`.**
+  (BM-24, `docker-compose.prod.yml`)
