@@ -1,61 +1,50 @@
-# The shops management system web app
+# BMS - Hausbuch
 
 ## Overview
 
-This is an Appartment management system web app to allow users to manage their Appartments buildings and customers.
-A user can sign in an sign out. Assistants also
-A user can create one building or multiple buildins and manage them independently. In each building, they have the ability to add appartments (name/appartment number, rent price, rooms numbers (kitchen, toilets etc.), Information above the person renting) etc.
-The user can add expenses related to appartments an the reasons!
-A user can generate professional invoices (for rent, cold water) as PDF.
-A Owner can also assign one or multiple assistants who will help. The Owner can give fined grained features access to assistant!
-A user (the owner) of the shop can view a summary of their incomes and expenses (per building and overall) over a defined period and generate their Profit and Loss statements, which will be useful for tax declaration.
+An apartment management SaaS. An owner signs up, creates one or more buildings
+and manages each independently: apartments (label, rent, rooms such as kitchen
+and toilets), the tenant renting each, and the expenses of a building or an
+apartment with their reasons. They issue professional rent and cold water
+invoices as PDF, and read their income and expenses per building and overall
+over a period, as the profit and loss statement for their tax declaration. An
+owner assigns assistants and grants each fine grained access. An administrator
+runs the service.
 
 ## Development process
 
 When instructed to build a feature:
-1. Use your Atlassian tools to read the feature instructions from jira.
+1. Use your Atlassian tools to read the feature instructions from Jira.
 2. Develop the feature - do not skip from the feature-dev 7 step process.
-3. Thorougly test the feature with unit tests and integration tests and fix any issues.
-4. Submit a PR using your github tools
+3. Thoroughly test the feature with unit tests and integration tests and fix any issues.
+4. Submit a PR using your GitHub tools.
 
 ## Technical design
 
-- The entire project should be packaged into Docker containers.  
-- The backend should be in backend/ and be a Spring boot project using the latest stable spring boot version, latest stable Java version compatible with the spring boot version, and maven.
-- The frontend should be in frontend/  and be an angular project (latest stable version of angular).
-- We will use JWT, keycloak and later on, implement Oauth 2.
-- The database should use Postgres and be persisted using volumes. For quick e2e test purposes you may use SQLLite. Thing from the beginning about a migration tool (propose what is convenient and why)
-- There should be scripts in scripts/ for:  
-    ```bash
-    # Mac
-    scripts/start-mac.sh    # Start
-    scripts/stop-mac.sh     # Stop
+- **Backend** `backend/` - Spring Boot 4.1, Java 25, Maven. Flyway owns the
+  schema; tests run on Postgres through Testcontainers.
+- **Frontend** `frontend/` - Angular, standalone, zoneless, signals; themes
+  as design tokens (`tokens.css`, `themes.css`); English, French, German.
+- **Identity** - Keycloak behind the backend: a session cookie for the
+  browser, a bearer token for a phone.
+- **Docker** - compose for development and production, Caddy and nginx,
+  start/stop scripts per OS in `scripts/`.
+- **API versioning** - planned in `docs/REFACTORING.md` (phase 3, `/api/v1`).
+- **Docs**: `docs/CONVENTIONS.md`, `docs/BACKEND_ARCHITECTURE.md`,
+  `docs/IMPLEMENTATION_STATUS.md` (one `### BM-nn` section per ticket),
+  `docs/PLAN.md`, `docs/DIAGRAMS.md` (the system in Mermaid, kept with the
+  code), `docs/RELEASE_NOTES.md`, `docs/GO_LIVE.md`, `docs/RESTORE.md`.
+- **Process**: the development process above - read the ticket, feature-dev
+  7 steps, tests (backend, frontend unit, Playwright), PR.
 
-    # Linux
-    scripts/start-linux.sh
-    scripts/stop-linux.sh
+## Conventions and history
 
-    # Windows
-    scripts/start-windows.ps1
-    scripts/stop-windows.ps1
-    ```
+@docs/CONVENTIONS.md
 
-## Implementation status
-
-`docs/IMPLEMENTATION_STATUS.md` records what is built and why, organised by
-topic rather than by ticket (about 770 lines). Grep it for the ticket ids,
-routes or files a ticket touches and read only those parts. Its sections:
-
-- **Built and working end to end**: one table row per area, then a paragraph of
-  what was verified against the running stack, one "For BM-nn, ..." passage per
-  ticket. The conventions are there: 1440 and 390 wide, light and dark, every
-  theme, both languages, the wire watched, the Playwright suite run.
-- **Tests**: what the backend, frontend unit and end to end suites cover, and
-  how many there are.
-- **Deliberate decisions**: one bullet per decision, tagged `(BM-nn)`, newest
-  first.
-- **Not built yet** and **Known rough edges**.
-
-When a ticket is done, update "Last updated", add or change its table row,
-append its "For BM-nn" passage, adjust the test counts, and add its decisions,
-gaps and rough edges to their sections.
+`docs/IMPLEMENTATION_STATUS.md` is the per-ticket history: one `### BM-nn`
+section per Jira ticket, each recording what was decided and why, what was
+verified, and what bit. **Never read it whole.** When a ticket touches an
+area, grep it for the ticket ids, routes or files involved and read only those
+sections. Its "Standing notes" at the top hold the verification conventions.
+When a ticket is done, append its section there and update
+`docs/CONVENTIONS.md` only if it changed a rule.
