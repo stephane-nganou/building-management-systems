@@ -1250,6 +1250,10 @@ the Docker job has something to wait for.
   200. A realm created before the change takes the scope from `keycloak-sync`
   on start (sign up answered 201). `theServiceAccountAsksForTheAdminApiAudience`
   is bite-checked: it fails with the scope line removed.
+- CI on the pull request: the four jobs green on the first run. Bite-check in
+  CI: a commit breaking the Caddyfile (`reverse_proxie`) failed the Docker
+  stack job at "Caddy accepts its configuration" alone, every other step
+  green; the next commit reverts it.
 - Suites: backend 168 (`mvn test`, in the pinned Maven image, as this machine
   has no JDK), frontend unit 93, end to end 27. No screen changed, so there
   was no walk in a browser; the end to end suite signs in through the 26.8.2
@@ -1279,5 +1283,3 @@ dev/prod healthcheck timings, and `scripts/e2e.sh`'s own wait loop, which
   there was nothing to remove in git; a local copy is deleted by hand.
 - Branch protection is changed by hand in GitHub to require the four new job
   names.
-- `actionlint` was not run locally; the pull request's run checks the
-  workflow.
