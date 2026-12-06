@@ -36,6 +36,10 @@ spring:
           jwk-set-uri: ${bms.keycloak.server-url}/realms/${bms.keycloak.realm}/protocol/openid-connect/certs
 
 bms:
+  api:
+    # The API is served at /api/{version}. Moving to the next one is this setting;
+    # the frontend is built with the same value (API_VERSION in compose).
+    version: ${BMS_API_VERSION:v1}
   frontend:
     # Every redirect back to the browser application is built from this, never
     # from the incoming request's own Host header.

@@ -62,7 +62,7 @@ public class AccountService {
      * it temporary there would make Keycloak demand a new one on its own page,
      * and the browser never goes there for anything but signing in. The
      * obligation is recorded on our own record instead, and
-     * {@code POST /api/auth/password} discharges it.
+     * {@code POST /auth/password} discharges it.
      */
     @Transactional
     public NewAccount createAssistant(String email, String firstName, String lastName, UUID createdByOwnerId) {

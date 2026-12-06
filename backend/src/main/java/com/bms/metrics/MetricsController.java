@@ -6,9 +6,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /api/admin. */
+/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /admin. */
 @RestController
-@RequestMapping("/api/admin/metrics")
+@RequestMapping("/admin/metrics")
 public class MetricsController {
 
     private final MetricsService metrics;

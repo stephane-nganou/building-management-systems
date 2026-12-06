@@ -65,7 +65,7 @@
       "serviceAccountsEnabled": true,
       "authorizationServicesEnabled": false,
       "redirectUris": [
-        "${BMS_PUBLIC_URL:http://localhost:4200}/api/auth/callback/*"
+        "${BMS_PUBLIC_URL:http://localhost:4200}/api/${API_VERSION:v1}/auth/callback/*"
       ],
       "attributes": {
         "post.logout.redirect.uris": "${BMS_PUBLIC_URL:http://localhost:4200}/*",

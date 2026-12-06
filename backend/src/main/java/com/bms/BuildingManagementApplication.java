@@ -1,5 +1,6 @@
 package com.bms;
 
+import com.bms.config.ApiVersion;
 import com.bms.config.FrontendProperties;
 import com.bms.identity.KeycloakProperties;
 import com.bms.signing.SigningProperties;
@@ -13,7 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableJpaAuditing
 @EnableScheduling
-@EnableConfigurationProperties({KeycloakProperties.class, FrontendProperties.class, SubscriptionProperties.class,
+@EnableConfigurationProperties({ApiVersion.class, KeycloakProperties.class, FrontendProperties.class, SubscriptionProperties.class,
         SigningProperties.class})
 public class BuildingManagementApplication {
 

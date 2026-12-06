@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
  * What is left of authentication once Keycloak sits behind this service.
  *
  * <p>Signing in and out are not here: they are the authorization code flow, run
- * by Spring Security at {@code /api/auth/login/keycloak} and
- * {@code /api/auth/logout}. What remains is the two things Keycloak will not do
+ * by Spring Security at {@code /auth/login/keycloak} and
+ * {@code /auth/logout}, under the API prefix. What remains is the two things Keycloak will not do
  * on our terms, creating an owner and replacing a password that was handed over.
  */
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/auth")
 public class AuthController {
 
     private final AccountService accounts;

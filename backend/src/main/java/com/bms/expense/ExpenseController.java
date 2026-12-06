@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/expenses")
+@RequestMapping("/expenses")
 public class ExpenseController {
 
     private final ExpenseService expenses;

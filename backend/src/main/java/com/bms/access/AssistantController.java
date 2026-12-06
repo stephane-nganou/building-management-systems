@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/assistants")
+@RequestMapping("/assistants")
 public class AssistantController {
 
     private final AssistantService assistants;

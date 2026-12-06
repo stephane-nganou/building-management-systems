@@ -17,7 +17,7 @@ import org.springframework.web.servlet.HandlerMapping;
  * Times every API request and counts it under its route pattern.
  *
  * <p>It runs ahead of security, so refused requests are counted too. The route
- * is the pattern a controller declared, {@code /api/invoices/{id}/pdf}, never
+ * is the pattern a controller declared, {@code /api/v1/invoices/{id}/pdf}, never
  * the address itself: one route stays one row, and no identifier is kept. A
  * request no controller matched counts as {@code UNMATCHED}.
  *

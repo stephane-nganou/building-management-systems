@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/buildings")
+@RequestMapping("/buildings")
 public class BuildingController {
 
     private final BuildingService buildings;

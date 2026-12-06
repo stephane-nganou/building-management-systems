@@ -17,9 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /api/admin. */
+/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /admin. */
 @RestController
-@RequestMapping("/api/admin/announcements")
+@RequestMapping("/admin/announcements")
 public class AdminAnnouncementController {
 
     private final AnnouncementService announcements;
