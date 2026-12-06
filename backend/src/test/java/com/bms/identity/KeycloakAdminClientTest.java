@@ -86,11 +86,11 @@ class KeycloakAdminClientTest {
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"access_token\":\"a-token\"}"));
-        server.expect(requestTo("http://keycloak:8080/admin/realms/bms/users/kc-id"))
+        server.expect(requestTo("http://keycloak:8080/admin/realms/bms/users/kc-id/reset-password"))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
         KeycloakAdminClient client = new KeycloakAdminClient(builder.build(), PROPERTIES);
 
-        client.setEnabled("kc-id", true);
+        client.resetPassword("kc-id", "new-secret");
 
         server.verify();
     }

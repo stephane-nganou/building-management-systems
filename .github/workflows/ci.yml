@@ -32,9 +32,8 @@ env:
   # What `frontend/Dockerfile` builds on (`node:24.x-alpine`).
   NODE_VERSION: '24'
 
-# No job may run longer than 20 minutes. The jobs run side by side, so neither
-# may the whole run. Without a limit a hung download once held a job for
-# hours, GitHub's default being six.
+# Every job stops after 20 minutes: a hung download once held a job for hours,
+# GitHub's default limit being six.
 jobs:
   backend:
     name: Backend
