@@ -34,7 +34,7 @@
 
 	# Straight to the backend, which trusts the X-Forwarded-* headers Caddy sets.
 	handle /api/* {
-		reverse_proxy backend:8080
+		reverse_proxie backend:8080
 	}
 
 	handle {
