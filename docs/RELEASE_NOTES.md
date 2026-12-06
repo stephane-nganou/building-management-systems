@@ -18,7 +18,7 @@ only, so going back is safe only when the release ran none.
   `ADVERSARY_REVIEW.md`, and one section per ticket in
   `IMPLEMENTATION_STATUS.md`. No code changed; nothing for the operator to do.
 
-## v1.0.0
+## v1.0.0 - 2026-10-07
 
 What `main` runs at `ce80661` (BM-30, 2026-10-07), the first version for a
 pilot: buildings, apartments, tenants, expenses, rent and cold water invoices

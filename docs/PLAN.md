@@ -100,7 +100,9 @@ Process). Decisions with more than one defensible answer go to the user first.
   section 5): today expenses and invoices are pages of 50 and every other list
   returns all rows.
 - **E4.5 A trusted timestamp** on the invoice signature (PAdES B-T) and long term
-  validation data; both need an outside timestamp authority.
+  validation data; both need an outside timestamp authority. Without them a
+  signature is only as good as its certificate's validity on the day it is
+  checked.
 - **E4.6 More languages.** Adding one is listed in BM-29's section.
 
 ### E5 - Hardening and operations

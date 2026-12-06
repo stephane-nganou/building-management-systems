@@ -101,6 +101,8 @@ assistant: granting access required the assistant to have signed in already.
   registration, signing up and landing on a full portfolio, the duplicate email
   refusal, an owner creating an assistant who then has to choose a password and
   sees only their one granted screen, and adding a building with an apartment.
+  Frontend unit tests for the session and the route guard logic that decides
+  which screens exist, a refused profile being what "signed out" means.
 
 **Decisions**
 
@@ -204,6 +206,10 @@ page and the invoice PDF.
   time; on a contended CI runner it did not, and the suite went red twice.
   `toHaveText` polls, so a busy machine is slow rather than red.
 
+**Built**: unit tests for the translation service and its dictionaries and the
+formatting pipes; end to end specs for switching the app to French and back,
+and a French browser landing on a French registration page.
+
 **Verified** against a throwaway stack: switch the whole app to French and back
 and watch it hold across a reload, land on a French registration page from a
 French browser, read the Keycloak sign in page in both languages, and download
@@ -256,7 +262,8 @@ itself with keycloak-js. It now knows one host, its own.
   `HttpOnly` session cookie. `oauth2Login` and `oauth2ResourceServer` share one
   filter chain, so other clients present a bearer token to the same endpoints.
 - `must_change_password` on `app_user` (V2), reported by `/api/me` and cleared
-  by `POST /api/auth/password` on our own screen.
+  by `POST /api/auth/password` on our own screen; a unit test holds an account
+  owing a password to no screen but the one that takes it.
 - The `bms-frontend` public client is gone; realm roles are mapped into the ID
   token; the diagrams are redrawn.
 - Backend 50 tests, frontend 31, end to end 8, among them a walk through every
@@ -305,8 +312,9 @@ itself with keycloak-js. It now knows one host, its own.
   arrived.
 - *The obligation to change a handed over password is ours, not Keycloak's.*
   Keycloak discharges a required action on its own account pages, where this
-  application no longer sends anyone. (The current password was not asked
-  then; BM-24 added it.)
+  application no longer sends anyone. The current password was not asked then:
+  proving it would have meant sending it to Keycloak through the direct access
+  grant deliberately left disabled (BM-24 added a client for exactly that).
 - *`AccountService.changePassword` takes an id, not the record.*
   `CurrentUserService.require` reads the user in a transaction of its own, so
   flipping the flag on that detached entity would go no further than memory.
@@ -360,7 +368,9 @@ running Keycloak by hand.
 
 **Built**: Mona Sans served from our own origin, a night and lamplight palette,
 and each building drawn as its floors with a lit window per let apartment. The
-sign in page and the invoice PDF match.
+sign in page and the invoice PDF match. Unit tests for how a facade stacks
+apartments into floors and lights them, the delete confirmation and the
+toasts.
 
 **Decisions**
 
@@ -376,7 +386,8 @@ sign in page and the invoice PDF match.
   click closes only when the press began on the backdrop too. A failed save
   shows inside the dialog, since the page behind it is covered.
 - *Tabular figures are off.* Mona Sans draws them as a monospace set with a
-  slashed zero, which read as a second typeface in every table.
+  slashed zero, which read as a second typeface in every table. Right aligned
+  proportional figures still line up well enough for money.
 - *The sign in page is restyled by one sheet on top of keycloak.v2.*
   `theme.properties` lists the parent's `css/styles.css` then ours, PatternFly
   5's variables do most of the work, and no template beyond `login.ftl` is
@@ -411,7 +422,10 @@ the layout.
 their assistants. An `admin` realm role and an **Accounts** screen: sign owners
 up, add or end periods, suspend and reactivate. `ReadOnlyIntegrationTest` sends
 every write the API has as a lapsed owner and expects the refusal, and fails if
-a non-GET route exists that its list does not name.
+a non-GET route exists that its list does not name. Frontend unit tests that an
+administrator and a suspended account each see only their own screens; an end
+to end spec of an administrator signing an owner up and ending their
+subscription.
 
 **Decisions**
 
@@ -422,8 +436,9 @@ a non-GET route exists that its list does not name.
 - *An owner is anyone who has ever had a period.* Roles live in Keycloak, so
   the administrator's list needs a mark of its own. Every way an owner comes to
   exist gives them a trial: registration, an administrator signing them up, and
-  the first request of an owner made in Keycloak directly. Nothing deletes a
-  period. Ending a period on the day it began cuts it to end the day before it
+  the first request of an owner made in Keycloak directly, the seeded demo
+  owner among them. Nothing deletes a period, because that would take the
+  owner off the list where they are renewed. Ending a period on the day it began cuts it to end the day before it
   starts, which V4 lets the check constraint hold.
 - *The migration had to guess, and the token corrects it.* V3 gave a trial to
   everyone who is nobody's assistant, which also caught an assistant never
@@ -432,7 +447,8 @@ a non-GET route exists that its list does not name.
 - *Read only is enforced where each record is loaded for writing.* Every write
   already went through its service's `require(id, permission)` with a `*_WRITE`
   permission, and that now asks `AccessControl.requireWritable` about the
-  record's owner. It is per owner: an assistant for one lapsed and one paying
+  record's owner. Building creation and assistant management act on the
+  caller's own account and ask directly. It is per owner: an assistant for one lapsed and one paying
   owner keeps working for the second. The refusal is a 403 whose `detail`
   explains it, and the screens now show `detail`.
 - *Suspension is refused in an interceptor, not by Keycloak alone.* Disabling
@@ -471,7 +487,9 @@ untouched.
 ### BM-12 Themes: Classic, Magic and Ocean blue - DONE
 
 **Built**: three themes, chosen from the sidebar or the gate and remembered in
-the browser; Classic still follows the system's light or dark.
+the browser; Classic still follows the system's light or dark. Unit tests for
+the theme service; an end to end spec choosing a theme in the app and on the
+registration page and finding it kept after a reload.
 
 **Decisions**
 
@@ -480,7 +498,8 @@ the browser; Classic still follows the system's light or dark.
   a token in `tokens.css`, and `themes.css` overrides them under
   `:root[data-theme]`, with radii, shadows and a texture. One stylesheet per
   theme would have repeated some 1,400 lines and fetched on every switch. The
-  lit window keeps its meaning in all three. Neither new theme follows the
+  lit window keeps its meaning in all three: candlelight under the stars in
+  Magic, noon sun over the harbour in Ocean blue. Neither new theme follows the
   system's light or dark, so Classic's dark block names the others to stay out
   of their way, and a fourth theme has to be added there too.
 - *The theme is set before the first paint.* A one line script in `index.html`
@@ -505,15 +524,20 @@ document for the tenant.
 an invoice keeps the one it was issued in. `CurrencyIntegrationTest` covers a
 building's currency reaching everything under it, an invoice keeping its own
 after the building changes, whole francs on the line and on the PDF, and
-reports keeping one total per currency.
+reports keeping one total per currency. Frontend unit tests for the per
+currency totals; an end to end spec for a building in CFA francs showing its
+rent in whole francs.
 
 **Decisions**
 
 - *Currency belongs to the building, not the owner.* An owner may hold
-  buildings in different countries. Every response with an amount carries its
-  building's currency, and the `money` pipe is given it. Totals are kept per
-  currency and never added across: there are no exchange rates anywhere. A
-  figure holding more than one currency is set a step smaller.
+  buildings in different countries, and an assistant may work for owners in
+  different ones. Every response with an amount carries its building's
+  currency, and the `money` pipe is given it. Totals are kept per currency, on
+  the dashboard, in the profit and loss and under the expense list, and never
+  added across: there are no exchange rates anywhere. A figure holding more
+  than one currency is set a step smaller, because a rent roll in CFA francs
+  runs to millions.
 - *An invoice keeps the currency it was issued in.* It is copied from the
   building at creation and not updatable, so changing a building's currency
   relabels its rent, deposits and expenses, as the form warns, but never a
@@ -557,12 +581,15 @@ deployment guide (now `GO_LIVE.md` and `RESTORE.md`, BM-33).
 - *One domain, Keycloak under `/auth`.* Caddy sends `/api` straight to the
   backend rather than through nginx, which would overwrite `X-Forwarded-Proto`
   with its own `http`. The backend trusts forwarded headers
-  (`SERVER_FORWARD_HEADERS_STRATEGY=framework`), so its cookies are Secure.
+  (`SERVER_FORWARD_HEADERS_STRATEGY=framework`), so its cookies are Secure; it
+  builds every redirect from `BMS_FRONTEND_BASE_URL` either way.
   Keycloak runs `start` with `KC_HTTP_RELATIVE_PATH=/auth`, which moves its
   health endpoint to `/auth/health` too. Its admin console is refused at the
-  edge and bound to 127.0.0.1, reached over an SSH tunnel.
+  edge and bound to 127.0.0.1, reached over an SSH tunnel with
+  `KC_HOSTNAME_ADMIN` pointing there.
 - *Backups are dumps on the same host.* `pg_dump` of both databases on start and
-  at 02:00 UTC, kept 14 days, written aside and moved into place. Getting them
+  at 02:00 UTC, kept 14 days, written aside and moved into place so a partial
+  file never looks complete. Getting them
   off the server is the operator's, and said so; both are restored together,
   because application records are keyed on Keycloak ids.
 
@@ -584,7 +611,8 @@ users, on a fresh realm and on an existing one, and the end to end suite passes.
   registry and no tag to roll back to; going back is a `git checkout` and
   another start.
 - No alerting: nothing reports a failed backup, a certificate Caddy could not
-  renew or a service that keeps restarting.
+  renew or a service that keeps restarting; `docker compose ps` and the logs
+  are the only view.
 - The `bms-backend` client secret defaults to `bms-backend-secret` in the realm
   export and `application.yml`, for development (BM-24 made production refuse
   it).
@@ -666,8 +694,10 @@ Closes findings 3, 4 and 6.
 - *Verification*: a self-registered owner is created unverified, and Keycloak
   itself stops their first sign in and emails the link; the backend sends no
   email. Owners an administrator creates and assistants an owner creates stay
-  verified: someone who knows them typed the address. Opened on another device,
-  the link offers a way back to the application, the client's `baseUrl`.
+  verified: someone who knows them typed the address. Opened in the same
+  browser, the link finishes the sign in; opened on another device, Keycloak
+  asks for one click and offers a way back to the application, the client's
+  `baseUrl`.
 - *Mail*: Mailpit catches everything in development and the end to end suite,
   which reads it through its API. Production needs an SMTP relay (`BMS_SMTP_*`)
   and will not start without one.
@@ -736,7 +766,9 @@ Closes findings 10 to 15.
   no token wrote a password (204). The header must now start `Bearer `, read
   case insensitively.
 - *One account per email, ignoring case.* `V9__unique_email.sql` adds a unique
-  index on `lower(email)`, since every lookup is `findByEmailIgnoreCase`.
+  index on `lower(email)`, since every lookup is `findByEmailIgnoreCase`. The
+  migration fails on a database that already holds such a pair; none should,
+  as Keycloak refuses duplicate emails.
 - *No start with a known client secret.* `KeycloakProperties` refuses a blank
   secret, and the committed `bms-backend-secret` unless
   `BMS_KEYCLOAK_ALLOW_DEFAULT_SECRET=true`, which the development compose file
@@ -747,13 +779,15 @@ Closes findings 10 to 15.
   and nothing else, holding the same secret as `bms-backend` (one process holds
   both). The session that check opens is ended at once, and a wrong guess
   counts towards the lockout. Only `invalid_grant` is the user's mistake;
-  `invalid_client` is logged as ours.
+  `invalid_client` is logged as ours. The sync writes the client into an
+  existing realm, and now only signs in as clients with a service account. For
+  an account handed a password, the current one is the one it was handed.
 - *The API holds an account to choosing its password.* `PasswordChangeInterceptor`
   refuses it everything but `/api/me` and `/api/auth/password`.
 - *Bounded requests.* Money `@Digits(10, 2)`, quantity `@Digits(9, 3)`, size
   `@Digits(6, 2)`, matching their columns, so an oversized amount is a 400 and
   not a 500 (proved first). At most 50 invoice lines; a report spans less than
-  a year. Invoices and expenses come a page at a time as `PagedModel` (default
+  a year from its start, a whole leap year included. Invoices and expenses come a page at a time as `PagedModel` (default
   50, at most 200), newest first, id as tie-breaker; `sort` is ignored, since
   it would reach the JPQL. Buildings, apartments and tenants stay whole lists:
   they fill dropdowns and are bounded by a portfolio. The expenses screen totals
@@ -762,7 +796,8 @@ Closes findings 10 to 15.
   `index.html`, so development and production are the same; Keycloak's pages
   keep Keycloak's. The theme script is allowed by its hash. Angular's critical
   CSS inlining is off: it loads the stylesheet through an `onload` handler the
-  policy blocks. `e2e/csp.spec.ts` fails on any violation.
+  policy blocks. `e2e/csp.spec.ts` fails on any violation, which is how a
+  changed theme script with a stale hash would show.
 
 **Verified**: `InputLimitsIntegrationTest` covers the amounts, the line cap, the
 one year report and the paged lists with their size cap and ignored sort.
@@ -804,7 +839,8 @@ interceptor. That request now carries `QUIET_UNAUTHORIZED`, so a refusal only
 leaves nobody signed in; `authGuard` and the guards of the password and
 suspended screens already called `signIn` themselves, so every screen still
 asks for it. Every other request keeps the interceptor's sign in. `visitorGuard`
-matches the landing page only while nobody is signed in. A backend that is down
+matches the landing page only while nobody is signed in, and the existing `''`
+route behind it still redirects everybody else. A backend that is down
 therefore shows the landing page. Sign out and a failed sign in, which return
 to `/`, end there too. The page uses only what the CSP already allowed: the
 street is the app's own facade, and the icons are inline.
@@ -888,19 +924,24 @@ functions, since jsdom has no canvas.
   (`api_stat_daily`, by route pattern and status, no user). A write per request
   would put a round trip on every call. Totals are added, not replaced, so two
   instances can share the table. The filter runs before security, so 401 and
-  403 are counted; an unmatched request is `UNMATCHED`. Only standard methods
+  403 are counted; a request no controller matched is `UNMATCHED`, which keeps
+  one row per route rather than per address. Only standard methods
   keep their name, anything else is `OTHER`: the review found that an invented
   method overflowed the column and failed the minute's flush, and random ones
   would have grown the counts in memory without end. A test sends three.
-- *Days are UTC days*, the same span wherever the server runs.
+- *Days are UTC days*, the same span wherever the server runs. Owners by status
+  use the subscription's own today, as the Accounts screen does.
 - *A converted trial is an owner who had one and was later given any other
   period.* There is no payment record to tell paid from granted.
 - *Chart.js, loaded only with the Metrics screen* (56 kB gzipped, nothing in the
   initial bundle), registering only the parts drawn. A canvas cannot read CSS
   variables, so the chart reads the theme's tokens and redraws on a theme,
   light/dark or language change. The four series colours are a validated
-  categorical palette checked against every theme's surface; two sit under 3:1
-  on light surfaces, so every chart has a legend and a table of its numbers.
+  categorical palette with its own dark steps, checked for colour blind
+  separation against every theme's surface; two sit under 3:1 on light
+  surfaces, so every chart has a legend and a table of its numbers. Statuses
+  (4xx, 5xx) keep their own colours. "Most used" is a ranking of totals, not
+  seven series over time.
 
 **Verified** against a throwaway stack after the end to end suite had run
 through it: the Metrics screen showed that traffic, the owners it had signed up
@@ -921,7 +962,9 @@ revisions end in a cross-reference table; `SigningKeyTest` and
 `SigningPropertiesTest` cover the keystore, the development certificate and the
 startup refusals; `InvoiceSignatureIntegrationTest` covers a draft left
 unsigned, a sent, paid or cancelled invoice signed, and the signature line in
-all three languages. `support/Pdfs` reads a PDF's words and signatures.
+all three languages. `support/Pdfs` reads a PDF's words and signatures. An end
+to end spec downloads a newly registered owner's invoice unsigned as a draft
+and signed once sent; `registerOwner` in `e2e/support.ts` makes that owner.
 
 **Decisions**
 
@@ -936,7 +979,8 @@ all three languages. `support/Pdfs` reads a PDF's words and signatures.
   applies to every invoice at once. The date on the line is the download's.
 - *The key is a PKCS12 keystore*, mounted as a compose secret in production.
   Without one only a development machine starts
-  (`BMS_SIGNING_ALLOW_SELF_SIGNED`), with a certificate it makes at every start.
+  (`BMS_SIGNING_ALLOW_SELF_SIGNED`), with a certificate it makes at every start:
+  the same guard as the Keycloak client secret.
 
 **Bug found**: openhtmltopdf writes a cross-reference stream, which does not
 list itself, and PDFBox numbered the signature's objects from the highest one
@@ -956,7 +1000,9 @@ readers show the signature as valid but its signer as unknown. Production wants
 a document signing certificate from a certificate authority on Adobe's Approved
 Trust List. The development certificate changes at every start, so a PDF
 downloaded before a restart verifies against one nobody has any more. No
-trusted timestamp (PAdES B-T).
+trusted timestamp (PAdES B-T) and no long term validation data: both need an
+outside timestamp authority, and without them a signature is only as good as
+its certificate's validity on the day it is checked.
 
 ### BM-30 The administrator's announcements - DONE
 
@@ -973,15 +1019,20 @@ a `datetime-local` field.
 **Decisions**
 
 - *Its own endpoint, asked every five minutes*, not a field of `/api/me`, which
-  is read once per session. The administrator's screen asks at once after every
-  change. The refresh is a background request (`QUIET_UNAUTHORIZED`).
+  is read once per session: a maintenance notice published at noon would never
+  reach somebody who signed in that morning. The administrator's screen asks at
+  once after every change. The refresh is a background request
+  (`QUIET_UNAUTHORIZED`), so a lapsed session does not pull anybody to the sign
+  in page mid-sentence; their next action will.
 - *All three texts travel together* and the browser picks one, so switching
   language changes the banner without asking again. English is required; a
   blank translation is stored as none and falls back to it.
 - *Dismissed per browser, per version.* Closing one stores `id@updatedAt` in
   `localStorage`, which an edit changes. Only keys of what is still showing are
-  kept. `AnnouncementsFeed` starts and stops with the signed in shell.
-- *Signed in users only.* The landing, registration and sign in pages show none.
+  kept. `AnnouncementsFeed` starts and stops with the signed in shell, so
+  nothing is asked after signing out.
+- *Signed in users only.* The landing, registration and sign in pages show none,
+  so nothing about the service is readable without an account.
 - *Instants, not days.* From `starts_at` to just before `ends_at`, entered in
   the administrator's time zone and stored in UTC; the database refuses one
   that ends before, or as, it starts.
@@ -1102,6 +1153,18 @@ phase has a `CONVENTIONS.md` to update and a section here to append.
 - The 14 foreign keys of the migrations are the 14 relations drawn; the
   diagrams were not rendered locally (the Mermaid CLI's browser was not run),
   and are checked by GitHub's rendering on the pull request.
+
+**Review**: three reviewers read the change, for accuracy against the code, for
+fidelity to the old status file, and for the format against HMS and the
+ticket. Fixed from it: the delete rules (an expense refuses only its building's
+delete), the registration POST's exemption from the forgery token, every
+public path, the theme blocks' real files (`tokens.css`, `metrics.css`),
+`X-Frame-Options` on the app's pages only, 168 tests; the test inventory, the
+V9 upgrade hazard, BM-16's operations facts and some twenty rationales the
+rewrite had condensed away, put back in their sections; the one ER relation
+drawn `||--|{`, the release heading's date, and the first line of
+`RESTORE.md`'s log (BM-16's laptop restore, where the plan had it start empty).
+Left: the ER entities stay upper case, unlike HMS's lower case table names.
 
 **Known limitations**
 

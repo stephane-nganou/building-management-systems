@@ -31,7 +31,9 @@ reasoning is in `IMPLEMENTATION_STATUS.md` under the ticket id.
 ### Containers and their traffic
 
 
-Four containers from one `docker-compose.yml`. The arrow that matters is the one
+The four containers that serve a request, from one `docker-compose.yml`
+(beside them: `keycloak-sync`, which applies the realm and exits, Mailpit,
+which catches mail, and the optional log viewer). The arrow that matters is the one
 that is missing: nothing leaves the browser for anything but the frontend's own
 origin. nginx serves the bundle and forwards `/api` to the backend, so the
 application is same origin with its API, holds a session cookie it cannot read,
@@ -604,7 +606,8 @@ screen. On the backend, `MessageBundleParityTest` holds every
 
 ## 4. Phone app
 
-None yet: it is phase 8 of `REFACTORING.md` (BM-40). The API already accepts a bearer token, so the phone app will reach the same endpoints as the browser.
+None yet: it is phase 8 of `REFACTORING.md` (BM-40). The API already accepts
+a bearer token, so the phone app will reach the same endpoints as the browser.
 
 ## 5. Entity relationships
 
@@ -612,8 +615,8 @@ None yet: it is phase 8 of `REFACTORING.md` (BM-40). The API already accepts a b
 
 
 Ownership is the spine. Everything hangs off an `AppUser` through a `Building`,
-which is what makes the one scoping question in [Access control](#access-control) sufficient for the
-whole application.
+which is what makes the one scoping question in
+[Access control](#access-control) sufficient for the whole application.
 
 ```mermaid
 classDiagram
@@ -787,7 +790,8 @@ Every table, as the eleven Flyway migrations leave them (13 tables;
 behaviour, because it is the part that is invisible in the class diagram and
 matters most when something is removed. A relation is drawn
 `PARENT ||--o{ CHILD : fk_column`, labelled with the child's column, so a
-test can read it (BM-39).
+test can read it (BM-39); `|o` marks a nullable key. Entities are the tables'
+names in upper case.
 
 ```mermaid
 erDiagram
@@ -958,7 +962,7 @@ erDiagram
     APARTMENT |o--o{ EXPENSE : apartment_id
     APARTMENT ||--o{ INVOICE : apartment_id
     TENANT ||--o{ INVOICE : tenant_id
-    INVOICE ||--|{ INVOICE_LINE : invoice_id
+    INVOICE ||--o{ INVOICE_LINE : invoice_id
 ```
 
 Constraints not visible above, all enforced in the database:

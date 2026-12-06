@@ -58,3 +58,6 @@ dump newer than the running code.
 
 | Date | Backup restored | What it held | By |
 |---|---|---|---|
+| 2026-10-01 | both dumps of the production stack on a laptop (`BMS_DOMAIN=localhost`), taken after the application's users were made; a real restore over it, with the commands above | the users deleted after the backup were back, and the administrator signed in with the password chosen before it | Claude (BM-16) |
+
+None has been run on a server yet.
