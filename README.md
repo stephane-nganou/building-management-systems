@@ -71,7 +71,7 @@ node scripts/sync-realm.mjs
 
 `docker-compose.prod.yml` serves everything on one domain behind Caddy, with
 HTTPS from Let's Encrypt, nightly database backups and no demo accounts. See
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and
+[docs/GO_LIVE.md](docs/GO_LIVE.md) and [docs/RESTORE.md](docs/RESTORE.md), and
 [docs/GO-LIVE-PART-1.md](docs/GO-LIVE-PART-1.md) for the plan to put it in front
 of the first pilot users.
 

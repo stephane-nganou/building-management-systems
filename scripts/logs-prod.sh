@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read the production stack's logs, on the server. Takes the same arguments as
 # scripts/logs.sh. The viewer answers on the server's localhost only, so reach
-# it over an SSH tunnel; see docs/DEPLOYMENT.md.
+# it over an SSH tunnel; see docs/GO_LIVE.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
