@@ -173,6 +173,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Baked into the bundle. Must match the backend's BMS_API_VERSION above.
+        API_VERSION: ${API_VERSION:-v1}
     restart: unless-stopped
     logging: *logging
     environment:

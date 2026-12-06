@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpRequest } from '@angular/common/http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { API } from './api';
 import { TranslationService, acceptLanguageInterceptor } from './i18n';
 import { NAV_ENTRIES } from './navigation';
 import { de } from '../i18n/de';
@@ -142,7 +143,7 @@ describe('acceptLanguageInterceptor', () => {
     for (const language of ['fr', 'de'] as const) {
       i18n.use(language);
       TestBed.runInInjectionContext(() =>
-        acceptLanguageInterceptor(new HttpRequest('GET', '/api/buildings'), next as never),
+        acceptLanguageInterceptor(new HttpRequest('GET', `${API}/buildings`), next as never),
       );
     }
 

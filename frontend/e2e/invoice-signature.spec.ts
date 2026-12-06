@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 
 import { Page, expect, test } from '@playwright/test';
 
-import { registerOwner } from './support';
+import { API, registerOwner } from './support';
 
 /**
  * Writes as the signed in owner, through the same session and CSRF cookie the
@@ -18,7 +18,7 @@ async function postJson(page: Page, path: string, data?: object): Promise<string
 }
 
 async function pdf(page: Page, invoice: string): Promise<Buffer> {
-  const response = await page.request.get(`/api/invoices/${invoice}/pdf`);
+  const response = await page.request.get(`${API}/invoices/${invoice}/pdf`);
   expect(response.headers()['content-type']).toContain('application/pdf');
   return response.body();
 }
@@ -28,7 +28,7 @@ test('an issued invoice downloads signed by the application, a draft does not', 
 }, testInfo) => {
   await registerOwner(page, 'signed');
 
-  const building = await postJson(page, '/api/buildings', {
+  const building = await postJson(page, `${API}/buildings`, {
     name: `Signed ${Date.now()}`,
     street: 'Hauptstrasse 1',
     city: 'Berlin',
@@ -36,7 +36,7 @@ test('an issued invoice downloads signed by the application, a draft does not', 
     country: 'DE',
     currency: 'EUR',
   });
-  const apartment = await postJson(page, `/api/buildings/${building}/apartments`, {
+  const apartment = await postJson(page, `${API}/buildings/${building}/apartments`, {
     label: '1A',
     floor: 1,
     sizeSqm: 72.5,
@@ -49,14 +49,14 @@ test('an issued invoice downloads signed by the application, a draft does not', 
     utilitiesAdvance: 150,
     status: 'OCCUPIED',
   });
-  const tenant = await postJson(page, `/api/apartments/${apartment}/tenants`, {
+  const tenant = await postJson(page, `${API}/apartments/${apartment}/tenants`, {
     firstName: 'Alex',
     lastName: 'Meier',
     leaseStart: '2026-01-01',
     deposit: 1800,
     active: true,
   });
-  const invoice = await postJson(page, '/api/invoices', {
+  const invoice = await postJson(page, `${API}/invoices`, {
     tenantId: tenant,
     type: 'RENT',
     periodStart: '2026-02-01',
@@ -67,7 +67,7 @@ test('an issued invoice downloads signed by the application, a draft does not', 
 
   expect((await pdf(page, invoice)).includes('/ETSI.CAdES.detached')).toBe(false);
 
-  await postJson(page, `/api/invoices/${invoice}/status?status=SENT`);
+  await postJson(page, `${API}/invoices/${invoice}/status?status=SENT`);
   const sent = await pdf(page, invoice);
   expect(sent.includes('/ETSI.CAdES.detached')).toBe(true);
 

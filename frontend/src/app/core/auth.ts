@@ -3,13 +3,14 @@ import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular
 import { Injectable } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
+import { API } from './api';
 import { TranslationService } from './i18n';
 
 /**
  * Signing in and out, as far as this application is concerned.
  *
  * <p>There is no identity provider here, no token and no library. The backend
- * runs the whole flow: the browser is sent to `/api/auth/login/keycloak`, comes
+ * runs the whole flow: the browser is sent to `/api/v1/auth/login/keycloak`, comes
  * back holding a session cookie it cannot read, and from then on simply calls
  * the API. Nothing a script on this page can reach would be worth stealing.
  */
@@ -34,14 +35,14 @@ export class AuthService {
     this.leaving = true;
     const language = this.i18n.language();
     window.location.assign(
-      `/api/auth/login/keycloak?redirect=${encodeURIComponent(returnPath)}&ui_locales=${language}`,
+      `${API}/auth/login/keycloak?redirect=${encodeURIComponent(returnPath)}&ui_locales=${language}`,
     );
   }
 
   /** Ends the session here and at the identity provider, in one navigation. */
   signOut(): void {
     this.leaving = true;
-    window.location.assign('/api/auth/logout');
+    window.location.assign(`${API}/auth/logout`);
   }
 }
 

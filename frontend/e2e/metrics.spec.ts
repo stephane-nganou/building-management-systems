@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { DEMO_ADMIN, DEMO_OWNER, openSignIn, signIn } from './support';
+import { API, DEMO_ADMIN, DEMO_OWNER, openSignIn, signIn } from './support';
 
 test.describe('metrics', () => {
   test('an administrator reads how the service is used, in any period', async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('metrics', () => {
     await expect(signIns.locator('tbody tr')).toHaveCount(30);
 
     const week = page.waitForRequest((request) =>
-      request.url().includes('/api/admin/metrics?days=7'),
+      request.url().includes(`${API}/admin/metrics?days=7`),
     );
     await page.getByRole('button', { name: '7 days' }).click();
     await week;

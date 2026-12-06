@@ -3,6 +3,10 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# The API version is baked into the bundle, so it is a build argument rather
+# than a runtime variable, and it has to match the backend's BMS_API_VERSION,
+# or the app calls a path that is not served. See src/app/core/api.ts.
+ARG API_VERSION=v1
 RUN npm run build
 
 FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3

@@ -133,6 +133,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Baked into the bundle. Must match the backend's BMS_API_VERSION above.
+        API_VERSION: ${API_VERSION:-v1}
     container_name: bms-frontend
     environment:
       # nginx serves the application and forwards /api to the backend, so the

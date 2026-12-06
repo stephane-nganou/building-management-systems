@@ -1,5 +1,11 @@
 import { Page, Response, expect } from '@playwright/test';
 
+/**
+ * Where the stack under test serves its API: the same API_VERSION the stack was
+ * built with, v1 when none was named.
+ */
+export const API = `/api/${process.env['API_VERSION'] ?? 'v1'}`;
+
 /** The demo owner seeded by the realm export. */
 export const DEMO_OWNER = { username: 'owner', password: 'owner-demo-pass' };
 
