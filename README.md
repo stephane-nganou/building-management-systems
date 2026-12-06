@@ -34,7 +34,9 @@ through a link that lands in Mailpit.
 
 Keycloak takes about a minute on first start. The `keycloak-sync` service
 applies `docker/keycloak/realm-bms.json` to the realm on every start, before
-the backend comes up; `node scripts/sync-realm.mjs` does it to a running stack.
+the backend comes up; `node scripts/sync-realm.mjs` does it to a running stack
+(with `KEYCLOAK_USERS_FILE=docker/keycloak/users-demo.json` to seed the demo
+users too).
 
 Logs: `scripts/logs.sh [service]` follows them (`logs-windows.ps1` on
 Windows), `--save` writes them to `logs/`, `--viewer` starts the web viewer.

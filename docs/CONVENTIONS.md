@@ -54,8 +54,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   only; Hibernate only validates (`ddl-auto: validate`), so a drift refuses to
   start. (BM-1, `backend/src/main/resources/application.yml`)
 - **Issued records outlive what they belong to.** A sent, paid or cancelled
-  invoice and every expense refuse the delete of their parent, in the service
-  and in the database (`on delete restrict`); draft invoices go with it.
+  invoice refuses the delete of its tenant or apartment, and an expense the
+  delete of its building, in the service and in the database
+  (`on delete restrict`); draft invoices go with their parent, and an expense
+  outlives its apartment, unlinked.
   (BM-20, `backend/src/main/resources/db/migration/V8__keep_issued_records.sql`)
 - **An invoice's status only moves forward**: draft to sent or cancelled, sent
   to paid or cancelled, paid to cancelled. (BM-22,
@@ -117,7 +119,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   failure is a 502, never a 401. (BM-8, BM-3,
   `common/exception/ApiExceptionHandler.java`)
 - **Only a bearer token excuses the forgery token**: the header must start
-  `Bearer `. (BM-24, `config/SecurityConfig.java`)
+  `Bearer `. The one other exemption is `POST /api/auth/register`, which rides
+  no session. (BM-24, `config/SecurityConfig.java`)
 - **The sign in return path is a path, never a URL**, and `ui_locales` is
   checked against the languages there are. (BM-8,
   `config/LoginReturnPath.java`)
@@ -198,8 +201,9 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **An amount is shown with its own currency**, given to the `money` pipe.
   (BM-5, `shared/money.pipe.ts::MoneyPipe`)
 - **No colour outside the tokens.** A theme only restates tokens under
-  `:root[data-theme]`; Classic's dark block names the other themes, so a new
-  theme is added there too. (BM-12, `frontend/src/styles/themes.css`)
+  `:root[data-theme]` in `themes.css`; Classic's dark blocks in `tokens.css`
+  and `metrics.css` name the other themes, so a new theme is added there too.
+  (BM-12, `frontend/src/styles/tokens.css`)
 - **The theme is set before the first paint** by the script in `index.html`,
   allowed by its hash in the CSP: change one, change both. (BM-12, BM-24,
   `frontend/nginx.conf.template`)

@@ -35,9 +35,9 @@ from Let's Encrypt. Everything is served from one domain:
 - [x] No demo account: the demo owner is refused; the seeded administrator
       must choose a new password on the themed page and lands on Accounts
       (BM-16).
-- [x] Headers: HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
-      `X-Frame-Options: DENY` (Caddy, BM-18) and a strict
-      Content-Security-Policy on the app (nginx, BM-24).
+- [x] Headers: HSTS, `X-Content-Type-Options`, `Referrer-Policy` on every
+      response and `X-Frame-Options: DENY` on the app's pages (Caddy, BM-18),
+      and a strict Content-Security-Policy on the app (nginx, BM-24).
 - [x] Secrets have no default: every use of one in the production compose file
       is guarded with `:?`, and the backend refuses the committed client
       secret and a self-signed signing certificate (BM-24, BM-26).

@@ -16,7 +16,7 @@ repository the queries. Java paths below are under
     backend/
       pom.xml                     Spring Boot 4.1, Java 25
       src/main/resources/
-        application.yml           every setting, ${BMS_*:default}
+        application.yml           settings as ${BMS_*:default}; the datasource's SPRING_DATASOURCE_*
         db/migration/             Flyway, V1 to V11, forward only (BM-1)
         messages*.properties      the API's words in en, fr, de (BM-4, BM-29)
         templates/, fonts/        the invoice PDF's Thymeleaf template and Mona Sans (BM-1, BM-13)
@@ -73,7 +73,8 @@ redirect; the app turns it into a sign in itself.
 
 **Other clients: a bearer token.** A phone app does its own authorization code
 flow with Keycloak and sends `Authorization: Bearer` to the same endpoints
-(`oauth2ResourceServer`); only a `Bearer` header excuses the forgery token.
+(`oauth2ResourceServer`); only a `Bearer` header excuses the forgery token,
+and so does `POST /api/auth/register`, which rides no session.
 `CurrentUserService` reads claims through `ClaimAccessor`, so an `OidcUser` and
 a `Jwt` resolve to the same user, roles and permissions.
 
@@ -86,7 +87,9 @@ the realm export; the `basic` scope carries `sub`, the only stable id.
 `ROLE_OWNER`, `ROLE_ASSISTANT` and `ROLE_ADMIN`. `SecurityConfig` requires
 `ROLE_ADMIN` for `/api/admin/**` and `ROLE_OWNER` for `/api/assistants/**` and
 `POST /api/buildings`; everything else but the public paths
-(`/api/auth/register`, the sign in and callback paths, sign out, health) needs
+(`/api/auth/register`, the sign in and callback paths, sign out,
+`/actuator/health/**` and `/actuator/info`, and the OpenAPI document and
+Swagger UI at `/v3/api-docs/**` and `/swagger-ui*`) needs
 a session or a token. The local record keeps the role too (`AccountRole`:
 `OWNER`, `ASSISTANT`, `ADMIN`, or `NONE` for a role-less account, which owns
 nothing), set at creation and refreshed from the token on every request, and,
@@ -193,7 +196,7 @@ here and sends the caller a neutral message.
 
 ## 9. Testing (BM-1)
 
-`mvn test` runs 167 tests (`docs/IMPLEMENTATION_STATUS.md`, BM-30). Integration
+`mvn test` runs 168 tests (`@Test` methods at BM-33). Integration
 tests extend `support/AbstractIntegrationTest`: a real Postgres 18 through
 Testcontainers, Flyway applied, the Keycloak admin client mocked, signed in
 with a JWT from `support/Jwts` or a session through `oidcLogin()`.
@@ -234,7 +237,8 @@ permission. A building keeps its books in one currency (`CurrencyCode`: EUR,
 XAF, XOF, USD, GBP, CHF), which everything under it carries. An apartment has a
 label unique in its building, a room layout, rent and a status (`VACANT`,
 `OCCUPIED`, `MAINTENANCE`); a tenant a lease, a deposit and an active flag. A
-delete is refused while issued invoices or expenses hang off it (section 12).
+delete of a tenant or apartment is refused while issued invoices hang off
+it (section 12), and of a building while it has expenses (section 13).
 
 ## 12. Invoices (BM-1, BM-5, BM-20, BM-22)
 
