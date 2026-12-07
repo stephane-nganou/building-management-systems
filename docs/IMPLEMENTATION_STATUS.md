@@ -1572,3 +1572,124 @@ the tiebreak to its caller; one list of announcement sort names. Left:
 - No screen offers a sort yet; the API takes one.
 - An offset that is a page past the end answers an empty page with the true
   total, which the pager steps back from; an API client has to do the same.
+
+### BM-37 The Angular client in HMS's layout - DONE
+
+`REFACTORING.md` phase 5, with findings #9, #10 and #14: the client laid out as
+HMS's, in many small commits, each leaving the app as the user knew it. Styles
+are SCSS partials on tokens, `shared/` is gone into `core/`, one data module
+per domain, one folder per page, page tests, `preboot.js`, and Playwright
+projects by file name.
+
+**Decisions** (put to the user first)
+
+- *Every size a token now*, not colours only with sizes left for later: about
+  280 sizes and 30 colours moved into `_tokens.scss` at their exact values.
+  Space is a scale named by its pixel size (`--space-16: 16px`): with 25
+  distinct steps, an ordinal scale would have read `--space-16` as 18px. What
+  the scale does not cover is named for its role (`--measure`, `--dialog`,
+  `--avatar`). Breakpoints are Sass variables in `_breakpoints.scss`, as a
+  media query cannot read `var()`; HMS has no breakpoint to show the way.
+  Alternatives: colours only and a follow-up ticket; role names only (about
+  150 tokens, many alike).
+- *Suites per commit, the end to end suite and the walk per step*: `npm test`,
+  the production build and the lints after every commit; Playwright, the
+  screenshot comparison and the walk after each of the eight steps.
+  Alternative: everything after every commit, the ticket's letter.
+- *Page specs for the eleven pages that read data*; the static ones have no
+  list states. Alternative: a smoke spec for every page.
+- *A list that fails to load now says so.* Eight list pages showed nothing at
+  all when their read failed; only the dashboard, reports and metrics had an
+  alert. A failed state with nothing to test was the choice between adding it
+  (taken) and testing what was there with a ticket for the gap. The one change
+  a user can see, and only when a read fails.
+- *5b skipped*: the backend tidy-up stays a ticket of its own if wanted.
+- *"Core never imports features" is `npm run lint:layers`*, a node script like
+  the style checks, not a Vitest spec: a spec cannot read files without
+  `@types/node`, a dependency not worth adding for one check.
+- *`e2e:compose` replaces `e2e`*, as the name `scripts/e2e.sh` and `e2e.ps1`
+  call. Every run in BMS is against the composed stack, so the two would have
+  been the same command.
+
+**Built**
+
+- Styles: `src/styles.scss` uses the partials in the old order: `_tokens`,
+  `_theme-magic`, `_theme-ocean` (one per theme, from `themes.css`), `_base`,
+  `_shell`, `_components`, `_home`, `_metrics`; `inlineStyleLanguage: scss`.
+  The chart hues moved from `metrics.css` into the tokens and Magic's theme.
+- `npm run lint:styles`: HMS's `check-styles.mjs`, made to report every hit
+  with its line and to skip comments; `check-contrast.mjs` with BMS's own
+  pairs (ink on ground and surface, buttons, toasts, the rail, focus) in
+  Classic, Classic dark, Magic and Ocean blue. Both in CI's Frontend job, with
+  `npm run lint:layers`.
+- `shared/` into `core/` with `git mv`; its `announcements.ts` became
+  `announcement-banner.ts`, as `core/announcements.ts` is now the data module.
+- `models.ts` and `api.ts` split into `core/buildings.ts`, `apartments.ts`,
+  `tenants.ts`, `expenses.ts`, `invoices.ts`, `reports.ts`, `assistants.ts`,
+  `me.ts`, `accounts.ts`, `announcements.ts` and `metrics.ts`, each its types
+  and its `*Api`, the declarations moved unchanged. `AdminApi` became
+  `AccountsApi` and `MetricsApi` (`get`), its announcement calls joined
+  `AnnouncementsApi` (`page`, `create`, `update`, `remove`), `AuthApi` joined
+  `auth.ts`. `core/api.ts` holds `API`; `core/paging.ts` the list contract.
+- Seventeen pages into `features/<name>/<name>-page.ts` and `.html`, a commit
+  each, largest first; their specs and helpers beside them. Landing keeps its
+  empty inline template. No page had styles to move.
+- `src/testing/page.ts` (HMS's, cut to a cookie session: `renderPage` signs in
+  through a stub `MeApi`, `read`, `settled`, `UNAVAILABLE`, `pageOf`),
+  `portfolio.ts` and `metrics.ts` fixtures, and eleven page specs. The metrics
+  spec swaps the chart for a stub, as jsdom has no canvas or `matchMedia`.
+- `public/preboot.js` sets `data-theme` and `<html lang>` as `theme.ts` and
+  `i18n.ts` decide them; the inline script and its hash left `index.html` and
+  the CSP, and nginx serves the file `no-cache`.
+- Playwright: `desktop` and `mobile` (Pixel 5) projects by file name, the
+  thirteen specs renamed `*.desktop.spec.ts` (thirteen, not twelve: BM-41 added
+  `paging.spec.ts`), and `dashboard`, `invoices` and `tenants` on a phone: the
+  rail a drawer, nothing scrolling sideways, a dialog within the screen.
+
+**Measured**
+
+- Step 1: the built CSS before and after the move differs in two
+  declarations, both Sass's equivalent rewriting (`rgb(255 255 255 / .08)` as
+  `rgba(255,255,255,.08)`, a `calc` inside `min` unwrapped).
+- Production build without a budget warning: 431.6 kB initial (428 kB
+  before); the stylesheet 36.1 kB (30.4 kB), as `var(--...)` is longer than
+  the literal it replaced.
+
+**Verified**
+
+- Screenshots of every screen, as the owner and the administrator, at 1440
+  and 390, in Classic light, Classic dark, Magic and Ocean blue (104 shots),
+  taken before step 2 and compared pixel by pixel after the colour tokens, the
+  size tokens, the page moves and at the end: identical but for Metrics, which
+  counts the run's own requests, and a few dozen channel values on the
+  invoices screen that move between runs of the same build (a button
+  enabling as the tenants arrive). French and German read by eye at both
+  widths. The new failed state seen in a browser, dark.
+- Bite-checks: a page without its failed branch, and the dashboard without its
+  loading line, each fail their spec; an import from `features/` in core fails
+  `lint:layers`; the preboot test fails with `preboot.js` blocked.
+- Suites: backend 195, frontend unit 144 (112 before), end to end 35 (32
+  desktop, 3 mobile).
+
+**Bug found**: none in the old code beyond the silent failed state above. The
+review found one in mine: nginx cached `preboot.js` for a year with the hashed
+files, so a theme added later would have reached returning browsers' first
+paint a year late. It is now `no-cache`, asserted in the preboot test.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. Taken:
+`preboot.js` never cached; `signInAsOwner` for the phone specs;
+`check-contrast`'s `hex` renamed `resolve`; two doc paragraphs rewrapped.
+Left: `preboot.js` keeps its own copy of the theme and language lists, as it
+must stay plain JavaScript for the CSP; `PLAN.md:82` and `:118` still name
+`features/home-content.ts` and `invoice-signature.spec.ts`, recorded here
+rather than corrected.
+
+**Known limitations**
+
+- Field borders (`--line-strong`) are about 1.5:1 on the surface, under WCAG's
+  3:1 for a control's boundary; `check-contrast` does not check them, since
+  darkening them is a visible change for a ticket of its own.
+- The space scale has 25 steps, several used once (7px, 13px, 26px); folding
+  it into fewer moves pixels, which is design work.
+- On Metrics at 390 wide the page is wider than the screen (the route tables);
+  so it was before.
