@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { Announcement } from '../core/announcements';
-import { phase } from './announcements';
+import { Announcement } from '../../core/announcements';
+import { phase } from './announcements-page';
 
 const WINDOW = {
   startsAt: '2026-10-10T08:00:00Z',

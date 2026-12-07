@@ -1,0 +1,133 @@
+<section class="band">
+  <div class="band-head">
+    <div>
+      <h1>{{ 'announcements.title' | t }}</h1>
+      <p>{{ 'announcements.subtitle' | t }}</p>
+    </div>
+    <button class="primary" type="button" (click)="open(null)">
+      <bms-icon name="plus" />
+      {{ 'announcements.add' | t }}
+    </button>
+  </div>
+
+  @if (announcements.isLoading()) {
+    <p class="loading">{{ 'announcements.loading' | t }}</p>
+  } @else if (announcements.hasValue() && announcements.value()!.total === 0) {
+    <p class="muted">{{ 'announcements.empty' | t }}</p>
+  } @else if (announcements.hasValue()) {
+    <div class="sheet-frame">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th>{{ 'announcements.kind' | t }}</th>
+            <th>{{ 'announcements.message' | t }}</th>
+            <th>{{ 'common.from' | t }}</th>
+            <th>{{ 'common.to' | t }}</th>
+            <th>{{ 'common.status' | t }}</th>
+            <th>
+              <span class="visually-hidden">{{ 'common.actions' | t }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (announcement of announcements.value()!.items; track announcement.id) {
+            <tr>
+              <td>{{ kindLabel(announcement.kind) | t }}</td>
+              <td class="strong">{{ announcement.messageEn }}</td>
+              <td class="muted">{{ announcement.startsAt | when }}</td>
+              <td class="muted">{{ announcement.endsAt | when }}</td>
+              <td>
+                <span class="mark {{ phaseOf(announcement) }}">
+                  {{ phaseLabel(announcement) | t }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <span class="row-actions">
+                  <button
+                    bmsIconButton
+                    icon="edit"
+                    [label]="'common.edit' | t"
+                    (click)="open(announcement)"
+                  ></button>
+                  <button
+                    bmsIconButton
+                    class="danger"
+                    icon="trash"
+                    [label]="'common.delete' | t"
+                    (click)="remove(announcement)"
+                  ></button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <bms-pager [page]="announcements.value()!" [(offset)]="offset" />
+  }
+
+  @if (error() && !editing()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
+  }
+</section>
+
+@if (editing()) {
+  <bms-dialog
+    [heading]="(editingId ? 'announcements.edit' : 'announcements.add') | t"
+    [error]="error() | refusal"
+    (closed)="editing.set(false)"
+  >
+    <div class="field">
+      <label for="kind">{{ 'announcements.kind' | t }}</label>
+      <select id="kind" [(ngModel)]="form.kind">
+        @for (option of kinds; track option) {
+          <option [value]="option">{{ kindLabel(option) | t }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="messageEn">{{ 'announcements.messageEn' | t }}</label>
+      <textarea
+        id="messageEn"
+        rows="3"
+        maxlength="1000"
+        [(ngModel)]="form.messageEn"
+      ></textarea>
+    </div>
+    <div class="field">
+      <label for="messageFr">{{ 'announcements.messageFr' | t }}</label>
+      <textarea
+        id="messageFr"
+        rows="3"
+        maxlength="1000"
+        [(ngModel)]="form.messageFr"
+      ></textarea>
+    </div>
+    <div class="field">
+      <label for="messageDe">{{ 'announcements.messageDe' | t }}</label>
+      <textarea
+        id="messageDe"
+        rows="3"
+        maxlength="1000"
+        [(ngModel)]="form.messageDe"
+      ></textarea>
+      <p class="hint">{{ 'announcements.fallbackHint' | t }}</p>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="startsAt">{{ 'announcements.startsAt' | t }}</label>
+        <input id="startsAt" type="datetime-local" [(ngModel)]="form.startsAt" />
+      </div>
+      <div class="field">
+        <label for="endsAt">{{ 'announcements.endsAt' | t }}</label>
+        <input id="endsAt" type="datetime-local" [(ngModel)]="form.endsAt" />
+      </div>
+    </div>
+    <ng-container actions>
+      <button type="button" (click)="editing.set(false)">{{ 'common.cancel' | t }}</button>
+      <button class="primary" type="button" [disabled]="!complete()" (click)="save()">
+        {{ (editingId ? 'common.saveChanges' : 'announcements.publish') | t }}
+      </button>
+    </ng-container>
+  </bms-dialog>
+}

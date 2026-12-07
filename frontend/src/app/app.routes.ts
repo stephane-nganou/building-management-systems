@@ -84,7 +84,7 @@ export const routes: Routes = [
   {
     path: 'announcements',
     canMatch: [authGuard, adminGuard],
-    loadComponent: () => import('./features/announcements').then((m) => m.AnnouncementsPage),
+    loadComponent: () => import('./features/announcements/announcements-page').then((m) => m.AnnouncementsPage),
   },
   {
     path: 'no-access',
