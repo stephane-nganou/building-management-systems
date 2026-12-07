@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
 
-import { TranslationService } from '../core/i18n';
+import { TranslationService } from './i18n';
 import { Dialog } from './dialog';
 import { TranslatePipe } from './translate.pipe';
 

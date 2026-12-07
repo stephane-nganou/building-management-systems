@@ -1,6 +1,6 @@
 import { DayCount, Metrics } from '../core/models';
 import { MessageKey } from '../i18n/en';
-import { ChartSpec } from '../shared/chart-config';
+import { ChartSpec } from '../core/chart-config';
 
 type Translate = (key: MessageKey) => string;
 

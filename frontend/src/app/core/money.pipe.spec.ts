@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { Language, TranslationService } from '../core/i18n';
+import { Language, TranslationService } from './i18n';
 import { DayPipe, LabelPipe, MoneyPipe, totalsByCurrency } from './money.pipe';
 
 function pipes(language: Language) {

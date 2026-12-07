@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { AuthService } from '../core/auth';
-import { Gate } from '../shared/gate';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { Gate } from '../core/gate';
+import { TranslatePipe } from '../core/translate.pipe';
 
 /**
  * All a suspended account is shown. The backend answers it nothing but its own

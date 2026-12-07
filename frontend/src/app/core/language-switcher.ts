@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { LANGUAGES, TranslationService } from '../core/i18n';
+import { LANGUAGES, TranslationService } from './i18n';
 import { TranslatePipe } from './translate.pipe';
 
 /** One button per language: EN, FR and DE. Shown in the sidebar, and on the pages that have none. */

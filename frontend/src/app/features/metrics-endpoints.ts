@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 
 import { TranslationService } from '../core/i18n';
 import { Endpoint } from '../core/models';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { TranslatePipe } from '../core/translate.pipe';
 import { count } from './metrics-charts';
 
 /** A ranked list of API routes, with how often they were called, failed, and how long they took. */

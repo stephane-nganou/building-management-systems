@@ -8,15 +8,15 @@ import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Account, SubscriptionStatus } from '../core/models';
 import { MessageKey } from '../i18n/en';
-import { ConfirmService } from '../shared/confirm';
-import { isoDay } from '../shared/dates';
-import { Dialog } from '../shared/dialog';
-import { Icon } from '../shared/icon';
-import { IconButton } from '../shared/icon-button';
-import { DayPipe, LabelPipe } from '../shared/money.pipe';
-import { Pager } from '../shared/pager';
-import { ToastService } from '../shared/toasts';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { ConfirmService } from '../core/confirm';
+import { isoDay } from '../core/dates';
+import { Dialog } from '../core/dialog';
+import { Icon } from '../core/icon';
+import { IconButton } from '../core/icon-button';
+import { DayPipe, LabelPipe } from '../core/money.pipe';
+import { Pager } from '../core/pager';
+import { ToastService } from '../core/toasts';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 const STATUSES: SubscriptionStatus[] = ['ACTIVE', 'EXPIRED', 'SUSPENDED'];
 

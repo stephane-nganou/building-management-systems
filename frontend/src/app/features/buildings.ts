@@ -7,14 +7,14 @@ import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Building, CURRENCIES, Currency } from '../core/models';
 import { SessionService } from '../core/session';
-import { ConfirmService } from '../shared/confirm';
-import { Dialog } from '../shared/dialog';
-import { Facade, Unit } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { IconButton } from '../shared/icon-button';
-import { Pager } from '../shared/pager';
-import { ToastService } from '../shared/toasts';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { ConfirmService } from '../core/confirm';
+import { Dialog } from '../core/dialog';
+import { Facade, Unit } from '../core/facade';
+import { Icon } from '../core/icon';
+import { IconButton } from '../core/icon-button';
+import { Pager } from '../core/pager';
+import { ToastService } from '../core/toasts';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 interface BuildingForm {
   name: string;

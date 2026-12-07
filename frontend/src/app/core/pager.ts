@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, model } from '@angular/core';
 
-import { Page } from '../core/models';
+import { Page } from './models';
 import { TranslatePipe } from './translate.pipe';
 
 /**

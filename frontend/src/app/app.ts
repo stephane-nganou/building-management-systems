@@ -5,15 +5,15 @@ import { filter } from 'rxjs';
 
 import { AuthService } from './core/auth';
 import { SessionService } from './core/session';
-import { Announcements } from './shared/announcements';
-import { Brand } from './shared/brand';
-import { ConfirmHost } from './shared/confirm';
-import { Icon } from './shared/icon';
-import { LanguageSwitcher } from './shared/language-switcher';
-import { ThemeSwitcher } from './shared/theme-switcher';
-import { DayPipe } from './shared/money.pipe';
-import { Toasts } from './shared/toasts';
-import { TranslatePipe } from './shared/translate.pipe';
+import { Announcements } from './core/announcement-banner';
+import { Brand } from './core/brand';
+import { ConfirmHost } from './core/confirm';
+import { Icon } from './core/icon';
+import { LanguageSwitcher } from './core/language-switcher';
+import { ThemeSwitcher } from './core/theme-switcher';
+import { DayPipe } from './core/money.pipe';
+import { Toasts } from './core/toasts';
+import { TranslatePipe } from './core/translate.pipe';
 
 @Component({
   selector: 'app-root',

@@ -7,8 +7,8 @@ import { AuthService } from '../core/auth';
 import { Refusal, refusal } from '../core/api-error';
 import { acceptablePassword } from '../core/password-rule';
 import { SessionService } from '../core/session';
-import { Gate } from '../shared/gate';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { Gate } from '../core/gate';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 /**
  * Where an assistant lands the first time they sign in, holding a password

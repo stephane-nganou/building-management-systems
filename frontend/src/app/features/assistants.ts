@@ -6,15 +6,15 @@ import { AssistantsApi } from '../core/api';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Assistant, Permission } from '../core/models';
-import { ConfirmService } from '../shared/confirm';
-import { Dialog } from '../shared/dialog';
-import { Facade } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { IconButton } from '../shared/icon-button';
-import { LabelPipe } from '../shared/money.pipe';
-import { Pager } from '../shared/pager';
-import { ToastService } from '../shared/toasts';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { ConfirmService } from '../core/confirm';
+import { Dialog } from '../core/dialog';
+import { Facade } from '../core/facade';
+import { Icon } from '../core/icon';
+import { IconButton } from '../core/icon-button';
+import { LabelPipe } from '../core/money.pipe';
+import { Pager } from '../core/pager';
+import { ToastService } from '../core/toasts';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 @Component({
   selector: 'bms-assistants',

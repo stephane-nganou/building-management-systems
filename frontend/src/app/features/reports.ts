@@ -5,10 +5,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { BuildingsApi, ReportsApi } from '../core/api';
 import { Currency } from '../core/models';
 import { MessageKey } from '../i18n/en';
-import { Facade } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { DayPipe, LabelPipe, MoneyPipe } from '../shared/money.pipe';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { Facade } from '../core/facade';
+import { Icon } from '../core/icon';
+import { DayPipe, LabelPipe, MoneyPipe } from '../core/money.pipe';
+import { TranslatePipe } from '../core/translate.pipe';
 
 @Component({
   selector: 'bms-reports',

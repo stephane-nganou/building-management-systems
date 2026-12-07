@@ -5,9 +5,9 @@ import { AdminApi } from '../core/api';
 import { TranslationService } from '../core/i18n';
 import { METRICS_RANGES, MetricsRange, Split } from '../core/models';
 import { MessageKey } from '../i18n/en';
-import { ChartView } from '../shared/chart';
-import { Icon } from '../shared/icon';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { ChartView } from '../core/chart';
+import { Icon } from '../core/icon';
+import { TranslatePipe } from '../core/translate.pipe';
 import { conversionRate, count, errorRate, panels, total } from './metrics-charts';
 import { MetricsEndpoints } from './metrics-endpoints';
 

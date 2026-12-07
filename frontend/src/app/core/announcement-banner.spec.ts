@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { Announcement } from '../core/models';
-import { announcementText, dismissalKey } from './announcements';
+import { Announcement } from './models';
+import { announcementText, dismissalKey } from './announcement-banner';
 
 const ANNOUNCEMENT: Announcement = {
   id: 'a1',

@@ -8,16 +8,16 @@ import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Announcement, AnnouncementKind, AnnouncementRequest } from '../core/models';
 import { MessageKey } from '../i18n/en';
-import { AnnouncementsFeed } from '../shared/announcements';
-import { ConfirmService } from '../shared/confirm';
-import { fromLocalInput, toLocalInput } from '../shared/dates';
-import { Dialog } from '../shared/dialog';
-import { Icon } from '../shared/icon';
-import { IconButton } from '../shared/icon-button';
-import { WhenPipe } from '../shared/money.pipe';
-import { Pager } from '../shared/pager';
-import { ToastService } from '../shared/toasts';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { AnnouncementsFeed } from '../core/announcement-banner';
+import { ConfirmService } from '../core/confirm';
+import { fromLocalInput, toLocalInput } from '../core/dates';
+import { Dialog } from '../core/dialog';
+import { Icon } from '../core/icon';
+import { IconButton } from '../core/icon-button';
+import { WhenPipe } from '../core/money.pipe';
+import { Pager } from '../core/pager';
+import { ToastService } from '../core/toasts';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 const DAY_MS = 86_400_000;
 

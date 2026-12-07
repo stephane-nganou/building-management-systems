@@ -24,8 +24,8 @@ import {
   Tooltip,
 } from 'chart.js';
 
-import { TranslationService } from '../core/i18n';
-import { ThemeService } from '../core/theme';
+import { TranslationService } from './i18n';
+import { ThemeService } from './theme';
 import { ChartSpec, buildConfig, readPalette } from './chart-config';
 
 // Only the parts the metrics draw, so the rest of Chart.js stays out of the bundle.

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-import { TranslationService } from '../core/i18n';
-import { ApartmentStatus } from '../core/models';
+import { TranslationService } from './i18n';
+import { ApartmentStatus } from './models';
 
 export interface Unit {
   floor: number | null;

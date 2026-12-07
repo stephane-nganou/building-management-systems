@@ -6,15 +6,15 @@ import { ApartmentsApi, BuildingsApi, ExpensesApi } from '../core/api';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Expense, ExpenseCategory } from '../core/models';
-import { ConfirmService } from '../shared/confirm';
-import { Dialog } from '../shared/dialog';
-import { Facade } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { IconButton } from '../shared/icon-button';
-import { Pager } from '../shared/pager';
-import { DayPipe, LabelPipe, MoneyPipe, totalsByCurrency } from '../shared/money.pipe';
-import { ToastService } from '../shared/toasts';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { ConfirmService } from '../core/confirm';
+import { Dialog } from '../core/dialog';
+import { Facade } from '../core/facade';
+import { Icon } from '../core/icon';
+import { IconButton } from '../core/icon-button';
+import { Pager } from '../core/pager';
+import { DayPipe, LabelPipe, MoneyPipe, totalsByCurrency } from '../core/money.pipe';
+import { ToastService } from '../core/toasts';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 const CATEGORIES: ExpenseCategory[] = [
   'MAINTENANCE',

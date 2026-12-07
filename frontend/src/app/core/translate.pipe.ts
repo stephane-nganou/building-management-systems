@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 
-import { Refusal } from '../core/api-error';
-import { TranslationService } from '../core/i18n';
+import { Refusal } from './api-error';
+import { TranslationService } from './i18n';
 import { MessageKey } from '../i18n/en';
 
 /**

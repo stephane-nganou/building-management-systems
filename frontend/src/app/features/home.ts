@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../core/auth';
-import { Brand } from '../shared/brand';
-import { Facade } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { LanguageSwitcher } from '../shared/language-switcher';
-import { ThemeSwitcher } from '../shared/theme-switcher';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { Brand } from '../core/brand';
+import { Facade } from '../core/facade';
+import { Icon } from '../core/icon';
+import { LanguageSwitcher } from '../core/language-switcher';
+import { ThemeSwitcher } from '../core/theme-switcher';
+import { TranslatePipe } from '../core/translate.pipe';
 import { CONTACTS, FEATURES, QUESTIONS, STEPS, STREET } from './home-content';
 
 /** What a visitor who is not signed in sees: what Hausbuch does, and a free month to try it. */

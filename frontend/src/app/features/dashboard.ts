@@ -5,10 +5,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ApartmentsApi, BuildingsApi, ReportsApi } from '../core/api';
 import { Currency } from '../core/models';
 import { SessionService } from '../core/session';
-import { Facade, Unit } from '../shared/facade';
-import { Icon } from '../shared/icon';
-import { MoneyPipe } from '../shared/money.pipe';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { Facade, Unit } from '../core/facade';
+import { Icon } from '../core/icon';
+import { MoneyPipe } from '../core/money.pipe';
+import { TranslatePipe } from '../core/translate.pipe';
 
 const today = new Date();
 const startOfYear = `${today.getFullYear()}-01-01`;

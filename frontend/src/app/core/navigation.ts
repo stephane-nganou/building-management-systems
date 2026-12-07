@@ -1,5 +1,5 @@
 import { MessageKey } from '../i18n/en';
-import { IconName } from '../shared/icon';
+import { IconName } from './icon';
 import { Permission } from './models';
 
 /**

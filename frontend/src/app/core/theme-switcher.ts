@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { THEMES, Theme, ThemeService } from '../core/theme';
+import { THEMES, Theme, ThemeService } from './theme';
 import { MessageKey } from '../i18n/en';
 import { TranslatePipe } from './translate.pipe';
 

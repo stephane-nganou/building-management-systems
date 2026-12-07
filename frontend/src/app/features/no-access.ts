@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { Facade } from '../shared/facade';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { Facade } from '../core/facade';
+import { TranslatePipe } from '../core/translate.pipe';
 
 /** Where an assistant lands while their owner has granted them nothing yet. */
 @Component({

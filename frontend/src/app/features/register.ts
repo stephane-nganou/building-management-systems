@@ -5,8 +5,8 @@ import { AuthApi } from '../core/api';
 import { AuthService } from '../core/auth';
 import { Refusal, refusal } from '../core/api-error';
 import { acceptablePassword } from '../core/password-rule';
-import { Gate } from '../shared/gate';
-import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
+import { Gate } from '../core/gate';
+import { RefusalPipe, TranslatePipe } from '../core/translate.pipe';
 
 @Component({
   selector: 'bms-register',

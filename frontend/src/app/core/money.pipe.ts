@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 
-import { TranslationService } from '../core/i18n';
-import { Currency } from '../core/models';
+import { TranslationService } from './i18n';
+import { Currency } from './models';
 import { MessageKey } from '../i18n/en';
 
 /** The enum families the app renders. Each one is a group of message keys. */
