@@ -7,6 +7,7 @@
     "build": "node scripts/ng.mjs build",
     "watch": "node scripts/ng.mjs build --watch --configuration development",
     "test": "ng test",
+    "lint:styles": "node scripts/check-styles.mjs && node scripts/check-contrast.mjs",
     "e2e": "playwright test"
   },
   "private": true,
