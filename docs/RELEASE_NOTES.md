@@ -43,6 +43,17 @@ only, so going back is safe only when the release ran none.
   backend no longer translates refusals. **The operator must**: rebuild the
   frontend with the backend (`scripts/start-prod.sh` does both). A phone
   client reads `error.code` instead of `detail`.
+- Every list is a page (BM-41): `{items, total, limit, offset}` replaces the
+  bare arrays of buildings, apartments, tenants, assistants, accounts, periods
+  and announcements, and the `{content, page}` of expenses and invoices.
+  `limit` (50 by default, at most 200) and `offset` choose the page; a limit
+  out of range is 422 `validation_error` (was clamped to 200). `sort` takes
+  the answer's field names a list allows, `-` for descending, and answers 400
+  `invalid_sort` otherwise (was ignored). Every list screen pages its table;
+  the selects and the dashboard still read every row. No migration.
+  **The operator must**: rebuild the frontend with the backend
+  (`scripts/start-prod.sh` does both). A phone client reads `items` and asks
+  `limit` and `offset` instead of `page` and `size`.
 
 ## v1.0.0 - 2026-10-07
 

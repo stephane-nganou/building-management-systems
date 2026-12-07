@@ -1,10 +1,11 @@
 package com.bms.apartment;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.apartment.dto.ApartmentRequest;
 import com.bms.apartment.dto.ApartmentResponse;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,8 +28,8 @@ public class ApartmentController {
     }
 
     @GetMapping("/apartments")
-    public List<ApartmentResponse> list(@RequestParam(required = false) UUID buildingId) {
-        return buildingId == null ? apartments.listAll() : apartments.listForBuilding(buildingId);
+    public Paged<ApartmentResponse> list(@RequestParam(required = false) UUID buildingId, @Valid PageQuery query) {
+        return buildingId == null ? apartments.listAll(query) : apartments.listForBuilding(buildingId, query);
     }
 
     @GetMapping("/apartments/{id}")

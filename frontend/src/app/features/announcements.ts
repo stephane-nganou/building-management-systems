@@ -15,6 +15,7 @@ import { Dialog } from '../shared/dialog';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { WhenPipe } from '../shared/money.pipe';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
@@ -44,7 +45,7 @@ function blank(): AnnouncementRequest {
 /** The administrator's messages to everybody: what is showing, what is coming, and what is over. */
 @Component({
   selector: 'bms-announcements-page',
-  imports: [FormsModule, Dialog, Icon, IconButton, WhenPipe, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Icon, IconButton, WhenPipe, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -61,7 +62,7 @@ function blank(): AnnouncementRequest {
 
       @if (announcements.isLoading()) {
         <p class="loading">{{ 'announcements.loading' | t }}</p>
-      } @else if (announcements.hasValue() && announcements.value()!.length === 0) {
+      } @else if (announcements.hasValue() && announcements.value()!.total === 0) {
         <p class="muted">{{ 'announcements.empty' | t }}</p>
       } @else if (announcements.hasValue()) {
         <div class="sheet-frame">
@@ -79,7 +80,7 @@ function blank(): AnnouncementRequest {
               </tr>
             </thead>
             <tbody>
-              @for (announcement of announcements.value(); track announcement.id) {
+              @for (announcement of announcements.value()!.items; track announcement.id) {
                 <tr>
                   <td>{{ kindLabel(announcement.kind) | t }}</td>
                   <td class="strong">{{ announcement.messageEn }}</td>
@@ -112,6 +113,7 @@ function blank(): AnnouncementRequest {
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="announcements.value()!" [(offset)]="offset" />
       }
 
       @if (error() && !editing()) {
@@ -195,8 +197,11 @@ export class AnnouncementsPage {
   protected editingId: string | null = null;
   protected form = blank();
 
-  protected readonly announcements = rxResource({ stream: () => this.api.announcements() });
-
+  protected readonly offset = signal(0);
+  protected readonly announcements = rxResource({
+    params: () => ({ offset: this.offset() }),
+    stream: ({ params }) => this.api.announcements(params),
+  });
   protected kindLabel(kind: AnnouncementKind): MessageKey {
     return `announcements.kind.${kind}`;
   }

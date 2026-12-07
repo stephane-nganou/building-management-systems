@@ -8,6 +8,8 @@ import java.util.UUID;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
 import com.bms.user.AppUser;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,8 +59,8 @@ public class SubscriptionService {
     }
 
     @Transactional(readOnly = true)
-    public List<SubscriptionPeriod> periods(AppUser owner) {
-        return periods.findByOwnerIdOrderByStartsOnDesc(owner.getId());
+    public Page<SubscriptionPeriod> periods(AppUser owner, Pageable page) {
+        return periods.findByOwnerId(owner.getId(), page);
     }
 
     @Transactional

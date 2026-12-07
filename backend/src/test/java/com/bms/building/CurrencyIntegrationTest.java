@@ -63,7 +63,7 @@ class CurrencyIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get(Api.path("/tenants/") + tenant).with(OWNER))
                 .andExpect(jsonPath("$.currency").value("XAF"));
         mockMvc.perform(get(Api.path("/expenses")).param("buildingId", building).with(OWNER))
-                .andExpect(jsonPath("$.content[0].currency").value("XAF"));
+                .andExpect(jsonPath("$.items[0].currency").value("XAF"));
     }
 
     /** The CFA franc has no cents, so a line is rounded to whole francs and the total adds up on paper. */

@@ -1,6 +1,5 @@
 package com.bms.apartment;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,6 +11,9 @@ import com.bms.building.Building;
 import com.bms.building.BuildingService;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApartmentService {
+
+    private static final Sorting SORT = Sorting.of("label",
+            "label", "floor", "sizeSqm", "baseRent", "utilitiesAdvance", "status");
 
     private final ApartmentRepository apartments;
     private final BuildingService buildings;
@@ -34,17 +39,15 @@ public class ApartmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<ApartmentResponse> listAll() {
-        return apartments.findByBuildingOwnerIdInOrderByLabelAsc(
-                        accessControl.accessibleOwnerIds(Permission.APARTMENT_READ))
-                .stream().map(ApartmentResponse::from).toList();
+    public Paged<ApartmentResponse> listAll(PageQuery query) {
+        return Paged.of(apartments.findByBuildingOwnerIdIn(
+                accessControl.accessibleOwnerIds(Permission.APARTMENT_READ), query.pageable(SORT)), ApartmentResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<ApartmentResponse> listForBuilding(UUID buildingId) {
+    public Paged<ApartmentResponse> listForBuilding(UUID buildingId, PageQuery query) {
         buildings.require(buildingId, Permission.APARTMENT_READ);
-        return apartments.findByBuildingIdOrderByLabelAsc(buildingId).stream()
-                .map(ApartmentResponse::from).toList();
+        return Paged.of(apartments.findByBuildingId(buildingId, query.pageable(SORT)), ApartmentResponse::from);
     }
 
     @Transactional(readOnly = true)

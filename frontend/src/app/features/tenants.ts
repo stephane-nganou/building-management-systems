@@ -12,6 +12,7 @@ import { Facade } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { DayPipe, MoneyPipe } from '../shared/money.pipe';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
@@ -39,7 +40,7 @@ const blank = (): TenantForm => ({
 
 @Component({
   selector: 'bms-tenants',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, DayPipe, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, DayPipe, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -64,7 +65,7 @@ const blank = (): TenantForm => ({
             <p>{{ 'tenants.needApartmentBody' | t }}</p>
           </div>
         </div>
-      } @else if (tenants.hasValue() && tenants.value()!.length === 0) {
+      } @else if (tenants.hasValue() && tenants.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -90,7 +91,7 @@ const blank = (): TenantForm => ({
               </tr>
             </thead>
             <tbody>
-              @for (tenant of tenants.value(); track tenant.id) {
+              @for (tenant of tenants.value()!.items; track tenant.id) {
                 <tr>
                   <td class="strong">
                     {{ tenant.firstName }} {{ tenant.lastName }}
@@ -120,6 +121,7 @@ const blank = (): TenantForm => ({
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="tenants.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -208,8 +210,11 @@ export class TenantsPage {
     defaultValue: [],
   });
 
-  protected readonly tenants = rxResource({ stream: () => this.api.list() });
-
+  protected readonly offset = signal(0);
+  protected readonly tenants = rxResource({
+    params: () => ({ offset: this.offset() }),
+    stream: ({ params }) => this.api.page(undefined, params),
+  });
   protected hasApartments(): boolean {
     return this.apartments.value().length > 0;
   }

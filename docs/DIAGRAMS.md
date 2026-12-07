@@ -200,6 +200,7 @@ flowchart TB
         msg["Messages<br/>wording for the request's locale"]
         pdf["InvoicePdfRenderer<br/>Thymeleaf then openhtmltopdf<br/>PdfSigner signs an issued one"]
         kcc["KeycloakAdminClient<br/>RestClient, five calls"]
+        paging["PageQuery, Sorting, Paged<br/>every list a page, sorted<br/>only by the names it allows"]
     end
 
     subgraph infra["Infrastructure"]
@@ -214,6 +215,7 @@ flowchart TB
     data --> domain
     app --> ac
     app --> msg
+    app --> paging
     web --> pdf
     s3 --> kcc
     sec -.->|"authenticates every request"| web
@@ -313,7 +315,7 @@ feature is the same shape with fewer collaborators.
 classDiagram
     class InvoiceController {
         <<restcontroller>>
-        search(buildingId, apartmentId, status, from, to)
+        search(buildingId, apartmentId, status, from, to, PageQuery)
         get(id)
         create(request)
         changeStatus(id, status)
@@ -323,7 +325,7 @@ classDiagram
 
     class InvoiceService {
         <<service>>
-        search(...) List~InvoiceResponse~
+        search(..., PageQuery) Paged~InvoiceResponse~
         get(id) InvoiceResponse
         create(request) InvoiceResponse
         changeStatus(id, status) InvoiceResponse
@@ -333,7 +335,7 @@ classDiagram
 
     class InvoiceRepository {
         <<repository>>
-        search(ownerIds, ...) List~Invoice~
+        search(ownerIds, ..., Pageable) Page~Invoice~
         findForReport(ownerIds, buildingId, statuses, from, to)
         findByIdAndApartmentBuildingOwnerIdIn(id, ownerIds)
     }
@@ -489,7 +491,7 @@ flowchart TB
         session["SessionService<br/>signal Me, signedIn(), can(),<br/>visibleEntries(), landingRoute()"]
         auth["auth.ts<br/>AuthService signIn() / signOut()<br/>authInterceptor: 401 means sign in"]
         guards["guards.ts<br/>authGuard, permissionGuard,<br/>ownerGuard, passwordChangeGuard"]
-        api["api.ts<br/>BuildingsApi, ApartmentsApi, TenantsApi,<br/>ExpensesApi, InvoicesApi, ReportsApi,<br/>AssistantsApi, AdminApi, AnnouncementsApi,<br/>AuthApi, MeApi"]
+        api["api.ts<br/>BuildingsApi, ApartmentsApi, TenantsApi,<br/>ExpensesApi, InvoicesApi, ReportsApi,<br/>AssistantsApi, AdminApi, AnnouncementsApi,<br/>AuthApi, MeApi<br/>page() for a table, list() every row (readAll)"]
         i18n["TranslationService<br/>language signal, translate()<br/>acceptLanguageInterceptor"]
         theme["ThemeService<br/>theme signal, data-theme on html"]
         nav["navigation.ts<br/>NAV_ENTRIES"]
@@ -503,7 +505,7 @@ flowchart TB
     subgraph sharedui["shared/"]
         pipes["TranslatePipe (t), MoneyPipe (money: currency),<br/>DayPipe (day), WhenPipe (when), LabelPipe (label)<br/>impure on purpose"]
         lang["LanguageSwitcher, ThemeSwitcher"]
-        ui["Dialog (native dialog), ConfirmService,<br/>ToastService, IconButton, Icon,<br/>AnnouncementsFeed (asks every 5 minutes)<br/>and the Announcements banner"]
+        ui["Dialog (native dialog), ConfirmService,<br/>ToastService, IconButton, Icon, Pager (a page of a list),<br/>AnnouncementsFeed (asks every 5 minutes)<br/>and the Announcements banner"]
         look["Facade (floorsOf), Brand, Gate"]
     end
 

@@ -21,6 +21,7 @@ import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
 import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -64,17 +65,50 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get(Api.path("/admin/accounts")).with(ADMIN)).andExpect(status().isOk());
     }
 
+    /** Sorted and cut in memory, since the standing is worked out per owner. */
+    @Test
+    void accountsAndPeriodsPageInTheOrderAsked() throws Exception {
+        scenario.createBuilding(asUser("owner-b", "owner-b@example.com"), "Elsewhere");
+        testData.expire("owner-b");
+
+        mockMvc.perform(get(Api.path("/admin/accounts")).param("limit", "1").param("offset", "1").with(ADMIN))
+                .andExpect(jsonPath("$.items[*].email").value(contains("owner-b@example.com")))
+                .andExpect(jsonPath("$.total").value(2));
+        mockMvc.perform(get(Api.path("/admin/accounts")).param("sort", "-status").with(ADMIN))
+                .andExpect(jsonPath("$.items[*].status").value(contains("EXPIRED", "ACTIVE")));
+        mockMvc.perform(get(Api.path("/admin/accounts")).param("status", "ACTIVE").param("offset", "1").with(ADMIN))
+                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.total").value(1));
+        assertRefused(mockMvc.perform(get(Api.path("/admin/accounts")).param("sort", "keycloakId").with(ADMIN)),
+                HttpStatus.BAD_REQUEST, "invalid_sort")
+                .andExpect(jsonPath("$.error.allowed").value(contains(
+                        "assistants", "buildings", "createdAt", "email", "endsOn", "name", "status")));
+
+        testData.setPeriod("owner-a", TODAY.minusYears(1), TODAY.minusMonths(6));
+        mockMvc.perform(post(Api.path("/admin/accounts/") + owner.getId() + "/periods").with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startsOn\":\"%s\",\"endsOn\":\"%s\"}".formatted(TODAY, TODAY.plusYears(1))))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(Api.path("/admin/accounts/") + owner.getId() + "/periods").param("limit", "1").with(ADMIN))
+                .andExpect(jsonPath("$.items[*].startsOn").value(contains(TODAY.toString())))
+                .andExpect(jsonPath("$.total").value(2));
+        mockMvc.perform(get(Api.path("/admin/accounts/") + owner.getId() + "/periods").param("sort", "startsOn")
+                        .with(ADMIN))
+                .andExpect(jsonPath("$.items[*].startsOn").value(contains(
+                        TODAY.minusYears(1).toString(), TODAY.toString())));
+    }
+
     /** Assistants and administrators are not customers; they never had a subscription. */
     @Test
     void theListHoldsOwnersOnlyWithWhatTheyHaveAndWhereTheyStand() throws Exception {
         mockMvc.perform(get(Api.path("/admin/accounts")).with(ADMIN))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].email").value("owner-a@example.com"))
-                .andExpect(jsonPath("$[0].buildings").value(1))
-                .andExpect(jsonPath("$[0].assistants").value(1))
-                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
-                .andExpect(jsonPath("$[0].endsOn").value(TODAY.plusDays(29).toString()))
-                .andExpect(jsonPath("$[0].temporaryPassword").doesNotExist());
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].email").value("owner-a@example.com"))
+                .andExpect(jsonPath("$.items[0].buildings").value(1))
+                .andExpect(jsonPath("$.items[0].assistants").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.items[0].endsOn").value(TODAY.plusDays(29).toString()))
+                .andExpect(jsonPath("$.items[0].temporaryPassword").doesNotExist());
     }
 
     @Test
@@ -82,9 +116,9 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
         testData.expire("owner-a");
 
         mockMvc.perform(get(Api.path("/admin/accounts")).param("status", "ACTIVE").with(ADMIN))
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.items.length()").value(0));
         mockMvc.perform(get(Api.path("/admin/accounts")).param("status", "EXPIRED").with(ADMIN))
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.items.length()").value(1));
     }
 
     @Test
@@ -115,8 +149,8 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get(Api.path("/admin/accounts/") + owner.getId() + "/periods").with(ADMIN))
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].note").value("Paid for a year"));
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].note").value("Paid for a year"));
         mockMvc.perform(post(Api.path("/buildings")).with(OWNER).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Nebenstrasse 2\",\"currency\":\"EUR\"}"))
                 .andExpect(status().isCreated());
@@ -139,8 +173,8 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get(Api.path("/admin/accounts")).with(ADMIN))
-                .andExpect(jsonPath("$[0].status").value("EXPIRED"))
-                .andExpect(jsonPath("$[0].endsOn").value(TODAY.minusDays(1).toString()));
+                .andExpect(jsonPath("$.items[0].status").value("EXPIRED"))
+                .andExpect(jsonPath("$.items[0].endsOn").value(TODAY.minusDays(1).toString()));
     }
 
     /** A trial that began today is cut short, not deleted: the owner stays a customer who can be renewed. */
@@ -152,11 +186,11 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get(Api.path("/admin/accounts")).with(ADMIN))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].status").value("EXPIRED"));
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("EXPIRED"));
         mockMvc.perform(get(Api.path("/admin/accounts/") + owner.getId() + "/periods").with(ADMIN))
-                .andExpect(jsonPath("$[0].startsOn").value(TODAY.toString()))
-                .andExpect(jsonPath("$[0].endsOn").value(TODAY.minusDays(1).toString()));
+                .andExpect(jsonPath("$.items[0].startsOn").value(TODAY.toString()))
+                .andExpect(jsonPath("$.items[0].endsOn").value(TODAY.minusDays(1).toString()));
     }
 
     @Test

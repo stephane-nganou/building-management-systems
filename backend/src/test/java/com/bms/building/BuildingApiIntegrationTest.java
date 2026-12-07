@@ -108,6 +108,6 @@ class BuildingApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(JsonPath.<List<?>>read(list, "$")).isEmpty();
+        assertThat(JsonPath.<List<?>>read(list, "$.items")).isEmpty();
     }
 }

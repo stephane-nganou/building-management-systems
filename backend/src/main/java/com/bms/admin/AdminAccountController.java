@@ -1,12 +1,13 @@
 package com.bms.admin;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.admin.dto.AccountResponse;
 import com.bms.admin.dto.OwnerRequest;
 import com.bms.admin.dto.PeriodRequest;
 import com.bms.admin.dto.PeriodResponse;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import com.bms.subscription.SubscriptionStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -32,8 +33,9 @@ public class AdminAccountController {
     }
 
     @GetMapping
-    public List<AccountResponse> list(@RequestParam(required = false) SubscriptionStatus status) {
-        return accounts.list(status);
+    public Paged<AccountResponse> list(@RequestParam(required = false) SubscriptionStatus status,
+                                       @Valid PageQuery query) {
+        return accounts.list(status, query);
     }
 
     @PostMapping
@@ -43,8 +45,8 @@ public class AdminAccountController {
     }
 
     @GetMapping("/{id}/periods")
-    public List<PeriodResponse> periods(@PathVariable UUID id) {
-        return accounts.periods(id);
+    public Paged<PeriodResponse> periods(@PathVariable UUID id, @Valid PageQuery query) {
+        return accounts.periods(id, query);
     }
 
     @PostMapping("/{id}/periods")

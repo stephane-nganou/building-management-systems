@@ -1,10 +1,11 @@
 package com.bms.building;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.building.dto.BuildingRequest;
 import com.bms.building.dto.BuildingResponse;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,8 +29,8 @@ public class BuildingController {
     }
 
     @GetMapping
-    public List<BuildingResponse> list() {
-        return buildings.list();
+    public Paged<BuildingResponse> list(@Valid PageQuery query) {
+        return buildings.list(query);
     }
 
     @GetMapping("/{id}")

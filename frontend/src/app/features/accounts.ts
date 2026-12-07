@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
@@ -14,6 +14,7 @@ import { Dialog } from '../shared/dialog';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { DayPipe, LabelPipe } from '../shared/money.pipe';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
@@ -27,7 +28,7 @@ function shift(iso: string, years: number, days: number): string {
 /** The service's customers: every owner, where their subscription stands, and what can be done about it. */
 @Component({
   selector: 'bms-accounts',
-  imports: [FormsModule, Dialog, Icon, IconButton, DayPipe, LabelPipe, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Icon, IconButton, DayPipe, LabelPipe, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -56,7 +57,7 @@ function shift(iso: string, years: number, days: number): string {
 
       @if (accounts.isLoading()) {
         <p class="loading">{{ 'accounts.loading' | t }}</p>
-      } @else if (accounts.hasValue() && accounts.value()!.length === 0) {
+      } @else if (accounts.hasValue() && accounts.value()!.total === 0) {
         <p class="muted">{{ 'accounts.empty' | t }}</p>
       } @else if (accounts.hasValue()) {
         <div class="sheet-frame">
@@ -74,7 +75,7 @@ function shift(iso: string, years: number, days: number): string {
               </tr>
             </thead>
             <tbody>
-              @for (account of accounts.value(); track account.id) {
+              @for (account of accounts.value()!.items; track account.id) {
                 <tr>
                   <td class="strong">{{ account.name }}</td>
                   <td class="muted">{{ account.email }}</td>
@@ -105,6 +106,7 @@ function shift(iso: string, years: number, days: number): string {
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="accounts.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -232,11 +234,13 @@ export class AccountsPage {
   protected endsOn = '';
   protected note = '';
 
+  /** Back to the first page whenever the status filter changes. */
+  protected readonly offset = linkedSignal({ source: this.filterStatus, computation: () => 0 });
   protected readonly accounts = rxResource({
-    params: () => this.filterStatus(),
-    stream: ({ params }) => this.api.accounts(params || undefined),
+    params: () => ({ status: this.filterStatus(), offset: this.offset() }),
+    stream: ({ params }) =>
+      this.api.accounts(params.status || undefined, { offset: params.offset }),
   });
-
   protected readonly periods = rxResource({
     params: () => this.managing()?.id,
     stream: ({ params }) => this.api.periods(params),

@@ -8,6 +8,7 @@
   "payload_too_large",
   "unsupported_media_type",
   "validation_error",
+  "invalid_sort",
   "internal_error",
   "service_unavailable",
   "building_not_found",

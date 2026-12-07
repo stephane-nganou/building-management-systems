@@ -10,19 +10,22 @@ import com.bms.access.Permission;
 import com.bms.apartment.Apartment;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.common.i18n.Messages;
 import com.bms.invoice.dto.InvoiceRequest;
 import com.bms.invoice.dto.InvoiceResponse;
 import com.bms.tenant.Tenant;
 import com.bms.tenant.TenantService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class InvoiceService {
+
+    private static final Sorting SORT = Sorting.of("-issueDate,-invoiceNumber",
+            "issueDate", "dueDate", "invoiceNumber", "status", "type", "periodStart", "periodEnd");
 
     private final InvoiceRepository invoices;
     private final TenantService tenants;
@@ -40,14 +43,12 @@ public class InvoiceService {
         this.messages = messages;
     }
 
-    /** Newest first, always: a caller picks the page, never the order. */
+    /** Newest first unless the caller asks for another order. */
     @Transactional(readOnly = true)
-    public Page<InvoiceResponse> search(UUID buildingId, UUID apartmentId, InvoiceStatus status,
-                                        LocalDate from, LocalDate to, Pageable page) {
-        return invoices.search(accessControl.accessibleOwnerIds(Permission.INVOICE_READ),
-                        buildingId, apartmentId, status, from, to,
-                        PageRequest.of(page.getPageNumber(), page.getPageSize()))
-                .map(InvoiceResponse::from);
+    public Paged<InvoiceResponse> search(UUID buildingId, UUID apartmentId, InvoiceStatus status,
+                                        LocalDate from, LocalDate to, PageQuery query) {
+        return Paged.of(invoices.search(accessControl.accessibleOwnerIds(Permission.INVOICE_READ),
+                buildingId, apartmentId, status, from, to, query.pageable(SORT)), InvoiceResponse::from);
     }
 
     @Transactional(readOnly = true)
