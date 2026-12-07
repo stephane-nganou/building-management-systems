@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DayCount, Metrics } from '../core/metrics';
+import { DayCount, Metrics } from '../../core/metrics';
 import { conversionRate, dayLabels, errorRate, panels } from './metrics-charts';
 
 const DAYS = ['2026-09-30', '2026-10-01', '2026-10-02'];
