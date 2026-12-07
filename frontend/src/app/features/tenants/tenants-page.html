@@ -12,6 +12,8 @@
 
   @if (tenants.isLoading()) {
     <p class="loading">{{ 'tenants.loading' | t }}</p>
+  } @else if (tenants.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'tenants.loadFailed' | t }}</p>
   } @else if (!hasApartments()) {
     <div class="empty">
       <bms-facade [units]="[]" [scale]="2" />

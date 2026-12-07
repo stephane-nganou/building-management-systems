@@ -12,6 +12,8 @@
 
   @if (announcements.isLoading()) {
     <p class="loading">{{ 'announcements.loading' | t }}</p>
+  } @else if (announcements.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'announcements.loadFailed' | t }}</p>
   } @else if (announcements.hasValue() && announcements.value()!.total === 0) {
     <p class="muted">{{ 'announcements.empty' | t }}</p>
   } @else if (announcements.hasValue()) {

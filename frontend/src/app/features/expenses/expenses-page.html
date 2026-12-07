@@ -36,6 +36,8 @@
 
   @if (expenses.isLoading()) {
     <p class="loading">{{ 'expenses.loading' | t }}</p>
+  } @else if (expenses.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'expenses.loadFailed' | t }}</p>
   } @else if (!hasBuildings()) {
     <div class="empty">
       <bms-facade [units]="[]" [scale]="2" />

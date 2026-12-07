@@ -41,6 +41,8 @@
 
   @if (invoices.isLoading()) {
     <p class="loading">{{ 'invoices.loading' | t }}</p>
+  } @else if (invoices.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'invoices.loadFailed' | t }}</p>
   } @else if (!hasTenants()) {
     <div class="empty">
       <bms-facade [units]="[]" [scale]="2" />

@@ -12,6 +12,8 @@
 
   @if (assistants.isLoading()) {
     <p class="loading">{{ 'assistants.loading' | t }}</p>
+  } @else if (assistants.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'assistants.loadFailed' | t }}</p>
   } @else if (assistants.hasValue() && assistants.value()!.total === 0) {
     <div class="empty">
       <bms-facade [units]="[]" [scale]="2" />

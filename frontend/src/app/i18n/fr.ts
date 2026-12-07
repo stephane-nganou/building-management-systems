@@ -142,6 +142,7 @@ export const fr: Messages = {
   'buildings.add': 'Ajouter un immeuble',
   'buildings.editTitle': "Modifier l'immeuble",
   'buildings.loading': 'Chargement des immeubles.',
+  'buildings.loadFailed': 'Les immeubles n’ont pas pu être chargés.',
   'buildings.emptyTitle': 'Aucun immeuble',
   'buildings.emptyBody':
     'Ajoutez un premier bien pour suivre ses appartements, ses dépenses et ses loyers.',
@@ -162,6 +163,7 @@ export const fr: Messages = {
   'apartments.add': 'Ajouter un appartement',
   'apartments.editTitle': "Modifier l'appartement",
   'apartments.loading': 'Chargement des appartements.',
+  'apartments.loadFailed': 'Les appartements n’ont pas pu être chargés.',
   'apartments.needBuildingTitle': "Ajoutez d'abord un immeuble",
   'apartments.needBuildingBody':
     'Un appartement appartient à un immeuble : créez-en un avant de saisir des logements.',
@@ -190,6 +192,7 @@ export const fr: Messages = {
   'tenants.add': 'Ajouter un locataire',
   'tenants.editTitle': 'Modifier le locataire',
   'tenants.loading': 'Chargement des locataires.',
+  'tenants.loadFailed': 'Les locataires n’ont pas pu être chargés.',
   'tenants.needApartmentTitle': "Ajoutez d'abord un appartement",
   'tenants.needApartmentBody':
     'Un locataire est toujours rattaché à un logement : créez-en un avant de saisir des personnes.',
@@ -216,6 +219,7 @@ export const fr: Messages = {
   'expenses.pageTotal': 'Total de cette page',
   'expenses.editTitle': 'Modifier la dépense',
   'expenses.loading': 'Chargement des dépenses.',
+  'expenses.loadFailed': 'Les dépenses n’ont pas pu être chargées.',
   'expenses.needBuildingTitle': "Ajoutez d'abord un immeuble",
   'expenses.needBuildingBody': 'Une dépense est toujours imputée à un immeuble.',
   'expenses.emptyTitle': 'Aucune dépense sur cette période',
@@ -235,6 +239,7 @@ export const fr: Messages = {
     'Loyers et eau froide facturés à vos locataires. Chaque facture se télécharge en PDF.',
   'invoices.add': 'Créer une facture',
   'invoices.loading': 'Chargement des factures.',
+  'invoices.loadFailed': 'Les factures n’ont pas pu être chargées.',
   'invoices.anyStatus': 'Tous les statuts',
   'invoices.needTenantTitle': "Ajoutez d'abord un locataire",
   'invoices.needTenantBody':
@@ -297,6 +302,7 @@ export const fr: Messages = {
   'assistants.create': "Créer l'assistant",
   'assistants.editTitle': 'Modifier ses droits',
   'assistants.loading': 'Chargement des assistants.',
+  'assistants.loadFailed': 'Les assistants n’ont pas pu être chargés.',
   'assistants.emptyTitle': 'Vous travaillez seul pour le moment',
   'assistants.emptyBody':
     'Créez un compte pour une personne qui vous aide, puis choisissez exactement ce qu’elle peut voir et modifier.',
@@ -324,6 +330,7 @@ export const fr: Messages = {
   'accounts.create': 'Créer le propriétaire',
   'accounts.anyStatus': 'Tous les statuts',
   'accounts.loading': 'Chargement des comptes.',
+  'accounts.loadFailed': 'Les comptes n’ont pas pu être chargés.',
   'accounts.empty': 'Aucun compte ne correspond.',
   'accounts.since': 'Depuis',
   'accounts.endsOn': "Jusqu'au",
@@ -350,6 +357,7 @@ export const fr: Messages = {
   'announcements.edit': 'Modifier l’annonce',
   'announcements.publish': 'Publier',
   'announcements.loading': 'Chargement des annonces.',
+  'announcements.loadFailed': 'Les annonces n’ont pas pu être chargées.',
   'announcements.empty': 'Aucune annonce pour le moment.',
   'announcements.kind': 'Type',
   'announcements.kind.INFO': 'Information',

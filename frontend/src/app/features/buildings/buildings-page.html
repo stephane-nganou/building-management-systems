@@ -12,6 +12,8 @@
 
   @if (buildings.isLoading()) {
     <p class="loading">{{ 'buildings.loading' | t }}</p>
+  } @else if (buildings.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'buildings.loadFailed' | t }}</p>
   } @else if (buildings.hasValue() && buildings.value()!.total === 0) {
     <div class="empty">
       <bms-facade [units]="[]" [scale]="2" />

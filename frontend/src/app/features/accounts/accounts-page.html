@@ -24,6 +24,8 @@
 
   @if (accounts.isLoading()) {
     <p class="loading">{{ 'accounts.loading' | t }}</p>
+  } @else if (accounts.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'accounts.loadFailed' | t }}</p>
   } @else if (accounts.hasValue() && accounts.value()!.total === 0) {
     <p class="muted">{{ 'accounts.empty' | t }}</p>
   } @else if (accounts.hasValue()) {
