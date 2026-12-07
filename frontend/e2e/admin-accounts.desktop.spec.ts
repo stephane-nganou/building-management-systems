@@ -16,7 +16,9 @@ import {
  * them change anything: once it has ended, everything stays readable and every
  * change is refused with the reason.
  */
-test('an administrator signs an owner up and ends their subscription, leaving it read only', async ({ page }) => {
+test('an administrator signs an owner up and ends their subscription, leaving it read only', async ({
+  page,
+}) => {
   const email = uniqueEmail('customer');
 
   await openSignIn(page);
@@ -58,12 +60,20 @@ test('an administrator signs an owner up and ends their subscription, leaving it
   await submitSignIn(page, email, temporaryPassword);
   await chooseNewPassword(page, temporaryPassword, 'customer-own-secret');
   // The toasts are a status region too, so the banner is found by what it says.
-  await expect(page.getByRole('status').filter({ hasText: /your subscription ended/i })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: /your subscription ended/i }),
+  ).toBeVisible();
 
   await page.getByRole('link', { name: 'Buildings' }).click();
-  await page.getByRole('button', { name: /add building/i }).first().click();
+  await page
+    .getByRole('button', { name: /add building/i })
+    .first()
+    .click();
   await page.getByLabel('Name').fill('Refused Strasse 1');
-  await page.getByRole('dialog').getByRole('button', { name: /add building/i }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /add building/i })
+    .click();
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
     'The subscription has expired. The data can be read but no longer changed.',
   );

@@ -17,14 +17,19 @@ import {
  * over a password, and that assistant sees only what they were granted. Nothing
  * else may even hint at existing.
  */
-test('an owner creates an assistant who then sees only what they were granted', async ({ page }) => {
+test('an owner creates an assistant who then sees only what they were granted', async ({
+  page,
+}) => {
   const email = uniqueEmail('helper');
 
   await openSignIn(page);
   await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
 
   await page.getByRole('link', { name: 'Assistants' }).click();
-  await page.getByRole('button', { name: /add assistant/i }).first().click();
+  await page
+    .getByRole('button', { name: /add assistant/i })
+    .first()
+    .click();
 
   await page.getByLabel('First name').fill('Karl');
   await page.getByLabel('Last name').fill('Helfer');

@@ -60,7 +60,10 @@ test.describe('registration', () => {
    * in that started elsewhere. It confirms the address, then offers the way back
    * to the application rather than leaving the owner on Keycloak's page.
    */
-  test('an address confirmed on another device leads back to the application', async ({ page, browser }) => {
+  test('an address confirmed on another device leads back to the application', async ({
+    page,
+    browser,
+  }) => {
     const email = uniqueEmail('phone');
     await page.goto('/register');
     await page.getByLabel('First name').fill('Paul');

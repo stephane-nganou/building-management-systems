@@ -59,4 +59,4 @@ wait_for frontend http://localhost:4200/
 cd frontend
 [ -d node_modules ] || npm ci
 npx playwright install chromium >/dev/null
-npx playwright test "$@"
+npm run e2e:compose -- "$@"
