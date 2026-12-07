@@ -89,7 +89,7 @@ export const routes: Routes = [
   {
     path: 'no-access',
     canMatch: [authGuard],
-    loadComponent: () => import('./features/no-access').then((m) => m.NoAccessPage),
+    loadComponent: () => import('./features/no-access/no-access-page').then((m) => m.NoAccessPage),
   },
   {
     path: '',
