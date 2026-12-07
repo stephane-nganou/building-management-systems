@@ -1,25 +1,27 @@
+@use 'breakpoints' as *;
+
 /* ---------- the landing page: what a visitor sees before signing in ---------- */
 
 /* The street at dusk opens the page, its lights coming on; the rest stays quiet. */
 
 .home-wrap {
-  width: min(1180px, 100% - 48px);
+  width: min(var(--home-max), 100% - var(--space-48));
   margin-inline: auto;
 }
 
 .home-skip {
   position: absolute;
-  left: 16px;
-  top: -48px;
+  left: var(--space-16);
+  top: calc(-1 * var(--space-48));
   z-index: 10;
-  padding: 8px 14px;
+  padding: var(--space-8) var(--space-14);
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
 }
 
 .home-skip:focus {
-  top: 12px;
+  top: var(--space-12);
 }
 
 .home-hero h1,
@@ -35,7 +37,7 @@
   border-color: var(--dusk-bright);
   color: var(--night);
   font-weight: 650;
-  padding: 11px 20px;
+  padding: var(--space-11) var(--space-20);
 }
 
 .btn.home-lit:hover {
@@ -47,7 +49,7 @@
   background: transparent;
   border-color: var(--dusk-frame);
   color: var(--dusk-ink);
-  padding: 11px 20px;
+  padding: var(--space-11) var(--space-20);
 }
 
 .btn.home-ghost:hover {
@@ -74,8 +76,8 @@ button.home-sign-in:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-block: 20px;
+  gap: var(--space-16);
+  padding-block: var(--space-20);
 }
 
 .home-top .brand {
@@ -85,24 +87,24 @@ button.home-sign-in:hover {
 .home-top-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .home-hero-copy {
-  padding-block: clamp(40px, 8vw, 96px) 48px;
+  padding-block: var(--hero-pad) var(--space-48);
 }
 
 .home-hero h1 {
-  max-width: 17ch;
-  font-size: clamp(2.25rem, 5.6vw, 4.25rem);
+  max-width: var(--measure-hero);
+  font-size: var(--display-hero);
   font-weight: 750;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-tightest);
   line-height: 1.02;
 }
 
 .home-lead {
-  max-width: 54ch;
-  margin-top: 24px;
+  max-width: var(--measure-hero-lead);
+  margin-top: var(--space-24);
   font-size: var(--step-1);
   line-height: 1.5;
   color: color-mix(in srgb, var(--dusk-ink) 82%, transparent);
@@ -111,12 +113,12 @@ button.home-sign-in:hover {
 .home-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 32px;
+  gap: var(--space-12);
+  margin-top: var(--space-32);
 }
 
 .home-reassure {
-  margin-top: 14px;
+  margin-top: var(--space-14);
   font-size: var(--step--1);
   color: color-mix(in srgb, var(--dusk-ink) 64%, transparent);
 }
@@ -126,55 +128,55 @@ button.home-sign-in:hover {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(16px, 4vw, 56px);
-  border-bottom: 4px solid var(--pavement);
+  gap: var(--home-gap);
+  border-bottom: var(--ledge-deep) solid var(--pavement);
 }
 
 /* ---------- sections ---------- */
 
 .home-section {
-  padding-block: clamp(56px, 9vw, 112px);
+  padding-block: var(--section-pad);
 }
 
 .home-sunk {
   background: var(--surface);
-  border-block: 1px solid var(--line);
+  border-block: var(--hairline) solid var(--line);
 }
 
 .home-section h2,
 .home-trial h2 {
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-size: var(--display-section);
   font-weight: 700;
   font-stretch: var(--wider);
-  letter-spacing: -0.02em;
-  max-width: 24ch;
+  letter-spacing: var(--tracking-tighter);
+  max-width: var(--measure-pitch);
 }
 
 .home-section-lead {
-  max-width: 60ch;
-  margin-top: 12px;
+  max-width: var(--measure-lead);
+  margin-top: var(--space-12);
   font-size: var(--step-1);
   color: var(--ink-2);
 }
 
 /* Reading width, kept on the same left edge as every other section. */
 .home-narrow > * {
-  max-width: 760px;
+  max-width: var(--home-narrow);
 }
 
 /* What it does: a plain index, not a wall of cards. */
 .home-features {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 40px 32px;
-  margin: 48px 0 0;
+  gap: var(--space-40) var(--space-32);
+  margin: var(--space-48) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .home-features li {
-  padding-top: 18px;
-  border-top: 2px solid var(--line-strong);
+  padding-top: var(--space-18);
+  border-top: var(--rule) solid var(--line-strong);
 }
 
 .home-features bms-icon {
@@ -183,13 +185,13 @@ button.home-sign-in:hover {
 }
 
 .home-features h3 {
-  margin-top: 14px;
+  margin-top: var(--space-14);
   font-size: var(--step-1);
   font-stretch: var(--wide);
 }
 
 .home-features p {
-  margin-top: 6px;
+  margin-top: var(--space-6);
   color: var(--ink-2);
 }
 
@@ -197,8 +199,8 @@ button.home-sign-in:hover {
 .home-steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  margin: 48px 0 0;
+  gap: var(--space-32);
+  margin: var(--space-48) 0 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
@@ -211,7 +213,7 @@ button.home-sign-in:hover {
 .home-steps li::before {
   content: counter(step);
   display: block;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
   font-size: var(--step-3);
   font-weight: 750;
   font-stretch: var(--wider);
@@ -225,15 +227,15 @@ button.home-sign-in:hover {
 }
 
 .home-steps p {
-  margin-top: 6px;
-  max-width: 34ch;
+  margin-top: var(--space-6);
+  max-width: var(--measure-step);
   color: var(--ink-2);
 }
 
 /* ---------- the free month ---------- */
 
 .home-trial {
-  padding-block: clamp(48px, 7vw, 80px);
+  padding-block: var(--trial-pad);
 }
 
 .home-trial-inner {
@@ -241,33 +243,33 @@ button.home-sign-in:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 24px 48px;
+  gap: var(--space-24) var(--space-48);
 }
 
 .home-trial p {
-  max-width: 56ch;
-  margin-top: 12px;
+  max-width: var(--measure-trial);
+  margin-top: var(--space-12);
   color: color-mix(in srgb, var(--dusk-ink) 82%, transparent);
 }
 
 /* ---------- questions ---------- */
 
 .home-faq {
-  margin-top: 32px;
-  border-top: 1px solid var(--line-strong);
+  margin-top: var(--space-32);
+  border-top: var(--hairline) solid var(--line-strong);
 }
 
 .home-faq details {
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: var(--hairline) solid var(--line-strong);
 }
 
 .home-faq summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  min-height: 56px;
-  padding-block: 12px;
+  gap: var(--space-16);
+  min-height: var(--faq-row);
+  padding-block: var(--space-12);
   font-weight: 600;
   font-size: var(--step-1);
   cursor: pointer;
@@ -281,7 +283,7 @@ button.home-sign-in:hover {
 .home-faq summary::after {
   content: '+';
   flex: none;
-  font-size: 1.5rem;
+  font-size: var(--step-2);
   font-weight: 400;
   line-height: 1;
   color: var(--ink-3);
@@ -293,8 +295,8 @@ button.home-sign-in:hover {
 }
 
 .home-faq details p {
-  max-width: 62ch;
-  padding-bottom: 20px;
+  max-width: var(--measure);
+  padding-bottom: var(--space-20);
   color: var(--ink-2);
 }
 
@@ -303,18 +305,18 @@ button.home-sign-in:hover {
 .home-contacts {
   display: grid;
   gap: 0;
-  margin: 32px 0 0;
+  margin: var(--space-32) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .home-contacts li {
   display: grid;
-  grid-template-columns: 20px 9rem 1fr;
+  grid-template-columns: var(--icon) var(--contact-label) 1fr;
   align-items: center;
-  gap: 16px;
-  padding-block: 14px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-16);
+  padding-block: var(--space-14);
+  border-bottom: var(--hairline) solid var(--line);
 }
 
 .home-contacts bms-icon {
@@ -328,13 +330,13 @@ button.home-sign-in:hover {
 
 .home-contacts a {
   font-weight: 600;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset);
 }
 
 /* ---------- footer ---------- */
 
 .home-foot {
-  padding-block: 28px;
+  padding-block: var(--space-28);
   font-size: var(--step--1);
   color: var(--ink-3);
 }
@@ -344,27 +346,27 @@ button.home-sign-in:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-16);
 }
 
 .home-settings {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 /* ---------- narrower screens ---------- */
 
-@media (max-width: 1024px) {
+@media (max-width: $home-narrow) {
   .home-features {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: $narrow) {
   .home-wrap {
-    width: calc(100% - 32px);
+    width: calc(100% - var(--space-32));
   }
 
   .home-top .brand .tagline {
@@ -394,7 +396,7 @@ button.home-sign-in:hover {
   }
 
   .home-contacts li {
-    grid-template-columns: 20px 1fr;
+    grid-template-columns: var(--icon) 1fr;
   }
 
   .home-contacts li > :last-child {

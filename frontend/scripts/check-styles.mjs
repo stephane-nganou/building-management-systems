@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SRC = join(import.meta.dirname, '..', 'src');
-const WHERE_VALUES_LIVE = /(_tokens|_theme-[\w-]+)\.scss$/;
+const WHERE_VALUES_LIVE = /(_tokens|_breakpoints|_theme-[\w-]+)\.scss$/;
 
 const LITERALS = [
   [/#[0-9a-f]{3,8}\b/gi, 'a hex colour'],

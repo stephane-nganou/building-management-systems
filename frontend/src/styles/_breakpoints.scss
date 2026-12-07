@@ -1,0 +1,6 @@
+// Where the layout changes. Sass variables, not custom properties: a media
+// query cannot read var().
+$narrow: 860px; // the rail becomes a drawer
+$compact: 600px; // a phone held upright
+$home-narrow: 1024px; // the landing page stacks its columns
+$metrics-narrow: 1100px; // the metrics charts stack

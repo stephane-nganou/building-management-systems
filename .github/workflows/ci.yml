@@ -72,6 +72,8 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # No colour, space or size outside the tokens, and WCAG AA in every theme.
+      - run: npm run lint:styles
       # The production build, budgets included: a bundle over its error budget
       # fails here, as it does in the Docker image.
       - run: npm run build

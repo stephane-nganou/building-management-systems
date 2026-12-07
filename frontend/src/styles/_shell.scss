@@ -1,9 +1,11 @@
+@use 'breakpoints' as *;
+
 /* ---------- shell: the night rail, and the page lit beside it ---------- */
 
 .shell {
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: var(--viewport-h);
 }
 
 .topbar {
@@ -17,16 +19,16 @@
   flex-direction: column;
   position: sticky;
   top: 0;
-  height: 100vh;
-  padding: 20px 14px;
-  gap: 18px;
+  height: var(--viewport-h);
+  padding: var(--space-20) var(--space-14);
+  gap: var(--space-18);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 8px;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-8);
   color: var(--dusk-bright);
   text-decoration: none;
 }
@@ -54,23 +56,23 @@
 
 .brand strong {
   display: block;
-  font-size: 1.125rem;
+  font-size: var(--text-brand);
   font-weight: 750;
   font-stretch: var(--wider);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tighter);
   line-height: 1.1;
 }
 
 .brand .tagline {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--step--2);
   color: color-mix(in srgb, var(--dusk-ink) 56%, transparent);
 }
 
 .spine nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   flex: 1;
   overflow-y: auto;
 }
@@ -78,8 +80,8 @@
 .spine nav a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 12px;
+  gap: var(--space-12);
+  padding: var(--space-9) var(--space-12);
   border-radius: var(--radius-s);
   color: color-mix(in srgb, var(--dusk-ink) 70%, transparent);
   text-decoration: none;
@@ -100,31 +102,31 @@
 }
 
 .spine nav a .lamp {
-  width: 7px;
-  height: 9px;
+  width: var(--lamp-width);
+  height: var(--lamp-height);
   margin-left: auto;
-  border-radius: 1px;
+  border-radius: var(--radius-xs);
   background: transparent;
 }
 
 .spine nav a.active .lamp {
   background: var(--lamplight);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--lamplight) 60%, transparent);
+  box-shadow: var(--lamp-glow);
 }
 
 .spine-foot {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 8px 0;
-  border-top: 1px solid var(--dusk-tint-2);
+  gap: var(--space-12);
+  padding: var(--space-14) var(--space-8) 0;
+  border-top: var(--hairline) solid var(--dusk-tint-2);
   font-size: var(--step--1);
 }
 
 .person {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
 }
 
@@ -132,14 +134,14 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: var(--avatar);
+  height: var(--avatar);
   border-radius: 50%;
   background: var(--dusk-tint-3);
   color: var(--dusk-bright);
   font-weight: 650;
   font-stretch: var(--wide);
-  font-size: 0.8125rem;
+  font-size: var(--step--1);
 }
 
 .spine-foot .who {
@@ -159,7 +161,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .spine-foot .languages {
@@ -203,39 +205,39 @@
 
 .main {
   min-width: 0;
-  padding: 40px clamp(20px, 4vw, 56px) 64px;
+  padding: var(--space-40) var(--page-gutter) var(--space-64);
 }
 
 /* Each routed page is the element the outlet inserts after itself. */
 .main > :not(router-outlet) {
   display: block;
-  max-width: 1240px;
+  max-width: var(--page-max);
 }
 
 /* ---------- page sections ---------- */
 
 .band + .band {
-  margin-top: 40px;
+  margin-top: var(--space-40);
 }
 
 .band-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-20);
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-20);
 }
 
 .band-head p {
-  margin-top: 6px;
+  margin-top: var(--space-6);
   color: var(--ink-2);
-  max-width: 62ch;
+  max-width: var(--measure);
 }
 
 /* ---------- small screens: the rail becomes a drawer ---------- */
 
-@media (max-width: 860px) {
+@media (max-width: $narrow) {
   /* minmax, so a wide table scrolls in its frame instead of widening the page */
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -244,11 +246,11 @@
   .topbar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-8);
     position: sticky;
     top: 0;
     z-index: 20;
-    padding: 10px 12px;
+    padding: var(--space-10) var(--space-12);
     background: var(--night);
   }
 
@@ -264,7 +266,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 40;
-    width: min(300px, 86vw);
+    width: var(--drawer);
     transform: translateX(-100%);
     transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
     visibility: hidden;
@@ -284,7 +286,7 @@
   }
 
   .main {
-    padding: 24px 16px 48px;
+    padding: var(--space-24) var(--space-16) var(--space-48);
   }
 
   h1 {
@@ -293,7 +295,7 @@
 }
 
 .section-title {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-14);
 }
 
 /* A printed profit and loss is the page alone, without the app around it. */
@@ -324,34 +326,34 @@
 
 .gate {
   display: grid;
-  grid-template-columns: minmax(320px, 5fr) 7fr;
-  min-height: 100vh;
+  grid-template-columns: minmax(var(--gate-art-min), 5fr) 7fr;
+  min-height: var(--viewport-h);
 }
 
 .gate-art {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 36px 40px 0;
+  gap: var(--space-28);
+  padding: var(--space-36) var(--space-40) 0;
   overflow: hidden;
 }
 
 .gate-pitch {
-  max-width: 24ch;
+  max-width: var(--measure-pitch);
   margin-top: auto;
   font-size: var(--step-2);
   font-weight: 650;
   font-stretch: var(--wider);
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
   color: var(--dusk-bright);
 }
 
 .gate-street {
   display: flex;
   align-items: flex-end;
-  gap: 18px;
-  border-bottom: 3px solid var(--pavement);
+  gap: var(--space-18);
+  border-bottom: var(--ledge) solid var(--pavement);
 }
 
 .gate-main {
@@ -359,12 +361,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  padding: 40px 24px;
+  gap: var(--space-20);
+  padding: var(--space-40) var(--space-24);
 }
 
 .gate-card {
-  width: min(420px, 100%);
+  width: min(var(--gate-card), 100%);
 }
 
 .gate-card h1 {
@@ -372,7 +374,7 @@
 }
 
 .gate-card .band-head {
-  margin-bottom: 28px;
+  margin-bottom: var(--space-28);
 }
 
 .gate-settings {
@@ -380,30 +382,30 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 .gate-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 24px;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
 }
 
 .gate-actions button.primary {
   flex: 1;
-  padding-block: 11px;
+  padding-block: var(--space-11);
 }
 
-@media (max-width: 860px) {
+@media (max-width: $narrow) {
   .gate {
     grid-template-columns: 1fr;
   }
 
   .gate-art {
-    padding: 20px 20px 0;
-    gap: 18px;
+    padding: var(--space-20) var(--space-20) 0;
+    gap: var(--space-18);
   }
 
   .gate-pitch {
@@ -413,6 +415,6 @@
 
   .gate-street .facade svg {
     width: auto;
-    height: 64px;
+    height: var(--street-small);
   }
 }
