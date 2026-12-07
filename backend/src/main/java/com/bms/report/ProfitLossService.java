@@ -15,7 +15,8 @@ import com.bms.access.Permission;
 import com.bms.building.Building;
 import com.bms.building.BuildingRepository;
 import com.bms.common.CurrencyCode;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.expense.Expense;
 import com.bms.expense.ExpenseCategory;
 import com.bms.expense.ExpenseRepository;
@@ -56,12 +57,12 @@ public class ProfitLossService {
     @Transactional(readOnly = true)
     public ProfitLossReport report(LocalDate from, LocalDate to, UUID buildingId) {
         if (to.isBefore(from)) {
-            throw new ValidationException("error.report.dateOrder");
+            throw new ApiException(ErrorCode.REPORT_DATE_ORDER);
         }
         // Every matching row is loaded to be added up, so a period is bounded.
         // A year is what a tax return covers.
         if (!to.isBefore(from.plusYears(1))) {
-            throw new ValidationException("error.report.rangeTooLong");
+            throw new ApiException(ErrorCode.REPORT_RANGE_TOO_LONG);
         }
         List<UUID> ownerIds = accessControl.accessibleOwnerIds(Permission.REPORT_READ);
 

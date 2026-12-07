@@ -6,9 +6,12 @@ import com.bms.support.Api;
 import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -51,43 +54,40 @@ class RegistrationIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON).content(SIGN_UP))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON).content(SIGN_UP))
-                .andExpect(status().is(422))
-                .andExpect(jsonPath("$.detail").value("An account already exists for nina@example.com"));
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+                        .content(SIGN_UP)), HttpStatus.UNPROCESSABLE_CONTENT, "account_exists")
+                .andExpect(jsonPath("$.error.email").value("nina@example.com"));
     }
 
     @Test
     void aShortPasswordIsRejectedBeforeKeycloakIsCalled() throws Exception {
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"nina@example.com","firstName":"Nina","lastName":"Neu","password":"short"}
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.password").exists());
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("password")));
     }
 
     /** The realm asks for twelve characters; eleven are refused here, before Keycloak. */
     @Test
     void elevenCharactersAreOneTooFew() throws Exception {
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"nina@example.com","firstName":"Nina","lastName":"Neu","password":"elevenchars"}
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.password").exists());
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("password")));
         verifyNoInteractions(keycloak);
     }
 
     /** The email is the username too, and the realm refuses a password equal to either. */
     @Test
     void thePasswordCannotBeTheEmail() throws Exception {
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"nina@example.com","firstName":"Nina","lastName":"Neu",
                                  "password":"Nina@Example.com"}
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.passwordNotTheEmail").exists());
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("passwordNotTheEmail")));
         verifyNoInteractions(keycloak);
     }
 
@@ -95,12 +95,11 @@ class RegistrationIntegrationTest extends AbstractIntegrationTest {
     @Test
     void anOverlongNameIsRejectedBeforeKeycloakIsCalled() throws Exception {
         String name = "N".repeat(256);
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"nina@example.com","firstName":"%s","lastName":"Neu","password":"a-good-secret"}
-                                """.formatted(name)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.firstName").exists());
+                                """.formatted(name))), HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("firstName")));
         verifyNoInteractions(keycloak);
     }
 
@@ -113,9 +112,8 @@ class RegistrationIntegrationTest extends AbstractIntegrationTest {
         given(keycloak.createUser(anyString(), anyString(), anyString(), anyString(), eq("owner"), eq(false)))
                 .willThrow(new IdentityProviderException("the bms-backend client is missing"));
 
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON).content(SIGN_UP))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.detail").value("Accounts cannot be managed right now. Please try again later."));
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON).content(SIGN_UP)),
+                HttpStatus.BAD_GATEWAY, "identity_provider_unavailable");
 
         assertThat(users.findByEmailIgnoreCase("nina@example.com")).isEmpty();
     }
@@ -123,6 +121,6 @@ class RegistrationIntegrationTest extends AbstractIntegrationTest {
     /** Everything else still needs a token; registration is the single exception. */
     @Test
     void theRestOfTheApiStaysClosedToAnonymousCallers() throws Exception {
-        mockMvc.perform(get(Api.path("/me"))).andExpect(status().isUnauthorized());
+        assertRefused(mockMvc.perform(get(Api.path("/me"))), HttpStatus.UNAUTHORIZED, "not_signed_in");
     }
 }

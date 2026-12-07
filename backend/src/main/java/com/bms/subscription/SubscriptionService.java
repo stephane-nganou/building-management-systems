@@ -5,7 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.user.AppUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +64,7 @@ public class SubscriptionService {
     @Transactional
     public SubscriptionPeriod addPeriod(AppUser owner, LocalDate startsOn, LocalDate endsOn, String note) {
         if (endsOn.isBefore(startsOn)) {
-            throw new ValidationException("error.subscription.range");
+            throw new ApiException(ErrorCode.SUBSCRIPTION_RANGE);
         }
         return periods.save(new SubscriptionPeriod(owner, startsOn, endsOn, note));
     }

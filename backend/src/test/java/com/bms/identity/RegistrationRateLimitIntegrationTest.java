@@ -3,14 +3,18 @@ package com.bms.identity;
 import com.bms.support.AbstractIntegrationTest;
 import com.bms.support.Api;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 
+import static com.bms.support.Refusals.assertRefused;
+import static org.hamcrest.Matchers.matchesRegex;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Registration needs no account, so one client may only sign up so often. */
@@ -33,12 +37,10 @@ class RegistrationRateLimitIntegrationTest extends AbstractIntegrationTest {
         signUp("one@example.com", 201);
         signUp("two@example.com", 201);
 
-        mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
+        assertRefused(mockMvc.perform(post(Api.path("/auth/register")).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"three@example.com","firstName":"Nina","lastName":"Neu","password":"a-good-secret"}
-                                """))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.detail")
-                        .value("Too many sign ups from your connection. Please try again in an hour."));
+                                """)), HttpStatus.TOO_MANY_REQUESTS, "registration_too_many")
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesRegex("[1-9][0-9]*")));
     }
 }

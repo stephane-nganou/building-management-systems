@@ -2,13 +2,14 @@ package com.bms.invoice;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.access.AccessControl;
 import com.bms.access.Permission;
 import com.bms.apartment.Apartment;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.common.i18n.Messages;
 import com.bms.invoice.dto.InvoiceRequest;
 import com.bms.invoice.dto.InvoiceResponse;
@@ -78,7 +79,7 @@ public class InvoiceService {
     public void delete(UUID id) {
         Invoice invoice = require(id, Permission.INVOICE_WRITE);
         if (invoice.getStatus() != InvoiceStatus.DRAFT) {
-            throw new ValidationException("error.invoice.deleteDraftOnly");
+            throw new ApiException(ErrorCode.INVOICE_DELETE_DRAFT_ONLY);
         }
         invoices.delete(invoice);
     }
@@ -86,7 +87,7 @@ public class InvoiceService {
     @Transactional(readOnly = true)
     public Invoice require(UUID id, Permission permission) {
         Invoice invoice = invoices.findByIdAndApartmentBuildingOwnerIdIn(id, accessControl.accessibleOwnerIds(permission))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.invoice", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.INVOICE_NOT_FOUND, Map.of("id", id)));
         accessControl.requireWritable(permission, invoice.getApartment().getBuilding().getOwner());
         return invoice;
     }
@@ -98,8 +99,7 @@ public class InvoiceService {
             return;
         }
         if (request.type() != InvoiceType.RENT) {
-            throw new ValidationException("error.invoice.linesRequired",
-                    messages.get("invoice.type." + request.type()));
+            throw new ApiException(ErrorCode.INVOICE_LINES_REQUIRED, Map.of("type", request.type()));
         }
         // Written in the language of whoever created the invoice, and left as
         // written from then on, exactly like a line a user typed themselves.

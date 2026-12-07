@@ -5,12 +5,15 @@ import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
 import static com.bms.support.Pdfs.text;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -39,14 +42,13 @@ class CurrencyIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void aBuildingNeedsACurrencyFromTheList() throws Exception {
-        mockMvc.perform(post(Api.path("/buildings")).with(OWNER).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"No currency\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.currency").exists());
+        assertRefused(mockMvc.perform(post(Api.path("/buildings")).with(OWNER).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"No currency\"}")), HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("currency")));
 
-        mockMvc.perform(post(Api.path("/buildings")).with(OWNER).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Unknown currency\",\"currency\":\"JPY\"}"))
-                .andExpect(status().isBadRequest());
+        assertRefused(mockMvc.perform(post(Api.path("/buildings")).with(OWNER).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Unknown currency\",\"currency\":\"JPY\"}")),
+                                HttpStatus.BAD_REQUEST, "bad_request");
     }
 
     @Test

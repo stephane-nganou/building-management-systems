@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -71,8 +73,9 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void onlyAnAdministratorSeesTheMetrics() throws Exception {
-        mockMvc.perform(get(Api.path("/admin/metrics")).with(OWNER)).andExpect(status().isForbidden());
-        mockMvc.perform(get(Api.path("/admin/metrics")).with(ASSISTANT)).andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(get(Api.path("/admin/metrics")).with(OWNER)), HttpStatus.FORBIDDEN, "forbidden");
+        assertRefused(mockMvc.perform(get(Api.path("/admin/metrics")).with(ASSISTANT)),
+                HttpStatus.FORBIDDEN, "forbidden");
         mockMvc.perform(get(Api.path("/admin/metrics")).with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days").value(30));
@@ -80,7 +83,7 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void theRangeIsOneOfFour() throws Exception {
-        metrics("5").andExpect(status().isUnprocessableContent());
+        assertRefused(metrics("5"), HttpStatus.UNPROCESSABLE_CONTENT, "metrics_days");
         metrics("7")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.features.buildings.length()").value(7))
@@ -171,9 +174,9 @@ class MetricsIntegrationTest extends AbstractIntegrationTest {
     void requestsAreCountedByRouteAndStatus() throws Exception {
         String building = scenario.createBuilding(OWNER, "Lindenweg 3");
         mockMvc.perform(get(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get(Api.path("/buildings/00000000-0000-0000-0000-000000000000")).with(OWNER))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get(Api.path("/buildings"))).andExpect(status().isUnauthorized());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings/00000000-0000-0000-0000-000000000000")).with(OWNER)),
+                HttpStatus.NOT_FOUND, "building_not_found");
+        assertRefused(mockMvc.perform(get(Api.path("/buildings"))), HttpStatus.UNAUTHORIZED, "not_signed_in");
         requestStats.flush();
         mockMvc.perform(get(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isOk());
         requestStats.flush();

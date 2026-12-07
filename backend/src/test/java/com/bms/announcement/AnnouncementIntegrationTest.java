@@ -7,14 +7,16 @@ import com.bms.support.AbstractIntegrationTest;
 import com.bms.support.Api;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
-import static org.hamcrest.Matchers.not;
+import static com.bms.support.Refusals.assertRefused;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,13 +37,12 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
     void onlyAnAdministratorManagesAnnouncements() throws Exception {
         String body = request("INFO", "Hello", NOW, NOW.plus(Duration.ofHours(1)));
 
-        mockMvc.perform(get(Api.path("/admin/announcements")).with(OWNER)).andExpect(status().isForbidden());
-        mockMvc.perform(post(Api.path("/admin/announcements")).with(OWNER)
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(post(Api.path("/admin/announcements")).with(ASSISTANT)
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(get(Api.path("/admin/announcements")).with(OWNER)),
+                HttpStatus.FORBIDDEN, "forbidden");
+        assertRefused(mockMvc.perform(post(Api.path("/admin/announcements")).with(OWNER)
+                        .contentType(MediaType.APPLICATION_JSON).content(body)), HttpStatus.FORBIDDEN, "forbidden");
+        assertRefused(mockMvc.perform(post(Api.path("/admin/announcements")).with(ASSISTANT)
+                        .contentType(MediaType.APPLICATION_JSON).content(body)), HttpStatus.FORBIDDEN, "forbidden");
     }
 
     @Test
@@ -66,7 +67,7 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void nobodySignedOutReadsThem() throws Exception {
-        mockMvc.perform(get(Api.path("/announcements"))).andExpect(status().isUnauthorized());
+        assertRefused(mockMvc.perform(get(Api.path("/announcements"))), HttpStatus.UNAUTHORIZED, "not_signed_in");
     }
 
     @Test
@@ -106,24 +107,24 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)).andExpect(status().isNoContent());
 
         mockMvc.perform(get(Api.path("/announcements")).with(OWNER)).andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)).andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)),
+                HttpStatus.NOT_FOUND, "announcement_not_found");
     }
 
     @Test
     void anAnnouncementHasToEndAfterItStarts() throws Exception {
-        mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
+        assertRefused(mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "de")
-                        .contentType(MediaType.APPLICATION_JSON).content(request("INFO", "Backwards", NOW, NOW)))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.detail").value("Eine Ankündigung muss nach ihrem Beginn enden"));
+                        .contentType(MediaType.APPLICATION_JSON).content(request("INFO", "Backwards", NOW, NOW))),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "announcement_range");
     }
 
     @Test
     void englishIsRequired() throws Exception {
-        mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
+        assertRefused(mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(request("INFO", " ", NOW, NOW.plus(Duration.ofHours(1)))))
-                .andExpect(status().isBadRequest());
+                        .content(request("INFO", " ", NOW, NOW.plus(Duration.ofHours(1))))),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error");
     }
 
     private String create(String kind, String message, Instant startsAt, Instant endsAt) throws Exception {

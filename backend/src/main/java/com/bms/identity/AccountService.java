@@ -1,8 +1,10 @@
 package com.bms.identity;
 
+import java.util.Map;
 import java.util.UUID;
 
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.subscription.SubscriptionService;
 import com.bms.user.AccountRole;
 import com.bms.user.AppUser;
@@ -100,7 +102,7 @@ public class AccountService {
     private AppUser create(String email, String firstName, String lastName, String password,
                            AccountRole role, boolean mustChangePassword) {
         users.findByEmailIgnoreCase(email).ifPresent(existing -> {
-            throw new ValidationException("error.account.exists", email);
+            throw new ApiException(ErrorCode.ACCOUNT_EXISTS, Map.of("email", email));
         });
         String realmRole = role == AccountRole.ASSISTANT ? ASSISTANT_ROLE : OWNER_ROLE;
         // A password handed over means someone who knows the holder set the

@@ -6,10 +6,13 @@ import com.bms.support.AbstractIntegrationTest;
 import com.bms.support.Api;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -26,7 +29,7 @@ class BuildingApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void requiresAuthentication() throws Exception {
-        mockMvc.perform(get(Api.path("/buildings"))).andExpect(status().isUnauthorized());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings"))), HttpStatus.UNAUTHORIZED, "not_signed_in");
     }
 
     @Test
@@ -55,8 +58,8 @@ class BuildingApiIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(delete(Api.path("/buildings/") + id).with(asUser("owner-1", "owner1@example.com")))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(Api.path("/buildings/") + id).with(asUser("owner-1", "owner1@example.com")))
-                .andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings/") + id).with(asUser("owner-1", "owner1@example.com"))),
+                HttpStatus.NOT_FOUND, "building_not_found");
     }
 
     /**
@@ -82,11 +85,11 @@ class BuildingApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void rejectsABuildingWithoutAName() throws Exception {
-        mockMvc.perform(post(Api.path("/buildings"))
+        assertRefused(mockMvc.perform(post(Api.path("/buildings"))
                         .with(asUser("owner-1", "owner1@example.com"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  \"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.name").exists());
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  \"}")),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("name")));
     }
 
     @Test
@@ -98,8 +101,8 @@ class BuildingApiIntegrationTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(created, "$.id");
 
-        mockMvc.perform(get(Api.path("/buildings/") + id).with(asUser("owner-2", "owner2@example.com")))
-                .andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings/") + id).with(asUser("owner-2", "owner2@example.com"))),
+                HttpStatus.NOT_FOUND, "building_not_found");
 
         String list = mockMvc.perform(get(Api.path("/buildings")).with(asUser("owner-2", "owner2@example.com")))
                 .andExpect(status().isOk())

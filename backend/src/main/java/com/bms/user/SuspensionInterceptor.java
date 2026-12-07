@@ -1,6 +1,7 @@
 package com.bms.user;
 
-import com.bms.common.exception.AccessDeniedForResourceException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,7 @@ public class SuspensionInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (currentUser.isSuspended()) {
-            throw new AccessDeniedForResourceException("error.account.suspended");
+            throw new ApiException(ErrorCode.ACCOUNT_SUSPENDED);
         }
         return true;
     }

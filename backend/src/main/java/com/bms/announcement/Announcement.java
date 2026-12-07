@@ -3,7 +3,8 @@ package com.bms.announcement;
 import java.time.Instant;
 
 import com.bms.common.BaseEntity;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,7 +51,7 @@ public class Announcement extends BaseEntity {
     public void change(AnnouncementKind kind, String messageEn, String messageFr, String messageDe,
                        Instant startsAt, Instant endsAt) {
         if (!endsAt.isAfter(startsAt)) {
-            throw new ValidationException("error.announcement.range");
+            throw new ApiException(ErrorCode.ANNOUNCEMENT_RANGE);
         }
         this.kind = kind;
         this.messageEn = messageEn.strip();

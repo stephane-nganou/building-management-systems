@@ -3,19 +3,23 @@ package com.bms.identity;
 import java.util.List;
 import java.util.Map;
 
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.support.AbstractIntegrationTest;
 import com.bms.support.Api;
 import com.bms.user.AppUser;
 import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -73,8 +77,7 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
         // A redirect to another host is unreadable to a background request: the
         // browser follows it and hands back an opaque failure, so the
         // application could not tell "signed out" from "broken".
-        mockMvc.perform(get(Api.path("/me")))
-                .andExpect(status().isUnauthorized());
+        assertRefused(mockMvc.perform(get(Api.path("/me"))), HttpStatus.UNAUTHORIZED, "not_signed_in");
     }
 
     @Test
@@ -122,23 +125,23 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     void aBrowserWritingWithoutTheForgeryTokenIsRefused() throws Exception {
         // The session cookie alone is not proof of intent: another site could
         // cause the browser to send it. The header a script has to add is.
-        mockMvc.perform(post(Api.path("/auth/password"))
+        assertRefused(mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(passwordChange("handed-over-pass", "a-good-secret")))
-                .andExpect(status().isForbidden());
+                        .content(passwordChange("handed-over-pass", "a-good-secret"))),
+                                HttpStatus.FORBIDDEN, "forbidden");
     }
 
     @Test
     void anAuthorizationHeaderThatIsNoBearerTokenDoesNotExcuseTheForgeryToken() throws Exception {
         // Only a bearer token is a credential the caller brought itself. Any
         // other header leaves the session cookie doing the authenticating.
-        mockMvc.perform(post(Api.path("/auth/password"))
+        assertRefused(mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .header("Authorization", "Basic c29tZW9uZTpzb21ldGhpbmc=")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(passwordChange("handed-over-pass", "a-good-secret")))
-                .andExpect(status().isForbidden());
+                        .content(passwordChange("handed-over-pass", "a-good-secret"))),
+                                HttpStatus.FORBIDDEN, "forbidden");
     }
 
     @Test
@@ -164,16 +167,15 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
     @Test
     void aWrongCurrentPasswordChangesNothing() throws Exception {
         AppUser handedOver = users.save(new AppUser("kc-handed", "handed@example.com", "Hana", "Over", true));
-        willThrow(new ValidationException("error.password.current"))
+        willThrow(new ApiException(ErrorCode.PASSWORD_CURRENT))
                 .given(keycloak).verifyPassword(eq("handed@example.com"), eq("a-guess"));
 
-        mockMvc.perform(post(Api.path("/auth/password"))
+        assertRefused(mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser("kc-handed", "handed@example.com", "assistant"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(passwordChange("a-guess", "a-secret-only-i-know")))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("The current password is not right."));
+                        .content(passwordChange("a-guess", "a-secret-only-i-know"))),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "password_current");
 
         verify(keycloak, never()).resetPassword(anyString(), anyString());
         assertThat(users.findById(handedOver.getId()).orElseThrow().isMustChangePassword()).isTrue();
@@ -185,22 +187,21 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
 
         // The application keeps such an account on its password screen; another
         // client of the API is held to the same.
-        mockMvc.perform(get(Api.path("/buildings")).with(asBrowser("kc-handed", "handed@example.com", "assistant")))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value("Choose your own password before going on."));
+        assertRefused(mockMvc.perform(get(Api.path("/buildings")).with(asBrowser("kc-handed", "handed@example.com", "assistant"))),
+                HttpStatus.FORBIDDEN, "password_must_change");
         mockMvc.perform(get(Api.path("/me")).with(asBrowser("kc-handed", "handed@example.com", "assistant")))
                 .andExpect(status().isOk());
     }
 
     @Test
     void aShortPasswordIsRefusedBeforeKeycloakIsCalled() throws Exception {
-        mockMvc.perform(post(Api.path("/auth/password"))
+        assertRefused(mockMvc.perform(post(Api.path("/auth/password"))
                         .with(asBrowser(KEYCLOAK_ID, EMAIL, "owner"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(passwordChange("handed-over-pass", "short")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.newPassword").exists());
+                        .content(passwordChange("handed-over-pass", "short"))),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("newPassword")));
     }
 
     @Test

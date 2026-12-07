@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import com.bms.common.CurrencyCode;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,16 +62,16 @@ class InvoiceTest {
     void periodEndBeforeStartIsRejected() {
         assertThatThrownBy(() -> new Invoice(null, null, "INV-1", InvoiceType.RENT,
                 END, START, START, START.plusDays(14), null, CurrencyCode.EUR))
-                .isInstanceOf(ValidationException.class)
-                .hasMessage("error.invoice.periodOrder");
+                .isInstanceOf(ApiException.class)
+                .hasMessage("invoice_period_order");
     }
 
     @Test
     void dueDateBeforeIssueDateIsRejected() {
         assertThatThrownBy(() -> new Invoice(null, null, "INV-1", InvoiceType.RENT,
                 START, END, END, START, null, CurrencyCode.EUR))
-                .isInstanceOf(ValidationException.class)
-                .hasMessage("error.invoice.dueBeforeIssue");
+                .isInstanceOf(ApiException.class)
+                .hasMessage("invoice_due_before_issue");
     }
 
     @Test
@@ -102,7 +102,7 @@ class InvoiceTest {
         invoice.transitionTo(InvoiceStatus.SENT);
 
         assertThatThrownBy(() -> invoice.transitionTo(InvoiceStatus.DRAFT))
-                .isInstanceOf(ValidationException.class);
+                .isInstanceOf(ApiException.class);
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.SENT);
     }
 
@@ -113,7 +113,7 @@ class InvoiceTest {
         invoice.transitionTo(InvoiceStatus.PAID);
 
         assertThatThrownBy(() -> invoice.transitionTo(InvoiceStatus.SENT))
-                .isInstanceOf(ValidationException.class);
+                .isInstanceOf(ApiException.class);
 
         invoice.transitionTo(InvoiceStatus.CANCELLED);
         assertThat(invoice.getStatus()).isEqualTo(InvoiceStatus.CANCELLED);
@@ -125,6 +125,6 @@ class InvoiceTest {
         invoice.transitionTo(InvoiceStatus.CANCELLED);
 
         assertThatThrownBy(() -> invoice.transitionTo(InvoiceStatus.DRAFT))
-                .isInstanceOf(ValidationException.class);
+                .isInstanceOf(ApiException.class);
     }
 }

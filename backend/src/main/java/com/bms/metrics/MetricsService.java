@@ -11,17 +11,18 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.invoice.InvoiceType;
-import com.bms.metrics.dto.MetricsResponse;
-import com.bms.metrics.dto.MetricsResponse.Activity;
 import com.bms.metrics.dto.MetricsResponse.ActiveDay;
+import com.bms.metrics.dto.MetricsResponse.Activity;
 import com.bms.metrics.dto.MetricsResponse.Customers;
 import com.bms.metrics.dto.MetricsResponse.DayCount;
 import com.bms.metrics.dto.MetricsResponse.Endpoint;
 import com.bms.metrics.dto.MetricsResponse.Features;
 import com.bms.metrics.dto.MetricsResponse.Traffic;
 import com.bms.metrics.dto.MetricsResponse.TrafficDay;
+import com.bms.metrics.dto.MetricsResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +47,7 @@ public class MetricsService {
     @Transactional(readOnly = true)
     public MetricsResponse metrics(int days) {
         if (!RANGES.contains(days)) {
-            throw new ValidationException("error.metrics.days");
+            throw new ApiException(ErrorCode.METRICS_DAYS);
         }
         LocalDate to = Metrics.today(clock);
         LocalDate from = to.minusDays(days - 1L);

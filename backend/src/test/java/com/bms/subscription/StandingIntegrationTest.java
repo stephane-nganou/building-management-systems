@@ -9,11 +9,13 @@ import com.bms.support.Api;
 import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,11 +74,8 @@ class StandingIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
         testData.suspend("owner-a");
 
-        mockMvc.perform(get(Api.path("/buildings")).with(OWNER))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value("This account is suspended."));
-        mockMvc.perform(get(Api.path("/buildings")).with(OWNER).header("Accept-Language", "fr"))
-                .andExpect(jsonPath("$.detail").value("Ce compte est suspendu."));
+        assertRefused(mockMvc.perform(get(Api.path("/buildings")).with(OWNER)),
+                HttpStatus.FORBIDDEN, "account_suspended");
         mockMvc.perform(get(Api.path("/me")).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.suspended").value(true))
