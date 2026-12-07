@@ -67,7 +67,7 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E1.1 The documentation format** - BM-33, done.
 - **E1.2 Branches, commits, `ci.yml`, Dependabot, pinned images** - BM-34.
 - **E1.3 The API versioned by URL** (`/api/v1`) - BM-35, done.
-- **E1.4 One error envelope with stable codes** - BM-36.
+- **E1.4 One error envelope with stable codes** - BM-36, done.
 - **E1.5 The Angular client in HMS's layout** - BM-37.
 - **E1.6 Releases, off-site backups, the restore drill** - BM-38.
 - **E1.7 Diagrams and public routes kept honest by tests** - BM-39.
@@ -96,7 +96,7 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E4.2 Cold water meter readings**; a cold water invoice takes its lines
   directly.
 - **E4.3 Attachments or receipts on expenses.**
-- **E4.4 Every list a page** in the siblings' contract (`BACKEND_ARCHITECTURE.md`,
+- **E4.4 Every list a page** (BM-41) in the siblings' contract (`BACKEND_ARCHITECTURE.md`,
   section 5): today expenses and invoices are pages of 50 and every other list
   returns all rows.
 - **E4.5 A trusted timestamp** on the invoice signature (PAdES B-T) and long term
@@ -126,9 +126,9 @@ Process). Decisions with more than one defensible answer go to the user first.
 |---|---|---|
 | BM-34 | Branch and commit naming moved to `BM-nn-slug` and `BM-nn Summary` | HMS's, as `REFACTORING.md` phase 2 |
 | BM-35 | Whether the sign in flow moves under `/api/v1` | `REFACTORING.md` section 8, finding 12 |
-| BM-36 | The validation `fields` shape | HMS's (`loc`, `msg`, `type`), so the copied client works (finding 7) |
+| BM-36 | The validation `fields` shape | Decided: HMS's (`loc`, `msg`, `type`), so the copied client works (finding 7) |
 | E3.1 | Payment provider | Stripe, as HMS |
-| E4.4 | When every list becomes a page | With BM-36, which touches every screen anyway |
+| E4.4 | When every list becomes a page | Decided: its own ticket, BM-41, after BM-36 (2026-12-07), to keep BM-36 reviewable |
 | BM-9 | What XSS protection remains beyond the CSP | Ask the reporter what was meant |
 
 ## 7. Jira mapping

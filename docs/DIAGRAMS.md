@@ -217,7 +217,7 @@ flowchart TB
     web --> pdf
     s3 --> kcc
     sec -.->|"authenticates every request"| web
-    exh -.->|"turns exceptions into ProblemDetail"| web
+    exh -.->|"turns every refusal into the error envelope"| web
     fly -.->|"owns the schema<br/>Hibernate only validates"| data
 ```
 
@@ -410,40 +410,53 @@ renders inside that transaction.
 
 ### How a failure becomes a status code
 
-
-Exceptions carry a message code and its arguments, never a finished sentence.
-`ApiExceptionHandler` resolves them against the request's locale and answers
-with an RFC 9457 `ProblemDetail`.
+A refusal is a code, never a sentence (BM-36). Every path, ours, Spring MVC's
+and Spring Security's, writes the same envelope,
+`{"error": {"code", "message", ...extras}}`; the client words the code in its
+own language.
 
 ```mermaid
 flowchart LR
-    subgraph thrown["Thrown in the application"]
-        nf["NotFoundException<br/>error.notFound.*"]
-        ad["AccessDeniedForResourceException<br/>error.accessDenied"]
-        val["ValidationException<br/>error.invoice.*, error.account.exists, ..."]
+    subgraph thrown["Raised"]
+        api["ApiException(ErrorCode, extras)<br/>building_not_found, account_exists, ..."]
         idp["IdentityProviderException"]
         bean["MethodArgumentNotValidException<br/>from @Valid"]
+        mvc["Spring MVC's own<br/>405, unreadable body, unknown path"]
+        other["anything else"]
+        sec["Spring Security<br/>no session or token, role refused"]
     end
 
-    subgraph handler["ApiExceptionHandler"]
-        msg["Messages.get(code, args)<br/>in the request's locale"]
-        log["log.error, in English,<br/>for whoever reads the logs"]
+    subgraph handler["ApiExceptionHandler<br/>extends ResponseEntityExceptionHandler"]
+        own["the ErrorCode's status"]
+        internal["handleExceptionInternal<br/>the status kept, its generic code"]
+        log["log.error with the trace"]
     end
 
-    nf --> msg --> r404["404 Not Found"]
-    ad --> msg2["Messages.get"] --> r403["403 Forbidden"]
-    val --> msg3["Messages.get"] --> r422["422 Unprocessable Entity"]
-    bean --> r400["400 Bad Request<br/>+ fieldErrors map"]
-    idp --> log --> r502["502 Bad Gateway<br/>neutral message only"]
+    writer["ErrorEnvelopeWriter"]
+
+    api --> own --> rcode["404, 403, 422, 429 (+ Retry-After)<br/>code + extras"]
+    bean --> r422["422 validation_error<br/>fields: loc, msg, type"]
+    mvc --> internal --> rmvc["400 bad_request, 404 not_found,<br/>405 method_not_allowed, ..."]
+    idp --> log --> r502["502 identity_provider_unavailable"]
+    other --> log --> r500["500 internal_error<br/>nothing echoed"]
+    sec --> writer --> rsec["401 not_signed_in<br/>403 forbidden"]
 ```
 
 A Keycloak failure is a 502 and never a 401. A misconfigured or unreachable
 identity provider is our problem, not the caller's, so the reason is logged and
 the caller is only told to try again later.
 
-French messages use the typographic apostrophe. Spring runs `MessageFormat`
-over any message that takes arguments, and there `'` is an escape character
-that silently eats the text around it; `’` is both safe and correct French.
+The words live in the client: `errors.<code>` in `i18n/en.ts`, `fr.ts` and
+`de.ts`. `ErrorCode` and `i18n/error-codes.json` list the same codes
+(`ErrorCodesFileTest`), and `error-codes.spec.ts` checks each has words in every
+language. A screen stores a refusal as its key (`core/api-error.ts::refusal`),
+so it is worded again when the language changes.
+
+The backend bundles keep only what the server writes itself: the invoice PDF
+and generated invoice lines. French there uses the typographic apostrophe.
+Spring runs `MessageFormat` over any message that takes arguments, and there
+`'` is an escape character that silently eats the text around it; `’` is both
+safe and correct French.
 
 ## 3. Angular client
 
@@ -598,7 +611,7 @@ flowchart TB
 
     hdr --> resolver["AcceptHeaderLocaleResolver<br/>supported: en, fr, de; default en"]
     resolver --> msgs["Messages.get(code, args)<br/>messages.properties / _fr / _de"]
-    msgs --> errs["API error messages"]
+    use --> errwords["errors.* keys in the dictionaries<br/>a refusal worded by its code"]
     msgs --> lines["Generated invoice lines,<br/>stored once at creation"]
     resolver --> pdfwords["Invoice PDF template wording"]
     uilocales --> theme["Keycloak bms theme,<br/>every language"]
@@ -1142,7 +1155,7 @@ sequenceDiagram
     A->>S: createOwner(email, first, last, password)
     S->>DB: find by email, ignoring case
     alt the email is already taken
-        S-->>B: 422, error.account.exists in the caller's language
+        S-->>B: 422 account_exists, worded by the client
     else free
         S->>KC: createUser(..., role = owner)
         KC->>K: POST /token, client_credentials as bms-backend
@@ -1225,7 +1238,7 @@ no other site can make the browser attach it.
 An assistant with no `BUILDING_READ` grant gets an empty list, not a 403,
 because the query simply matches nothing. A 403 is raised only where a specific
 resource was named: `AccessControl.require` and the `require(id, permission)`
-methods on the services, which throw `NotFoundException` for a resource outside
+methods on the services, which throw a `*_not_found` `ApiException` for a resource outside
 the caller's scope so that a probe cannot tell "not yours" from "does not
 exist".
 
@@ -1285,7 +1298,7 @@ the moment it was generated.
 
 Assistants cannot delegate further: `AssistantService` reads the owner from the
 current user and refuses an assignment whose subject is the caller
-(`error.assistant.self`), and `require` treats an assignment belonging to
+(`assistant_self`), and `require` treats an assignment belonging to
 another owner as not found.
 
 ### Issuing a rent invoice
@@ -1322,7 +1335,7 @@ sequenceDiagram
         M-->>S: wording in the caller's language
         S->>S: rent line, then a utilities advance line if it is above zero
     else no lines, any other type
-        S-->>B: 422, error.invoice.linesRequired, nothing is saved
+        S-->>B: 422 invoice_lines_required, nothing is saved
     end
     S->>R: save, cascading the lines
     R->>DB: insert invoice + invoice_line
@@ -1393,7 +1406,7 @@ sequenceDiagram
 
     B->>C: GET /api/v1/reports/profit-loss?from&to&buildingId
     C->>P: report(from, to, buildingId)
-    P->>P: refuse to > from reversed, error.report.dateOrder
+    P->>P: refuse to > from reversed, report_date_order
     P->>AC: accessibleOwnerIds(REPORT_READ)
     P->>IR: findForReport(ownerIds, buildingId, {SENT, PAID}, from, to)
     Note over P,IR: by issue date. Drafts and cancelled invoices are not income

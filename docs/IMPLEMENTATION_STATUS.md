@@ -1362,3 +1362,106 @@ mirrors `application.yml`'s default.
 - A phone client calling `/api/...` must add `/v1` (`RELEASE_NOTES.md`).
 - One version is served at a time; two side by side would be Spring's
   `configureApiVersioning`, not needed yet.
+
+### BM-36 One error envelope with stable codes - DONE
+
+Phase 4 of `REFACTORING.md`, with review findings #6 and #7 applied: every
+refusal is `{"error": {"code", "message", ...extras}}`, as in A-Shop and HMS.
+The code is a stable contract the client words; the message is English, for
+developers. This replaces `ProblemDetail` with a server-translated `detail`.
+
+**Decisions** (put to the user first)
+
+- *One `ErrorCode` enum* holds every code with its status and English message;
+  `ApiException(ErrorCode, extras)` replaces the five localized exceptions.
+  The ticket's `ApiException(status, code, extras)` is the same three things,
+  with status and code kept together so they cannot disagree. Alternative:
+  thin subclasses per status, the code a string at each of ~45 throw sites.
+- *Values travel as named extras* (`id`, `email`, `label`, `permission`)
+  beside the code, and the client's texts interpolate them. Alternative: drop
+  the values from the texts.
+- *The client's code list is a committed file*, `i18n/error-codes.json`, kept
+  equal to the enum by a backend test. Alternative: generate it in CI, which
+  chains the jobs and makes a local `npm test` need a backend run first.
+- *E4.4, every list a page*, stays its own ticket, BM-41, although `PLAN.md`
+  suggested folding it in here; this change already touches every screen.
+- Mine, not asked: the not-found texts lose the id (a UUID helps no reader),
+  and `invoice_lines_required` loses the invoice type (the form shows it, and a
+  translated value stored at error time would not follow a language switch).
+
+**Built**
+
+- `common/exception/`: `ErrorCode` (40 codes from the `error.*` keys, plus
+  the framework's: `bad_request`, `not_signed_in`, `forbidden`, `not_found`,
+  `method_not_allowed`, `not_acceptable`, `payload_too_large`,
+  `unsupported_media_type`, `validation_error`, `internal_error`,
+  `service_unavailable`; 50 in all), `ApiException`, `ErrorEnvelope`,
+  `ErrorEnvelopeWriter`. `ApiExceptionHandler` extends
+  `ResponseEntityExceptionHandler`: `handleExceptionInternal` keeps Spring's
+  status and headers (`Allow` on a 405) and picks the code by status; bean
+  validation is `422 validation_error` with HMS's `fields` (`loc`, `msg`,
+  `type`); anything else is a logged `500 internal_error`.
+- `SecurityConfig`: a 401 entry point (the bearer one, for `WWW-Authenticate`,
+  then the envelope) for the session and the resource server, and a 403
+  access denied handler. `RegistrationRateLimit` sets `Retry-After`.
+- The `error.*` keys left the three bundles; `MessageBundleParityTest` guards
+  the invoice wording that remains.
+- Tests: `support/Refusals.assertRefused(result, status, code)`, used by all
+  ~80 refusal checks (a mechanical rewrite; each code read back from a run);
+  `ErrorEnvelopeTest`, one case per row of `BACKEND_ARCHITECTURE.md` section
+  4; `ErrorCodesFileTest`. `LanguageIntegrationTest` now checks a refusal is
+  the same in every language; its PDF checks stay.
+- Frontend: `core/api-error.ts` from HMS, plus `refusal(failure, fallback,
+  values)`; the `refusal` pipe. The 19 `error?.detail ?? translate(...)` sites
+  store a `Refusal` (key and values), so a message follows a language switch.
+  `errors.<code>` in en, fr, de; `error-codes.spec.ts`.
+- Playwright: the duplicate sign up read in three languages; an owner adding
+  themself as an assistant, in three; an invoice deleted meanwhile, in three;
+  a German owner told "Das Gebäude wurde nicht gefunden." `support.ts` gains
+  `switchLanguage` and `callApi`.
+- Docs: `BACKEND_ARCHITECTURE.md` section 4 (HMS's `Raised | Answer` table),
+  CONVENTIONS (an Errors section, and rules for tests and the client),
+  `DIAGRAMS.md` (the failure flow redrawn, codes in the sequences), README,
+  `RELEASE_NOTES.md`, `PLAN.md`.
+
+**Verified**
+
+- Bite-checks: without `extends ResponseEntityExceptionHandler` the 405, 400,
+  404 and 422 cases of `ErrorEnvelopeTest` answer 500; `ErrorCodesFileTest`
+  fails with a code missing from the JSON; `error-codes.spec.ts` fails in each
+  language with a key missing (the type check fails first when only English
+  loses it).
+- Over the wire on the stack: signed out, `GET /api/v1/buildings` answers 401
+  `not_signed_in` with a body (it was empty), and `DELETE` 403 `forbidden`
+  (the forgery token is checked first). The signed in 405 with `Allow` is
+  `ErrorEnvelopeTest`'s.
+- Walk: Claude in Chrome was not connected, so the walk ran in Playwright's
+  Chromium with screenshots read back: the assistant refusal at 1440 and 390,
+  light and dark, Classic, Magic and Ocean blue, English, French and German
+  (36 views), the sentence right in each; no request left the origin but the
+  Keycloak sign in.
+- Production build without a budget warning (427 kB initial).
+- Suites: backend 181, frontend unit 105, end to end 30.
+
+**Bugs found**: none in the code. My first scripted rewrite of the screens
+changed `editingId`'s type instead of `error`'s; the type check caught it.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. No bug.
+Taken: the stale "translated" wording in CONVENTIONS, `BACKEND_ARCHITECTURE.md`
+and `SuspensionInterceptor`; `answer(ErrorCode)` for the three empty calls; the
+writer named `errorWriter`; `Refusals`' import order; the untested
+`AccessDeniedException` handler removed (no method security is used). Left:
+`apiErrorCode`, `isInvalidField` and `apiErrorDetail` are used only by their
+spec, kept because the ticket copies HMS's helper whole for the screens and
+the phone app to come; `BY_STATUS` repeats seven status pairs of `ErrorCode`,
+kept as plainer than a filtered lookup.
+
+**Known limitations**
+
+- A refusal raised in a servlet filter (`UserProvisioningFilter`) bypasses the
+  advice and is not in the envelope.
+- Method security, if added, needs an `AccessDeniedException` handler, or its
+  refusal becomes a 500.
+- Spring Security 7's bearer entry point names RFC 9728 metadata,
+  `/.well-known/oauth-protected-resource`, which nginx does not proxy.
+- A phone client reads `error.code` instead of `detail` (`RELEASE_NOTES.md`).

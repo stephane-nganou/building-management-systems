@@ -113,8 +113,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   creator resets its password, and an owner or administrator is never linked
   as an assistant. (BM-19, `access/AssistantService.java`)
 - **A refusal about the account (suspended, password to change) is an
-  interceptor**, not a filter, so the request's language is resolved and the
-  exception is translated like any other. (BM-14, BM-24,
+  interceptor**, not a filter, so the controller advice answers it in the
+  envelope like any other refusal. (BM-14, BM-24, BM-36,
   `user/SuspensionInterceptor.java`)
 - **The local user record is created by a servlet filter**, before any
   transaction opens; created lazily inside a read-only one it silently never
@@ -128,8 +128,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **One API serves a session and a bearer token alike**:
   `CurrentUserService` reads claims (`ClaimAccessor`), not a token type.
   (BM-8, `user/CurrentUserService.java`)
-- **An unauthenticated request gets 401, never a redirect**, and a Keycloak
-  failure is a 502, never a 401. (BM-8, BM-3,
+- **An unauthenticated request gets 401 `not_signed_in`, never a redirect**,
+  and a Keycloak failure is a 502, never a 401. (BM-8, BM-3, BM-36,
   `common/exception/ApiExceptionHandler.java`)
 - **Only a bearer token excuses the forgery token**: the header must start
   `Bearer `. The one other exemption is `POST /api/auth/register`, which rides
@@ -165,12 +165,28 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   stays off: only the backend assigns the owner role. (BM-3, BM-13,
   `docker/keycloak/themes/bms/login/theme.properties`)
 
+### Errors
+
+- **Every refusal is one envelope with a stable code**:
+  `{"error": {"code", "message", ...extras}}`. The code is lower-case and never
+  changes meaning once released; the message is English, for developers; the
+  client words the code. A code is an `ErrorCode` constant with its status.
+  (BM-36, `common/exception/ErrorCode.java`)
+- **Spring's own answers keep their status**: the handler extends
+  `ResponseEntityExceptionHandler`, so a wrong method stays a 405. Only what
+  nothing handles is `500 internal_error`, logged and never echoed. (BM-36,
+  `common/exception/ApiExceptionHandler.java`)
+- **A new code goes in three places**: `ErrorCode`,
+  `frontend/src/app/i18n/error-codes.json` and `errors.<code>` in the three
+  dictionaries. `ErrorCodesFileTest` and `error-codes.spec.ts` fail until all
+  agree. (BM-36, `common/exception/ErrorCodesFileTest.java`)
+
 ### Language, metrics, signing
 
-- **The API answers in the language of `Accept-Language`.** An exception
-  carries a message code and its arguments; the handler resolves them. The
-  languages are one list, and the system locale is never a fallback. (BM-4,
-  BM-29, `config/LocaleConfig.java::SUPPORTED`)
+- **What the server writes follows `Accept-Language`; a refusal does not.**
+  The invoice PDF and generated lines are worded in the request's language; a
+  refusal is a code. The languages are one list, and the system locale is
+  never a fallback. (BM-4, BM-29, BM-36, `config/LocaleConfig.java::SUPPORTED`)
 - **Every `messages_xx.properties` holds the English keys**, tested. French
   uses the typographic apostrophe `’`, since `'` is MessageFormat's escape.
   (BM-29, BM-4, `i18n/MessageBundleParityTest.java`)
@@ -190,6 +206,9 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `AbstractIntegrationTest`; the Keycloak admin client is mocked. A PDF is
   checked by reading its words and signatures back. (BM-1, BM-26,
   `support/Pdfs.java`)
+- **A refusal is asserted by its status and code**, with
+  `assertRefused(result, status, code)`, never by its wording. (BM-36,
+  `support/Refusals.java`)
 
 ## Frontend (Angular)
 
@@ -214,6 +233,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   typed `Record<MessageKey, string>`, so a missing key fails the build. The
   lookup is at runtime and the pipes are impure, so switching language needs
   no reload. (BM-4, `i18n/en.ts::MessageKey`)
+- **A refusal is stored as its key**, not its wording:
+  `refusal(failure, fallback)` picks `errors.<code>` or the screen's fallback,
+  and the `refusal` pipe words it, so it follows a language switch. (BM-36,
+  `core/api-error.ts::refusal`)
 - **An enum label is looked up per family**, never humanised from its value.
   (BM-4, `shared/money.pipe.ts::LabelPipe`)
 - **A bare date is a calendar day**, read as local midnight. (BM-14,
