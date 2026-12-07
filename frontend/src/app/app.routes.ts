@@ -24,7 +24,7 @@ export const routes: Routes = [
   {
     path: 'password',
     canMatch: [passwordChangeGuard],
-    loadComponent: () => import('./features/password').then((m) => m.PasswordPage),
+    loadComponent: () => import('./features/password/password-page').then((m) => m.PasswordPage),
   },
   {
     path: 'suspended',
