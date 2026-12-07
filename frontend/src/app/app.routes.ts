@@ -74,7 +74,7 @@ export const routes: Routes = [
   {
     path: 'accounts',
     canMatch: [authGuard, adminGuard],
-    loadComponent: () => import('./features/accounts').then((m) => m.AccountsPage),
+    loadComponent: () => import('./features/accounts/accounts-page').then((m) => m.AccountsPage),
   },
   {
     path: 'metrics',
