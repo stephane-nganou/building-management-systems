@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { BuildingsApi, InvoicesApi, TenantsApi } from '../core/api';
+import { BuildingsApi } from '../core/buildings';
+import { Invoice, InvoicesApi, InvoiceStatus, InvoiceType } from '../core/invoices';
+import { TenantsApi } from '../core/tenants';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Invoice, InvoiceStatus, InvoiceType } from '../core/models';
 import { MessageKey } from '../i18n/en';
 import { ConfirmService } from '../core/confirm';
 import { Dialog } from '../core/dialog';

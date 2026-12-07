@@ -1,4 +1,4 @@
-import { DayCount, Metrics } from '../core/models';
+import { DayCount, Metrics } from '../core/metrics';
 import { MessageKey } from '../i18n/en';
 import { ChartSpec } from '../core/chart-config';
 

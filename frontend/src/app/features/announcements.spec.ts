@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Announcement } from '../core/models';
+import { Announcement } from '../core/announcements';
 import { phase } from './announcements';
 
 const WINDOW = {

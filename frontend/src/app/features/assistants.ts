@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { AssistantsApi } from '../core/api';
+import { Assistant, AssistantsApi } from '../core/assistants';
+import { Permission } from '../core/me';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Assistant, Permission } from '../core/models';
 import { ConfirmService } from '../core/confirm';
 import { Dialog } from '../core/dialog';
 import { Facade } from '../core/facade';

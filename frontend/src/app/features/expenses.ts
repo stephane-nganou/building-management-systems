@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { ApartmentsApi, BuildingsApi, ExpensesApi } from '../core/api';
+import { ApartmentsApi } from '../core/apartments';
+import { BuildingsApi } from '../core/buildings';
+import { Expense, ExpenseCategory, ExpensesApi } from '../core/expenses';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Expense, ExpenseCategory } from '../core/models';
 import { ConfirmService } from '../core/confirm';
 import { Dialog } from '../core/dialog';
 import { Facade } from '../core/facade';

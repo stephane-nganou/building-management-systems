@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { ApartmentsApi, BuildingsApi, ReportsApi } from '../core/api';
-import { Currency } from '../core/models';
+import { ApartmentsApi } from '../core/apartments';
+import { BuildingsApi, Currency } from '../core/buildings';
+import { ReportsApi } from '../core/reports';
 import { SessionService } from '../core/session';
 import { Facade, Unit } from '../core/facade';
 import { Icon } from '../core/icon';

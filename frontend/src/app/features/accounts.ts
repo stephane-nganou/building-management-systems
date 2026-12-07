@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { AdminApi } from '../core/api';
+import { Account, AccountsApi } from '../core/accounts';
+import { SubscriptionStatus } from '../core/me';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Account, SubscriptionStatus } from '../core/models';
 import { MessageKey } from '../i18n/en';
 import { ConfirmService } from '../core/confirm';
 import { isoDay } from '../core/dates';
@@ -215,7 +215,7 @@ function shift(iso: string, years: number, days: number): string {
   `,
 })
 export class AccountsPage {
-  private api = inject(AdminApi);
+  private api = inject(AccountsApi);
   private i18n = inject(TranslationService);
   private confirm = inject(ConfirmService);
   private toasts = inject(ToastService);
@@ -239,7 +239,7 @@ export class AccountsPage {
   protected readonly accounts = rxResource({
     params: () => ({ status: this.filterStatus(), offset: this.offset() }),
     stream: ({ params }) =>
-      this.api.accounts(params.status || undefined, { offset: params.offset }),
+      this.api.page(params.status || undefined, { offset: params.offset }),
   });
   protected readonly periods = rxResource({
     params: () => this.managing()?.id,

@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { ApartmentsApi, BuildingsApi } from '../core/api';
+import { Apartment, ApartmentsApi, ApartmentStatus } from '../core/apartments';
+import { BuildingsApi } from '../core/buildings';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Apartment, ApartmentStatus } from '../core/models';
 import { ConfirmService } from '../core/confirm';
 import { Dialog } from '../core/dialog';
 import { Facade } from '../core/facade';

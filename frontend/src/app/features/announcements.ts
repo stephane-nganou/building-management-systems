@@ -3,10 +3,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { AdminApi } from '../core/api';
+import { Announcement, AnnouncementKind, AnnouncementRequest, AnnouncementsApi } from '../core/announcements';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Announcement, AnnouncementKind, AnnouncementRequest } from '../core/models';
 import { MessageKey } from '../i18n/en';
 import { AnnouncementsFeed } from '../core/announcement-banner';
 import { ConfirmService } from '../core/confirm';
@@ -184,7 +183,7 @@ function blank(): AnnouncementRequest {
   `,
 })
 export class AnnouncementsPage {
-  private api = inject(AdminApi);
+  private api = inject(AnnouncementsApi);
   private i18n = inject(TranslationService);
   private confirm = inject(ConfirmService);
   private toasts = inject(ToastService);
@@ -200,7 +199,7 @@ export class AnnouncementsPage {
   protected readonly offset = signal(0);
   protected readonly announcements = rxResource({
     params: () => ({ offset: this.offset() }),
-    stream: ({ params }) => this.api.announcements(params),
+    stream: ({ params }) => this.api.page(params),
   });
   protected kindLabel(kind: AnnouncementKind): MessageKey {
     return `announcements.kind.${kind}`;
@@ -244,8 +243,8 @@ export class AnnouncementsPage {
       endsAt: fromLocalInput(this.form.endsAt),
     };
     const request = this.editingId
-      ? this.api.updateAnnouncement(this.editingId, body)
-      : this.api.createAnnouncement(body);
+      ? this.api.update(this.editingId, body)
+      : this.api.create(body);
     request.subscribe({
       next: () => this.changed(this.editingId ? 'announcements.saved' : 'announcements.published'),
       error: this.failed,
@@ -261,7 +260,7 @@ export class AnnouncementsPage {
     if (!confirmed) {
       return;
     }
-    this.api.removeAnnouncement(announcement.id).subscribe({
+    this.api.remove(announcement.id).subscribe({
       next: () => this.changed('announcements.deleted'),
       error: this.failed,
     });

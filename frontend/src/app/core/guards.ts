@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanMatchFn, Router } from '@angular/router';
 
 import { AuthService, currentPath } from './auth';
-import { Permission } from './models';
+import { Permission } from './me';
 import { SessionService } from './session';
 
 /**

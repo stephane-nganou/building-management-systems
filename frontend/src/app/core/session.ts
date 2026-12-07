@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { MeApi } from './api';
-import { Me, Permission, SubscriptionStatus } from './models';
+import { Me, MeApi, Permission, SubscriptionStatus } from './me';
 import { NAV_ENTRIES, NavEntry } from './navigation';
 
 /**

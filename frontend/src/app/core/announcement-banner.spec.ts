@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Announcement } from './models';
+import { Announcement } from './announcements';
 import { announcementText, dismissalKey } from './announcement-banner';
 
 const ANNOUNCEMENT: Announcement = {

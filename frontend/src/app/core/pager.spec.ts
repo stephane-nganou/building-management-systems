@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { Page } from './models';
+import { Page } from './paging';
 import { Pager } from './pager';
 
 /** A list of `total` rows the server answers 50 at a time, at the host's offset. */

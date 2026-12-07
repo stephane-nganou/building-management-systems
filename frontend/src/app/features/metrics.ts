@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { AdminApi } from '../core/api';
+import { METRICS_RANGES, MetricsApi, MetricsRange, Split } from '../core/metrics';
 import { TranslationService } from '../core/i18n';
-import { METRICS_RANGES, MetricsRange, Split } from '../core/models';
 import { MessageKey } from '../i18n/en';
 import { ChartView } from '../core/chart';
 import { Icon } from '../core/icon';
@@ -137,7 +136,7 @@ import { MetricsEndpoints } from './metrics-endpoints';
   `,
 })
 export class MetricsPage {
-  private api = inject(AdminApi);
+  private api = inject(MetricsApi);
   private i18n = inject(TranslationService);
 
   protected readonly ranges = METRICS_RANGES;
@@ -145,7 +144,7 @@ export class MetricsPage {
 
   protected readonly metrics = rxResource({
     params: () => this.range(),
-    stream: ({ params }) => this.api.metrics(params),
+    stream: ({ params }) => this.api.get(params),
   });
 
   protected readonly panels = computed(() =>

@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { ApartmentsApi, TenantsApi } from '../core/api';
+import { ApartmentsApi } from '../core/apartments';
+import { Tenant, TenantsApi } from '../core/tenants';
 import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
-import { Tenant } from '../core/models';
 import { ConfirmService } from '../core/confirm';
 import { Dialog } from '../core/dialog';
 import { Facade } from '../core/facade';

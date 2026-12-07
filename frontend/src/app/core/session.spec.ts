@@ -3,7 +3,7 @@ import { CanMatchFn, UrlTree, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MeApi } from './api';
+import { Me, MeApi, Permission } from './me';
 import { AuthService } from './auth';
 import {
   adminGuard,
@@ -14,7 +14,6 @@ import {
   suspendedGuard,
   visitorGuard,
 } from './guards';
-import { Me, Permission } from './models';
 import { SessionService } from './session';
 
 function profile(owner: boolean, permissions: Permission[], mustChangePassword = false): Me {

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { BuildingsApi, ReportsApi } from '../core/api';
-import { Currency } from '../core/models';
+import { BuildingsApi, Currency } from '../core/buildings';
+import { ReportsApi } from '../core/reports';
 import { MessageKey } from '../i18n/en';
 import { Facade } from '../core/facade';
 import { Icon } from '../core/icon';

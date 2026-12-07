@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 
 import { TranslationService } from '../core/i18n';
-import { Endpoint } from '../core/models';
+import { Endpoint } from '../core/metrics';
 import { TranslatePipe } from '../core/translate.pipe';
 import { count } from './metrics-charts';
 

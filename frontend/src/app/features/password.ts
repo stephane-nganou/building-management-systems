@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
-import { AuthApi } from '../core/api';
+import { AuthApi } from '../core/auth';
 import { AuthService } from '../core/auth';
 import { Refusal, refusal } from '../core/api-error';
 import { acceptablePassword } from '../core/password-rule';

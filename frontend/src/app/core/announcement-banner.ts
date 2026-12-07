@@ -9,9 +9,8 @@ import {
 } from '@angular/core';
 import { EMPTY, Observable, Subscription, catchError, switchMap, timer } from 'rxjs';
 
-import { AnnouncementsApi } from './api';
+import { Announcement, AnnouncementsApi } from './announcements';
 import { Language, TranslationService } from './i18n';
-import { Announcement } from './models';
 import { Icon } from './icon';
 import { IconButton } from './icon-button';
 import { TranslatePipe } from './translate.pipe';
