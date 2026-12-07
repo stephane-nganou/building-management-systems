@@ -40,6 +40,10 @@ test.describe('theme', () => {
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'ocean');
     await expect(html).toHaveAttribute('lang', 'de');
+
+    // Unhashed, so never kept: a new theme or language reaches every browser.
+    const preboot = await page.request.get('/preboot.js');
+    expect(preboot.headers()['cache-control']).toBe('no-cache');
   });
 
   test('a visitor can choose one before signing up', async ({ page }) => {

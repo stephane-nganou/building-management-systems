@@ -544,7 +544,9 @@ hosted Mona Sans; `_theme-magic.scss` and `_theme-ocean.scss` restate tokens;
 `_breakpoints.scss` holds the widths a media query names; `_base`, `_shell`,
 `_components`, `_home` and `_metrics` style by class, on tokens alone, so a
 screen's template carries no styles of its own. `npm run lint:styles` refuses
-a literal outside the tokens and checks WCAG AA contrast in every theme. `Facade` is the one drawing: a building as its floors, a lit window
+a literal outside the tokens and checks WCAG AA contrast in every theme.
+
+`Facade` is the one drawing: a building as its floors, a lit window
 per let apartment. The dashboard, the building list, empty states and the
 register page all use it.
 

@@ -93,6 +93,12 @@ export async function signIn(page: Page, username: string, password: string): Pr
   await page.waitForURL(/localhost:4200/);
 }
 
+/** The demo owner signs in from the landing page. */
+export async function signInAsOwner(page: Page): Promise<void> {
+  await openSignIn(page);
+  await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+}
+
 /**
  * An assistant signs in holding a password their owner read out to them, and the
  * application shows them nothing else until they have replaced it. The screen is

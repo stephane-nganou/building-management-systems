@@ -29,6 +29,13 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # preboot.js keeps its name from build to build, so it is asked again every
+    # time rather than kept for a year as the hashed files are.
+    location = /preboot.js {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
     # Hashed build output never changes under the same name.
     location ~* \.(?:js|css|woff2?|png|svg|ico)$ {
         expires 1y;

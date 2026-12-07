@@ -306,12 +306,11 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `127.0.0.1`, since busybox `wget` tries IPv6 first. (BM-34,
   `docker-compose.yml`)
 - **`ci.yml` is the gate**: Backend, Frontend (unit tests, `lint:styles`,
-  `lint:layers` and the production build),
-  End-to-end and Docker stack, the four checks branch protection requires.
-  The Docker job starts and stops the development stack and checks the
-  production files as written: shellcheck, the compose file resolved on the
-  example settings, `caddy validate`. Nothing is path-filtered, as a skipped
-  required job never resolves. (BM-34, `.github/workflows/ci.yml`)
+  `lint:layers` and the production build), End-to-end and Docker stack, the
+  four checks branch protection requires. The Docker job starts and stops the
+  development stack and checks the production files as written: shellcheck,
+  the compose file resolved on the example settings, `caddy validate`. Nothing
+  is path-filtered, as a skipped required job never resolves. (BM-34, `.github/workflows/ci.yml`)
 - **nginx sends a strict Content-Security-Policy** with `index.html`; critical
   CSS inlining is off, and `csp.desktop.spec.ts` fails on any violation.
   (BM-24, `frontend/e2e/csp.desktop.spec.ts`)

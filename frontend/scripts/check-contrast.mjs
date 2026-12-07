@@ -43,10 +43,10 @@ function declared(source) {
   );
 }
 
-function hex(tokens, name) {
+function resolve(tokens, name) {
   const value = tokens[name];
   const alias = value?.match(/^var\(--([\w-]+)\)$/);
-  return alias ? hex(tokens, alias[1]) : value;
+  return alias ? resolve(tokens, alias[1]) : value;
 }
 
 function luminance(colour) {
@@ -80,7 +80,7 @@ for (const file of readdirSync(STYLES)) {
 const problems = [];
 for (const [theme, tokens] of Object.entries(themes)) {
   for (const [foreground, background, least] of PAIRS) {
-    const ratio = contrast(hex(tokens, foreground), hex(tokens, background));
+    const ratio = contrast(resolve(tokens, foreground), resolve(tokens, background));
     const line = `${theme}: --${foreground} on --${background} is ${ratio.toFixed(1)}:1`;
     if (ratio < least) {
       problems.push(`${line}, under ${least}:1`);

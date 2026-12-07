@@ -1,17 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-import {
-  DEMO_OWNER,
-  expectNoSidewaysScroll,
-  openFromMenu,
-  openSignIn,
-  seedTenant,
-  signIn,
-} from './support';
+import { expectNoSidewaysScroll, openFromMenu, seedTenant, signInAsOwner } from './support';
 
 test('on a phone an invoice can be started without scrolling sideways', async ({ page }) => {
-  await openSignIn(page);
-  await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+  await signInAsOwner(page);
   await seedTenant(page);
 
   await openFromMenu(page, 'Invoices');

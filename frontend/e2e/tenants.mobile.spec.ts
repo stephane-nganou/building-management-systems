@@ -1,17 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-import {
-  DEMO_OWNER,
-  expectNoSidewaysScroll,
-  openFromMenu,
-  openSignIn,
-  seedTenant,
-  signIn,
-} from './support';
+import { expectNoSidewaysScroll, openFromMenu, seedTenant, signInAsOwner } from './support';
 
 test('on a phone the tenants fit the screen, and so does a new one', async ({ page }) => {
-  await openSignIn(page);
-  await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+  await signInAsOwner(page);
   const lastName = await seedTenant(page);
 
   await openFromMenu(page, 'Tenants');
