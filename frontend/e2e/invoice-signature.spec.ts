@@ -2,19 +2,10 @@ import { writeFileSync } from 'node:fs';
 
 import { Page, expect, test } from '@playwright/test';
 
-import { API, registerOwner } from './support';
+import { API, callApi, registerOwner, switchLanguage } from './support';
 
-/**
- * Writes as the signed in owner, through the same session and CSRF cookie the
- * application itself uses.
- */
 async function postJson(page: Page, path: string, data?: object): Promise<string> {
-  const token = (await page.context().cookies()).find(
-    (cookie) => cookie.name === 'XSRF-TOKEN',
-  )!.value;
-  const response = await page.request.post(path, { data, headers: { 'X-XSRF-TOKEN': token } });
-  expect(response.ok(), `${path} answered ${response.status()}`).toBeTruthy();
-  return (await response.json()).id;
+  return (await (await callApi(page, 'POST', path, data)).json()).id;
 }
 
 async function pdf(page: Page, invoice: string): Promise<Buffer> {
@@ -23,13 +14,10 @@ async function pdf(page: Page, invoice: string): Promise<Buffer> {
   return response.body();
 }
 
-test('an issued invoice downloads signed by the application, a draft does not', async ({
-  page,
-}, testInfo) => {
-  await registerOwner(page, 'signed');
-
+/** A building, an apartment, its tenant, and a draft rent invoice for them. */
+async function draftInvoice(page: Page): Promise<string> {
   const building = await postJson(page, `${API}/buildings`, {
-    name: `Signed ${Date.now()}`,
+    name: `Building ${Date.now()}`,
     street: 'Hauptstrasse 1',
     city: 'Berlin',
     postalCode: '10115',
@@ -64,6 +52,14 @@ test('an issued invoice downloads signed by the application, a draft does not', 
     issueDate: '2026-02-01',
     dueDate: '2026-02-15',
   });
+  return invoice;
+}
+
+test('an issued invoice downloads signed by the application, a draft does not', async ({
+  page,
+}, testInfo) => {
+  await registerOwner(page, 'signed');
+  const invoice = await draftInvoice(page);
 
   expect((await pdf(page, invoice)).includes('/ETSI.CAdES.detached')).toBe(false);
 
@@ -73,4 +69,24 @@ test('an issued invoice downloads signed by the application, a draft does not', 
 
   // Kept for a look in a PDF reader, or an independent validator.
   writeFileSync(testInfo.outputPath('signed-invoice.pdf'), sent);
+});
+
+/** The refusal is a code; the words are the app's, and follow its language. */
+test('an invoice deleted meanwhile is reported in the language the owner reads', async ({
+  page,
+}) => {
+  await registerOwner(page, 'gone');
+  const invoice = await draftInvoice(page);
+  await page.getByRole('link', { name: 'Invoices' }).click();
+  await expect(page.getByRole('button', { name: 'Mark sent' })).toBeVisible();
+
+  await callApi(page, 'DELETE', `${API}/invoices/${invoice}`);
+  await page.getByRole('button', { name: 'Mark sent' }).click();
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toHaveText('The invoice was not found.');
+  await switchLanguage(page, 'fr');
+  await expect(alert).toHaveText('La facture est introuvable.');
+  await switchLanguage(page, 'de');
+  await expect(alert).toHaveText('Die Rechnung wurde nicht gefunden.');
 });

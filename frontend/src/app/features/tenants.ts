@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ApartmentsApi, TenantsApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Tenant } from '../core/models';
 import { ConfirmService } from '../shared/confirm';
@@ -12,7 +13,7 @@ import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { DayPipe, MoneyPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 interface TenantForm {
   firstName: string;
@@ -38,7 +39,7 @@ const blank = (): TenantForm => ({
 
 @Component({
   selector: 'bms-tenants',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, DayPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, DayPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -122,12 +123,12 @@ const blank = (): TenantForm => ({
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
-      <bms-dialog [heading]="(editingId() ? 'tenants.editTitle' : 'tenants.add') | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="(editingId() ? 'tenants.editTitle' : 'tenants.add') | t" [error]="error() | refusal" (closed)="cancel()">
         @if (!editingId()) {
           <div class="field">
             <label for="apartment">{{ 'common.apartment' | t }}</label>
@@ -198,7 +199,7 @@ export class TenantsPage {
 
   protected readonly editing = signal(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected form: TenantForm = blank();
   protected targetApartmentId = '';
 
@@ -257,7 +258,7 @@ export class TenantsPage {
         this.tenants.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('tenants.saveFailed')),
+        this.error.set(refusal(response, 'tenants.saveFailed')),
     });
   }
 
@@ -272,7 +273,7 @@ export class TenantsPage {
         this.tenants.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('tenants.deleteFailed', { name })),
+        this.error.set(refusal(response, 'tenants.deleteFailed', { name })),
     });
   }
 }

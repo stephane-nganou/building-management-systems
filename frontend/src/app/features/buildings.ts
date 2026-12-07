@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ApartmentsApi, BuildingsApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Building, CURRENCIES, Currency } from '../core/models';
 import { SessionService } from '../core/session';
@@ -12,7 +13,7 @@ import { Facade, Unit } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 interface BuildingForm {
   name: string;
@@ -36,7 +37,7 @@ const blank = (): BuildingForm => ({
 
 @Component({
   selector: 'bms-buildings',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -103,12 +104,12 @@ const blank = (): BuildingForm => ({
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
-      <bms-dialog [heading]="(editingId() ? 'buildings.editTitle' : 'buildings.add') | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="(editingId() ? 'buildings.editTitle' : 'buildings.add') | t" [error]="error() | refusal" (closed)="cancel()">
         <div class="field">
           <label for="name">{{ 'common.name' | t }}</label>
           <input id="name" name="name" [(ngModel)]="form.name" placeholder="Hauptstrasse 1" />
@@ -175,7 +176,7 @@ export class BuildingsPage {
 
   protected readonly editing = signal(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected form: BuildingForm = blank();
   protected readonly currencies = CURRENCIES;
 
@@ -239,7 +240,7 @@ export class BuildingsPage {
         this.buildings.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('buildings.saveFailed')),
+        this.error.set(refusal(response, 'buildings.saveFailed')),
     });
   }
 
@@ -254,7 +255,7 @@ export class BuildingsPage {
       },
       error: (response) =>
         this.error.set(
-          response?.error?.detail ?? this.i18n.translate('buildings.deleteFailed', { name: building.name }),
+          refusal(response, 'buildings.deleteFailed', { name: building.name }),
         ),
     });
   }

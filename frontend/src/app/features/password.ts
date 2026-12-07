@@ -4,11 +4,11 @@ import { Router } from '@angular/router';
 
 import { AuthApi } from '../core/api';
 import { AuthService } from '../core/auth';
-import { TranslationService } from '../core/i18n';
+import { Refusal, refusal } from '../core/api-error';
 import { acceptablePassword } from '../core/password-rule';
 import { SessionService } from '../core/session';
 import { Gate } from '../shared/gate';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 /**
  * Where an assistant lands the first time they sign in, holding a password
@@ -17,7 +17,7 @@ import { TranslatePipe } from '../shared/translate.pipe';
  */
 @Component({
   selector: 'bms-password',
-  imports: [FormsModule, Gate, TranslatePipe],
+  imports: [FormsModule, Gate, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <bms-gate>
@@ -68,7 +68,7 @@ import { TranslatePipe } from '../shared/translate.pipe';
       </div>
 
       @if (error()) {
-        <p class="notice" role="alert">{{ error() }}</p>
+        <p class="notice" role="alert">{{ error() | refusal }}</p>
       }
 
       <div class="gate-actions">
@@ -85,10 +85,9 @@ export class PasswordPage {
   private auth = inject(AuthService);
   private session = inject(SessionService);
   private router = inject(Router);
-  private i18n = inject(TranslationService);
 
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
 
   protected currentPassword = '';
   protected newPassword = '';
@@ -117,7 +116,7 @@ export class PasswordPage {
       },
       error: (response) => {
         this.saving.set(false);
-        this.error.set(response?.error?.detail ?? this.i18n.translate('password.failed'));
+        this.error.set(refusal(response, 'password.failed'));
       },
     });
   }

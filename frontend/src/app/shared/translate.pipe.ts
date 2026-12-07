@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 
+import { Refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { MessageKey } from '../i18n/en';
 
@@ -16,5 +17,15 @@ export class TranslatePipe implements PipeTransform {
 
   transform(key: MessageKey, values?: Record<string, string | number>): string {
     return this.i18n.translate(key, values);
+  }
+}
+
+/** `{{ error() | refusal }}`: a stored refusal in the current language, or nothing. */
+@Pipe({ name: 'refusal', pure: false })
+export class RefusalPipe implements PipeTransform {
+  private i18n = inject(TranslationService);
+
+  transform(refusal: Refusal | null): string | null {
+    return refusal && this.i18n.translate(refusal.key, refusal.values);
   }
 }

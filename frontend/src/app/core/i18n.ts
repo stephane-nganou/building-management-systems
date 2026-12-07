@@ -62,8 +62,8 @@ export class TranslationService {
 }
 
 /**
- * Tells the backend which language to answer in. Its error messages, and the
- * wording on invoice PDFs, follow this header.
+ * Tells the backend which language to write in: the invoice PDF and the lines
+ * it generates follow this header. A refusal does not; it is a code, worded here.
  */
 export const acceptLanguageInterceptor: HttpInterceptorFn = (request, next) => {
   const language = inject(TranslationService).language();

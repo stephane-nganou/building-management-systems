@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { AdminApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Announcement, AnnouncementKind, AnnouncementRequest } from '../core/models';
 import { MessageKey } from '../i18n/en';
@@ -15,7 +16,7 @@ import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { WhenPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 const DAY_MS = 86_400_000;
 
@@ -43,7 +44,7 @@ function blank(): AnnouncementRequest {
 /** The administrator's messages to everybody: what is showing, what is coming, and what is over. */
 @Component({
   selector: 'bms-announcements-page',
-  imports: [FormsModule, Dialog, Icon, IconButton, WhenPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Icon, IconButton, WhenPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -114,14 +115,14 @@ function blank(): AnnouncementRequest {
       }
 
       @if (error() && !editing()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
       <bms-dialog
         [heading]="(editingId ? 'announcements.edit' : 'announcements.add') | t"
-        [error]="error()"
+        [error]="error() | refusal"
         (closed)="editing.set(false)"
       >
         <div class="field">
@@ -188,7 +189,7 @@ export class AnnouncementsPage {
   private feed = inject(AnnouncementsFeed);
 
   protected readonly kinds: AnnouncementKind[] = ['INFO', 'WARNING'];
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected readonly editing = signal(false);
 
   protected editingId: string | null = null;
@@ -271,5 +272,5 @@ export class AnnouncementsPage {
   }
 
   private readonly failed = (response: HttpErrorResponse): void =>
-    this.error.set(response.error?.detail ?? this.i18n.translate('announcements.saveFailed'));
+    this.error.set(refusal(response, 'announcements.saveFailed'));
 }
