@@ -1,11 +1,12 @@
 package com.bms.access;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.access.dto.AssistantRequest;
 import com.bms.access.dto.AssistantResponse;
 import com.bms.access.dto.PermissionsRequest;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,8 +30,8 @@ public class AssistantController {
     }
 
     @GetMapping
-    public List<AssistantResponse> list() {
-        return assistants.list();
+    public Paged<AssistantResponse> list(@Valid PageQuery query) {
+        return assistants.list(query);
     }
 
     @GetMapping("/permissions")

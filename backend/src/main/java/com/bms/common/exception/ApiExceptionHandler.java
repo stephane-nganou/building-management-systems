@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -59,8 +60,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String where = exception.getParameter().hasParameterAnnotation(RequestBody.class) ? "body" : "query";
         List<Map<String, Object>> fields = exception.getBindingResult().getFieldErrors().stream()
-                .map(ApiExceptionHandler::field)
+                .map(error -> field(where, error))
                 .toList();
         return answer(ErrorCode.VALIDATION_ERROR, Map.of("fields", fields), headers);
     }
@@ -74,9 +76,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** HMS's shape, pydantic's: where, what in English, and which rule. */
-    private static Map<String, Object> field(FieldError error) {
+    private static Map<String, Object> field(String where, FieldError error) {
         return Map.of(
-                "loc", List.of("body", error.getField()),
+                "loc", List.of(where, error.getField()),
                 "msg", String.valueOf(error.getDefaultMessage()),
                 "type", String.valueOf(error.getCode()));
     }

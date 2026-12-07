@@ -1,6 +1,5 @@
 package com.bms.tenant;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -11,6 +10,9 @@ import com.bms.apartment.ApartmentService;
 import com.bms.apartment.ApartmentStatus;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
 import com.bms.tenant.dto.TenantRequest;
@@ -20,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TenantService {
+
+    private static final Sorting SORT = Sorting.of("lastName",
+            "lastName", "firstName", "email", "leaseStart", "leaseEnd", "active");
 
     private final TenantRepository tenants;
     private final ApartmentService apartments;
@@ -35,17 +40,15 @@ public class TenantService {
     }
 
     @Transactional(readOnly = true)
-    public List<TenantResponse> listAll() {
-        return tenants.findByApartmentBuildingOwnerIdInOrderByLastNameAsc(
-                        accessControl.accessibleOwnerIds(Permission.TENANT_READ))
-                .stream().map(TenantResponse::from).toList();
+    public Paged<TenantResponse> listAll(PageQuery query) {
+        return Paged.of(tenants.findByApartmentBuildingOwnerIdIn(
+                accessControl.accessibleOwnerIds(Permission.TENANT_READ), query.pageable(SORT)), TenantResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<TenantResponse> listForApartment(UUID apartmentId) {
+    public Paged<TenantResponse> listForApartment(UUID apartmentId, PageQuery query) {
         apartments.require(apartmentId, Permission.TENANT_READ);
-        return tenants.findByApartmentIdOrderByLastNameAsc(apartmentId).stream()
-                .map(TenantResponse::from).toList();
+        return Paged.of(tenants.findByApartmentId(apartmentId, query.pageable(SORT)), TenantResponse::from);
     }
 
     @Transactional(readOnly = true)

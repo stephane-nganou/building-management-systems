@@ -1,10 +1,11 @@
 package com.bms.announcement;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.announcement.dto.AnnouncementRequest;
 import com.bms.announcement.dto.AnnouncementResponse;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,8 +30,8 @@ public class AdminAnnouncementController {
     }
 
     @GetMapping
-    public List<AnnouncementResponse> list() {
-        return announcements.list();
+    public Paged<AnnouncementResponse> list(@Valid PageQuery query) {
+        return announcements.list(query);
     }
 
     @PostMapping

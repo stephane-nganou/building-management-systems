@@ -1,6 +1,6 @@
 package com.bms.admin;
 
-import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,6 +12,9 @@ import com.bms.admin.dto.PeriodResponse;
 import com.bms.building.BuildingRepository;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.identity.AccountService;
 import com.bms.subscription.SubscriptionService;
 import com.bms.subscription.SubscriptionStatus;
@@ -24,6 +27,17 @@ import org.springframework.transaction.annotation.Transactional;
 /** The service's customers, as their administrator manages them. Only owners are customers. */
 @Service
 public class AdminAccountService {
+
+    private static final Map<String, Comparator<AccountResponse>> ACCOUNT_ORDERS = Map.of(
+            "email", Comparator.comparing(AccountResponse::email),
+            "name", Comparator.comparing(AccountResponse::name),
+            "createdAt", Comparator.comparing(AccountResponse::createdAt),
+            "buildings", Comparator.comparingLong(AccountResponse::buildings),
+            "assistants", Comparator.comparingLong(AccountResponse::assistants),
+            "status", Comparator.comparing(AccountResponse::status),
+            "endsOn", Comparator.comparing(AccountResponse::endsOn, Comparator.nullsLast(Comparator.naturalOrder())));
+    private static final Sorting ACCOUNT_SORT = Sorting.of("email", ACCOUNT_ORDERS.keySet().toArray(String[]::new));
+    private static final Sorting PERIOD_SORT = Sorting.of("-startsOn", "startsOn", "endsOn");
 
     private final AppUserRepository users;
     private final BuildingRepository buildings;
@@ -41,13 +55,17 @@ public class AdminAccountService {
         this.accounts = accounts;
     }
 
-    /** Every owner, or only those in the given standing. */
+    /**
+     * Every owner, or only those in the given standing. The standing is worked
+     * out per owner, so the list is filtered, sorted and cut in memory.
+     */
     @Transactional(readOnly = true)
-    public List<AccountResponse> list(SubscriptionStatus status) {
-        return subscriptions.owners().stream()
+    public Paged<AccountResponse> list(SubscriptionStatus status, PageQuery query) {
+        return Paged.of(subscriptions.owners().stream()
                 .map(owner -> toResponse(owner, null))
                 .filter(account -> status == null || account.status() == status)
-                .toList();
+                .sorted(ACCOUNT_SORT.comparator(query.sort(), ACCOUNT_ORDERS, Comparator.comparing(AccountResponse::id)))
+                .toList(), query);
     }
 
     @Transactional
@@ -58,8 +76,8 @@ public class AdminAccountService {
     }
 
     @Transactional(readOnly = true)
-    public List<PeriodResponse> periods(UUID ownerId) {
-        return subscriptions.periods(requireOwner(ownerId)).stream().map(PeriodResponse::from).toList();
+    public Paged<PeriodResponse> periods(UUID ownerId, PageQuery query) {
+        return Paged.of(subscriptions.periods(requireOwner(ownerId), query.pageable(PERIOD_SORT)), PeriodResponse::from);
     }
 
     @Transactional

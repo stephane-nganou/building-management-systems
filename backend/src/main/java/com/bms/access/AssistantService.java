@@ -1,6 +1,5 @@
 package com.bms.access;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -10,6 +9,9 @@ import com.bms.access.dto.AssistantResponse;
 import com.bms.access.dto.PermissionsRequest;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.identity.AccountService;
 import com.bms.user.AppUser;
 import com.bms.user.AppUserRepository;
@@ -20,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Owners manage their own assistants; assistants cannot delegate further. */
 @Service
 public class AssistantService {
+
+    private static final Sorting SORT = Sorting.of("email", Map.of("email", "assistant.email"));
 
     private final AssistantAssignmentRepository assignments;
     private final AppUserRepository users;
@@ -37,9 +41,8 @@ public class AssistantService {
     }
 
     @Transactional(readOnly = true)
-    public List<AssistantResponse> list() {
-        return assignments.findByOwnerId(currentUser.requireId()).stream()
-                .map(AssistantResponse::from).toList();
+    public Paged<AssistantResponse> list(PageQuery query) {
+        return Paged.of(assignments.findByOwnerId(currentUser.requireId(), query.pageable(SORT)), AssistantResponse::from);
     }
 
     /**

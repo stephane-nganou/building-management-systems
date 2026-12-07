@@ -1,9 +1,10 @@
 package com.bms.tenant;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.bms.tenant.dto.TenantRequest;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
 import com.bms.tenant.dto.TenantResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -27,8 +28,8 @@ public class TenantController {
     }
 
     @GetMapping("/tenants")
-    public List<TenantResponse> list(@RequestParam(required = false) UUID apartmentId) {
-        return apartmentId == null ? tenants.listAll() : tenants.listForApartment(apartmentId);
+    public Paged<TenantResponse> list(@RequestParam(required = false) UUID apartmentId, @Valid PageQuery query) {
+        return apartmentId == null ? tenants.listAll(query) : tenants.listForApartment(apartmentId, query);
     }
 
     @GetMapping("/tenants/{id}")

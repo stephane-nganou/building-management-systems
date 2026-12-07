@@ -70,7 +70,7 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
                 HttpStatus.NOT_FOUND, "building_not_found");
         mockMvc.perform(get(Api.path("/buildings")).with(ASSISTANT))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.items.length()").value(0));
         // Still listed, so the assistant sees why, but granting nothing.
         mockMvc.perform(get(Api.path("/me")).with(ASSISTANT))
                 .andExpect(jsonPath("$.assistingFor[0].ownerStatus").value("SUSPENDED"))

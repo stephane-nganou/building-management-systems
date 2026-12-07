@@ -12,16 +12,19 @@ import com.bms.building.Building;
 import com.bms.building.BuildingService;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.expense.dto.ExpenseRequest;
 import com.bms.expense.dto.ExpenseResponse;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ExpenseService {
+
+    private static final Sorting SORT = Sorting.of("-incurredOn",
+            "incurredOn", "amount", "category", "vendor");
 
     private final ExpenseRepository expenses;
     private final BuildingService buildings;
@@ -36,13 +39,12 @@ public class ExpenseService {
         this.accessControl = accessControl;
     }
 
-    /** Newest first, always: a caller picks the page, never the order. */
+    /** Newest first unless the caller asks for another order. */
     @Transactional(readOnly = true)
-    public Page<ExpenseResponse> search(UUID buildingId, UUID apartmentId, LocalDate from, LocalDate to,
-                                        Pageable page) {
-        return expenses.search(accessControl.accessibleOwnerIds(Permission.EXPENSE_READ),
-                        buildingId, apartmentId, from, to, PageRequest.of(page.getPageNumber(), page.getPageSize()))
-                .map(ExpenseResponse::from);
+    public Paged<ExpenseResponse> search(UUID buildingId, UUID apartmentId, LocalDate from, LocalDate to,
+                                         PageQuery query) {
+        return Paged.of(expenses.search(accessControl.accessibleOwnerIds(Permission.EXPENSE_READ),
+                buildingId, apartmentId, from, to, query.pageable(SORT)), ExpenseResponse::from);
     }
 
     @Transactional(readOnly = true)

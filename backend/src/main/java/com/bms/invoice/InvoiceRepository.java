@@ -48,7 +48,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
               and (:status is null or i.status = :status)
               and (cast(:from as date) is null or i.issueDate >= :from)
               and (cast(:to as date) is null or i.issueDate <= :to)
-            order by i.issueDate desc, i.invoiceNumber desc, i.id desc
             """)
     Page<Invoice> search(@Param("ownerIds") Collection<UUID> ownerIds,
                          @Param("buildingId") UUID buildingId,

@@ -25,7 +25,6 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID> {
               and (:apartmentId is null or e.apartment.id = :apartmentId)
               and (cast(:from as date) is null or e.incurredOn >= :from)
               and (cast(:to as date) is null or e.incurredOn <= :to)
-            order by e.incurredOn desc, e.id desc
             """)
     Page<Expense> search(@Param("ownerIds") Collection<UUID> ownerIds,
                          @Param("buildingId") UUID buildingId,

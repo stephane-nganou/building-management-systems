@@ -15,6 +15,7 @@ import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
 import static com.bms.support.Refusals.assertRefused;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -54,15 +55,32 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
         for (RequestPostProcessor user : new RequestPostProcessor[] {OWNER, ASSISTANT, ADMIN}) {
             mockMvc.perform(get(Api.path("/announcements")).with(user))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].kind").value("WARNING"))
-                    .andExpect(jsonPath("$[0].messageEn").value("Down for maintenance tonight"));
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].kind").value("WARNING"))
+                    .andExpect(jsonPath("$.items[0].messageEn").value("Down for maintenance tonight"));
         }
 
         mockMvc.perform(get(Api.path("/admin/announcements")).with(ADMIN))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].messageEn").value("Not yet"));
+                .andExpect(jsonPath("$.items.length()").value(3))
+                .andExpect(jsonPath("$.items[0].messageEn").value("Not yet"));
+    }
+
+    @Test
+    void bothListsPageInTheOrderAsked() throws Exception {
+        create("WARNING", "First", NOW.minus(Duration.ofHours(3)), NOW.plus(Duration.ofHours(1)));
+        create("INFO", "Second", NOW.minus(Duration.ofHours(2)), NOW.plus(Duration.ofHours(1)));
+        create("INFO", "Third", NOW.minus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(1)));
+
+        // Showing: oldest first; managed: newest first.
+        mockMvc.perform(get(Api.path("/announcements")).param("limit", "2").param("offset", "1").with(OWNER))
+                .andExpect(jsonPath("$.items[*].messageEn").value(contains("Second", "Third")))
+                .andExpect(jsonPath("$.total").value(3));
+        mockMvc.perform(get(Api.path("/admin/announcements")).param("limit", "1").with(ADMIN))
+                .andExpect(jsonPath("$.items[*].messageEn").value(contains("Third")))
+                .andExpect(jsonPath("$.total").value(3));
+        mockMvc.perform(get(Api.path("/admin/announcements")).param("sort", "-kind,startsAt").with(ADMIN))
+                .andExpect(jsonPath("$.items[*].messageEn").value(contains("First", "Second", "Third")));
     }
 
     @Test
@@ -106,7 +124,7 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get(Api.path("/announcements")).with(OWNER)).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get(Api.path("/announcements")).with(OWNER)).andExpect(jsonPath("$.items.length()").value(0));
         assertRefused(mockMvc.perform(delete(Api.path("/admin/announcements/") + id).with(ADMIN)),
                 HttpStatus.NOT_FOUND, "announcement_not_found");
     }

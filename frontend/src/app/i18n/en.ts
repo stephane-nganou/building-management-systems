@@ -525,6 +525,7 @@ export const en = {
   'errors.payload_too_large': 'What was sent is too large.',
   'errors.unsupported_media_type': 'This kind of content is not accepted.',
   'errors.validation_error': 'Some of what was entered is not valid.',
+  'errors.invalid_sort': 'This list cannot be sorted that way.',
   'errors.internal_error': 'Something went wrong on our side. Please try again.',
   'errors.service_unavailable': 'The service is unavailable right now. Please try again later.',
   'errors.building_not_found': 'The building was not found.',

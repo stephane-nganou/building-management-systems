@@ -62,7 +62,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(JsonPath.<List<?>>read(list, "$")).isEmpty();
+        assertThat(JsonPath.<List<?>>read(list, "$.items")).isEmpty();
     }
 
     @Test
@@ -95,7 +95,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get(Api.path("/apartments")).param("buildingId", building).with(ASSISTANT))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.items.length()").value(1));
     }
 
     @Test
@@ -106,9 +106,9 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
 
         String assistants = mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.items.length()").value(1))
                 .andReturn().getResponse().getContentAsString();
-        String assignmentId = JsonPath.read(assistants, "$[0].id");
+        String assignmentId = JsonPath.read(assistants, "$.items[0].id");
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .delete(Api.path("/assistants/") + assignmentId).with(OWNER))
@@ -163,7 +163,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         // Listing them again never repeats the password.
         mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].temporaryPassword").doesNotExist());
+                .andExpect(jsonPath("$.items[0].temporaryPassword").doesNotExist());
 
         String assignmentId = JsonPath.read(created, "$.id");
         mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER))
@@ -251,7 +251,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         String assistants = mockMvc.perform(get(Api.path("/assistants")).with(OWNER))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        String assignmentId = JsonPath.read(assistants, "$[0].id");
+        String assignmentId = JsonPath.read(assistants, "$.items[0].id");
 
         assertRefused(mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER)),
                 HttpStatus.UNPROCESSABLE_CONTENT, "assistant_not_managed");

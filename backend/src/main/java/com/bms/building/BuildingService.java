@@ -14,16 +14,22 @@ import com.bms.building.dto.BuildingRequest;
 import com.bms.building.dto.BuildingResponse;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import com.bms.common.paging.Sorting;
 import com.bms.expense.ExpenseRepository;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
 import com.bms.user.AppUser;
 import com.bms.user.CurrentUserService;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BuildingService {
+
+    private static final Sorting SORT = Sorting.of("name", "name", "currency");
 
     private final BuildingRepository buildings;
     private final ApartmentRepository apartments;
@@ -44,13 +50,11 @@ public class BuildingService {
     }
 
     @Transactional(readOnly = true)
-    public List<BuildingResponse> list() {
-        List<Building> found = buildings.findByOwnerIdInOrderByNameAsc(
-                accessControl.accessibleOwnerIds(Permission.BUILDING_READ));
-        Map<UUID, Long> counts = apartmentCounts(found);
-        return found.stream()
-                .map(building -> BuildingResponse.from(building, counts.getOrDefault(building.getId(), 0L)))
-                .toList();
+    public Paged<BuildingResponse> list(PageQuery query) {
+        Page<Building> found = buildings.findByOwnerIdIn(
+                accessControl.accessibleOwnerIds(Permission.BUILDING_READ), query.pageable(SORT));
+        Map<UUID, Long> counts = apartmentCounts(found.getContent());
+        return Paged.of(found, building -> BuildingResponse.from(building, counts.getOrDefault(building.getId(), 0L)));
     }
 
     @Transactional(readOnly = true)

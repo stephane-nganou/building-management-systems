@@ -1,8 +1,9 @@
 package com.bms.announcement;
 
-import java.util.List;
-
 import com.bms.announcement.dto.AnnouncementResponse;
+import com.bms.common.paging.PageQuery;
+import com.bms.common.paging.Paged;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,7 +24,7 @@ public class AnnouncementController {
     }
 
     @GetMapping
-    public List<AnnouncementResponse> showing() {
-        return announcements.showing();
+    public Paged<AnnouncementResponse> showing(@Valid PageQuery query) {
+        return announcements.showing(query);
     }
 }

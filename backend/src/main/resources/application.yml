@@ -19,11 +19,6 @@ spring:
     # English would be answered in the server's own language whenever there is
     # a bundle for it: German on a German machine.
     fallback-to-system-locale: false
-  data:
-    web:
-      pageable:
-        # A list a page at a time, and never more than this in one.
-        max-page-size: 200
   security:
     oauth2:
       resourceserver:

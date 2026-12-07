@@ -24,6 +24,7 @@ public enum ErrorCode {
     PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The request is too large"),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "The content type is not supported"),
     VALIDATION_ERROR(HttpStatus.UNPROCESSABLE_CONTENT, "The request payload is not valid"),
+    INVALID_SORT(HttpStatus.BAD_REQUEST, "The list cannot be sorted that way"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong"),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "The service is unavailable"),
 

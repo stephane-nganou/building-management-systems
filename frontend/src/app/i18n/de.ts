@@ -544,6 +544,7 @@ export const de: Messages = {
   'errors.payload_too_large': 'Die gesendeten Daten sind zu groß.',
   'errors.unsupported_media_type': 'Diese Art von Inhalt wird nicht angenommen.',
   'errors.validation_error': 'Ein Teil der Eingaben ist nicht gültig.',
+  'errors.invalid_sort': 'Diese Liste lässt sich so nicht sortieren.',
   'errors.internal_error': 'Bei uns ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.',
   'errors.service_unavailable': 'Der Dienst ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut.',
   'errors.building_not_found': 'Das Gebäude wurde nicht gefunden.',
