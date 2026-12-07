@@ -19,7 +19,7 @@ import {
 export const routes: Routes = [
   {
     path: 'register',
-    loadComponent: () => import('./features/register').then((m) => m.RegisterPage),
+    loadComponent: () => import('./features/register/register-page').then((m) => m.RegisterPage),
   },
   {
     path: 'password',

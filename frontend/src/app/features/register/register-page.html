@@ -1,0 +1,63 @@
+<bms-gate>
+  @if (registered()) {
+    <div class="band-head">
+      <div>
+        <h1>{{ 'register.readyTitle' | t }}</h1>
+        <p>{{ 'register.readyBody' | t: { email: email } }}</p>
+      </div>
+    </div>
+    <button class="primary" type="button" (click)="signIn()">
+      {{ 'register.signIn' | t }}
+    </button>
+  } @else {
+    <div class="band-head">
+      <div>
+        <h1>{{ 'register.title' | t }}</h1>
+        <p>{{ 'register.subtitle' | t }}</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="firstName">{{ 'common.firstName' | t }}</label>
+        <input id="firstName" name="firstName" [(ngModel)]="firstName" autocomplete="given-name" />
+      </div>
+      <div class="field">
+        <label for="lastName">{{ 'common.lastName' | t }}</label>
+        <input id="lastName" name="lastName" [(ngModel)]="lastName" autocomplete="family-name" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="email">{{ 'common.email' | t }}</label>
+      <input id="email" name="email" type="email" [(ngModel)]="email" autocomplete="email" />
+    </div>
+
+    <div class="field">
+      <label for="password">{{ 'register.password' | t }}</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        [(ngModel)]="password"
+        autocomplete="new-password"
+      />
+      <p class="hint">
+        {{ 'register.passwordHint' | t }}
+      </p>
+    </div>
+
+    @if (error()) {
+      <p class="notice" role="alert">{{ error() | refusal }}</p>
+    }
+
+    <div class="gate-actions">
+      <button class="primary" type="button" [disabled]="!complete() || saving()" (click)="submit()">
+        {{ (saving() ? 'register.submitting' : 'register.submit') | t }}
+      </button>
+      <button class="quiet" type="button" (click)="signIn()">
+        {{ 'register.haveAccount' | t }}
+      </button>
+    </div>
+  }
+</bms-gate>
