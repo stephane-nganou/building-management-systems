@@ -39,7 +39,7 @@ export const routes: Routes = [
   {
     path: 'buildings',
     canMatch: [authGuard, permissionGuard('BUILDING_READ')],
-    loadComponent: () => import('./features/buildings').then((m) => m.BuildingsPage),
+    loadComponent: () => import('./features/buildings/buildings-page').then((m) => m.BuildingsPage),
   },
   {
     path: 'apartments',
