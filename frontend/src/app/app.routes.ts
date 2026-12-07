@@ -34,7 +34,7 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     canMatch: [authGuard, permissionGuard('REPORT_READ')],
-    loadComponent: () => import('./features/dashboard').then((m) => m.DashboardPage),
+    loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
   },
   {
     path: 'buildings',
