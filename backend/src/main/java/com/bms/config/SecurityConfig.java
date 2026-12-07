@@ -87,8 +87,8 @@ public class SecurityConfig {
                                             ClientRegistrationRepository clients,
                                             CurrentUserService currentUser,
                                             ActivityRecorder activity,
-                                            ErrorEnvelopeWriter refusals) throws Exception {
-        AuthenticationEntryPoint notSignedIn = notSignedIn(refusals);
+                                            ErrorEnvelopeWriter errorWriter) throws Exception {
+        AuthenticationEntryPoint notSignedIn = notSignedIn(errorWriter);
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository())
@@ -114,7 +114,7 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(notSignedIn)
                         .accessDeniedHandler((request, response, denied) ->
-                                refusals.write(response, ErrorCode.FORBIDDEN)))
+                                errorWriter.write(response, ErrorCode.FORBIDDEN)))
                 .addFilterBefore(new LoginReturnPathFilter(authorizationBaseUri),
                         OAuth2AuthorizationRequestRedirectFilter.class)
                 .oauth2Login(login -> login
@@ -145,11 +145,11 @@ public class SecurityConfig {
      * A 401 with a body: the bearer entry point sets the status and its
      * {@code WWW-Authenticate} header, the envelope follows.
      */
-    private static AuthenticationEntryPoint notSignedIn(ErrorEnvelopeWriter refusals) {
+    private static AuthenticationEntryPoint notSignedIn(ErrorEnvelopeWriter errorWriter) {
         BearerTokenAuthenticationEntryPoint bearer = new BearerTokenAuthenticationEntryPoint();
         return (request, response, failure) -> {
             bearer.commence(request, response, failure);
-            refusals.write(response, ErrorCode.NOT_SIGNED_IN);
+            errorWriter.write(response, ErrorCode.NOT_SIGNED_IN);
         };
     }
 

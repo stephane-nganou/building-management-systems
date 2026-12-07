@@ -10,8 +10,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 /**
  * Refuses a suspended account everything, a browser session opened before the
  * suspension included; disabling the account in Keycloak only stops new sign
- * ins. An interceptor rather than a filter, so the refusal is translated and
- * shaped like every other error.
+ * ins. An interceptor rather than a filter, so the controller advice answers the
+ * refusal in the same envelope as every other error.
  */
 @Component
 public class SuspensionInterceptor implements HandlerInterceptor {

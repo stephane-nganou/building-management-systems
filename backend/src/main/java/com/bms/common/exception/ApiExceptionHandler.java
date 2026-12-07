@@ -8,7 +8,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -40,12 +39,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return answer(exception.errorCode(), exception.extras(), HttpHeaders.EMPTY);
     }
 
-    /** A method security refusal, were one added, answers like the filter chain's. */
-    @ExceptionHandler(AccessDeniedException.class)
-    ResponseEntity<Object> handleAccessDenied(AccessDeniedException exception) {
-        return answer(ErrorCode.FORBIDDEN, Map.of(), HttpHeaders.EMPTY);
-    }
-
     /**
      * A misconfigured or unreachable Keycloak is our problem, not the caller's,
      * so the reason is logged here and only the code is sent back.
@@ -53,14 +46,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(IdentityProviderException.class)
     ResponseEntity<Object> handleIdentityProvider(IdentityProviderException exception) {
         log.error("The identity provider could not be used", exception);
-        return answer(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE, Map.of(), HttpHeaders.EMPTY);
+        return answer(ErrorCode.IDENTITY_PROVIDER_UNAVAILABLE);
     }
 
     /** Anything no code meant to raise: logged with its trace, never echoed. */
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception exception) {
         log.error("Unexpected failure", exception);
-        return answer(ErrorCode.INTERNAL_ERROR, Map.of(), HttpHeaders.EMPTY);
+        return answer(ErrorCode.INTERNAL_ERROR);
     }
 
     @Override
@@ -86,6 +79,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 "loc", List.of("body", error.getField()),
                 "msg", String.valueOf(error.getDefaultMessage()),
                 "type", String.valueOf(error.getCode()));
+    }
+
+    private static ResponseEntity<Object> answer(ErrorCode errorCode) {
+        return answer(errorCode, Map.of(), HttpHeaders.EMPTY);
     }
 
     private static ResponseEntity<Object> answer(ErrorCode errorCode, Map<String, ?> extras, HttpHeaders headers) {
