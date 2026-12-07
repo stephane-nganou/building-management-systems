@@ -101,7 +101,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     canMatch: [authGuard],
-    loadComponent: () => import('./features/landing').then((m) => m.LandingPage),
+    loadComponent: () => import('./features/landing/landing-page').then((m) => m.LandingPage),
   },
   { path: '**', redirectTo: '' },
 ];

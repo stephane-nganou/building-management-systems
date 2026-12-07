@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { SessionService } from '../core/session';
+import { SessionService } from '../../core/session';
 
 /**
  * The empty path. A plain redirect cannot be used here, because the router
