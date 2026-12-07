@@ -44,30 +44,39 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /** Where the browser starts the flow: /api/auth/login/keycloak. */
-    private static final String AUTHORIZATION_BASE_URI = "/api/auth/login";
-
-    private static final String LOGOUT_URI = "/api/auth/logout";
-
-    private static final String[] PUBLIC_PATHS = {
-            "/api/auth/register",
-            AUTHORIZATION_BASE_URI + "/**",
-            KeycloakClientConfig.CALLBACK_BASE_URI + "/**",
-            LOGOUT_URI,
-            "/actuator/health/**",
-            "/actuator/info",
-            "/v3/api-docs/**",
-            "/swagger-ui/**",
-            "/swagger-ui.html"
-    };
-
+    private final ApiVersion api;
     private final List<String> allowedOrigins;
     private final FrontendProperties frontend;
 
-    public SecurityConfig(@Value("${bms.cors.allowed-origins}") List<String> allowedOrigins,
+    /** Where the browser starts the flow: /api/v1/auth/login/keycloak. */
+    private final String authorizationBaseUri;
+    private final String callbackBaseUri;
+    private final String logoutUri;
+    private final String registerUri;
+
+    public SecurityConfig(ApiVersion api, @Value("${bms.cors.allowed-origins}") List<String> allowedOrigins,
                           FrontendProperties frontend) {
+        this.api = api;
         this.allowedOrigins = allowedOrigins;
         this.frontend = frontend;
+        this.authorizationBaseUri = api.path("/auth/login");
+        this.callbackBaseUri = api.path(KeycloakClientConfig.CALLBACK_PATH);
+        this.logoutUri = api.path("/auth/logout");
+        this.registerUri = api.path("/auth/register");
+    }
+
+    private String[] publicPaths() {
+        return new String[] {
+                registerUri,
+                authorizationBaseUri + "/**",
+                callbackBaseUri + "/**",
+                logoutUri,
+                "/actuator/health/**",
+                "/actuator/info",
+                "/v3/api-docs/**",
+                "/swagger-ui/**",
+                "/swagger-ui.html"
+        };
     }
 
     @Bean
@@ -87,28 +96,28 @@ public class SecurityConfig {
                         // excuses nothing. Registration is open to everyone and
                         // rides no session at all.
                         .ignoringRequestMatchers(SecurityConfig::carriesBearerToken)
-                        .ignoringRequestMatchers("/api/auth/register"))
+                        .ignoringRequestMatchers(registerUri))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(PUBLIC_PATHS).permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(publicPaths()).permitAll()
+                        .requestMatchers(api.path("/admin/**")).hasRole("ADMIN")
                         // Only an owner manages assistants or starts a building of
                         // their own; assistants work inside an owner's buildings.
-                        .requestMatchers("/api/assistants/**").hasRole("OWNER")
-                        .requestMatchers(HttpMethod.POST, "/api/buildings").hasRole("OWNER")
+                        .requestMatchers(api.path("/assistants/**")).hasRole("OWNER")
+                        .requestMatchers(HttpMethod.POST, api.path("/buildings")).hasRole("OWNER")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .addFilterBefore(new LoginReturnPathFilter(AUTHORIZATION_BASE_URI),
+                .addFilterBefore(new LoginReturnPathFilter(authorizationBaseUri),
                         OAuth2AuthorizationRequestRedirectFilter.class)
                 .oauth2Login(login -> login
                         .authorizationEndpoint(endpoint -> endpoint
-                                .baseUri(AUTHORIZATION_BASE_URI)
+                                .baseUri(authorizationBaseUri)
                                 .authorizationRequestResolver(
-                                        new LocalizedAuthorizationRequestResolver(clients, AUTHORIZATION_BASE_URI)))
+                                        new LocalizedAuthorizationRequestResolver(clients, authorizationBaseUri)))
                         .redirectionEndpoint(endpoint -> endpoint.baseUri(
-                                KeycloakClientConfig.CALLBACK_BASE_URI + "/*"))
+                                callbackBaseUri + "/*"))
                         .userInfoEndpoint(endpoint -> endpoint.userAuthoritiesMapper(authoritiesMapper))
                         .successHandler(new LoginSuccessHandler(frontend, currentUser, activity))
                         .failureHandler(new SimpleUrlAuthenticationFailureHandler(
@@ -118,7 +127,7 @@ public class SecurityConfig {
                         // navigation rather than a background call. Nothing is lost
                         // by a forged sign out beyond the annoyance of one.
                         .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults()
-                                .matcher(HttpMethod.GET, LOGOUT_URI))
+                                .matcher(HttpMethod.GET, logoutUri))
                         .logoutSuccessHandler(logoutSuccessHandler(clients)))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));

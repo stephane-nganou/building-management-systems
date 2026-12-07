@@ -27,6 +27,25 @@ import {
   Tenant,
 } from './models';
 
+/**
+ * Where the API is. The one place this app writes a version down.
+ *
+ * Every request is built on `API`, so moving to the next version is a build
+ * variable and nothing else:
+ *
+ *     API_VERSION=v2 npm run build
+ *
+ * `scripts/ng.mjs` turns that into the esbuild define read here. The literal
+ * is the fallback when no define is applied, and matches the backend's own
+ * default, `bms.api.version` in `application.yml`.
+ */
+declare const BMS_API_VERSION: string | undefined;
+
+const apiVersion = typeof BMS_API_VERSION === 'string' ? BMS_API_VERSION : 'v1';
+
+/** The prefix every request in this app is built on. */
+export const API = `/api/${apiVersion}`;
+
 /** Drops null and undefined so optional filters are simply left off the query. */
 function params(source: Record<string, string | null | undefined>): HttpParams {
   let result = new HttpParams();
@@ -43,23 +62,23 @@ export class BuildingsApi {
   private http = inject(HttpClient);
 
   list(): Observable<Building[]> {
-    return this.http.get<Building[]>('/api/buildings');
+    return this.http.get<Building[]>(`${API}/buildings`);
   }
 
   get(id: string): Observable<Building> {
-    return this.http.get<Building>(`/api/buildings/${id}`);
+    return this.http.get<Building>(`${API}/buildings/${id}`);
   }
 
   create(body: unknown): Observable<Building> {
-    return this.http.post<Building>('/api/buildings', body);
+    return this.http.post<Building>(`${API}/buildings`, body);
   }
 
   update(id: string, body: unknown): Observable<Building> {
-    return this.http.put<Building>(`/api/buildings/${id}`, body);
+    return this.http.put<Building>(`${API}/buildings/${id}`, body);
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/buildings/${id}`);
+    return this.http.delete<void>(`${API}/buildings/${id}`);
   }
 }
 
@@ -68,19 +87,19 @@ export class ApartmentsApi {
   private http = inject(HttpClient);
 
   list(buildingId?: string): Observable<Apartment[]> {
-    return this.http.get<Apartment[]>('/api/apartments', { params: params({ buildingId }) });
+    return this.http.get<Apartment[]>(`${API}/apartments`, { params: params({ buildingId }) });
   }
 
   create(buildingId: string, body: unknown): Observable<Apartment> {
-    return this.http.post<Apartment>(`/api/buildings/${buildingId}/apartments`, body);
+    return this.http.post<Apartment>(`${API}/buildings/${buildingId}/apartments`, body);
   }
 
   update(id: string, body: unknown): Observable<Apartment> {
-    return this.http.put<Apartment>(`/api/apartments/${id}`, body);
+    return this.http.put<Apartment>(`${API}/apartments/${id}`, body);
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/apartments/${id}`);
+    return this.http.delete<void>(`${API}/apartments/${id}`);
   }
 }
 
@@ -89,19 +108,19 @@ export class TenantsApi {
   private http = inject(HttpClient);
 
   list(apartmentId?: string): Observable<Tenant[]> {
-    return this.http.get<Tenant[]>('/api/tenants', { params: params({ apartmentId }) });
+    return this.http.get<Tenant[]>(`${API}/tenants`, { params: params({ apartmentId }) });
   }
 
   create(apartmentId: string, body: unknown): Observable<Tenant> {
-    return this.http.post<Tenant>(`/api/apartments/${apartmentId}/tenants`, body);
+    return this.http.post<Tenant>(`${API}/apartments/${apartmentId}/tenants`, body);
   }
 
   update(id: string, body: unknown): Observable<Tenant> {
-    return this.http.put<Tenant>(`/api/tenants/${id}`, body);
+    return this.http.put<Tenant>(`${API}/tenants/${id}`, body);
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/tenants/${id}`);
+    return this.http.delete<void>(`${API}/tenants/${id}`);
   }
 }
 
@@ -114,21 +133,21 @@ export class ExpensesApi {
     filters: { buildingId?: string; apartmentId?: string; from?: string; to?: string },
     page: number,
   ): Observable<Page<Expense>> {
-    return this.http.get<Page<Expense>>('/api/expenses', {
+    return this.http.get<Page<Expense>>(`${API}/expenses`, {
       params: params({ ...filters, page: String(page) }),
     });
   }
 
   create(body: unknown): Observable<Expense> {
-    return this.http.post<Expense>('/api/expenses', body);
+    return this.http.post<Expense>(`${API}/expenses`, body);
   }
 
   update(id: string, body: unknown): Observable<Expense> {
-    return this.http.put<Expense>(`/api/expenses/${id}`, body);
+    return this.http.put<Expense>(`${API}/expenses/${id}`, body);
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/expenses/${id}`);
+    return this.http.delete<void>(`${API}/expenses/${id}`);
   }
 }
 
@@ -141,27 +160,27 @@ export class InvoicesApi {
     filters: { buildingId?: string; status?: InvoiceStatus | ''; from?: string; to?: string },
     page: number,
   ): Observable<Page<Invoice>> {
-    return this.http.get<Page<Invoice>>('/api/invoices', {
+    return this.http.get<Page<Invoice>>(`${API}/invoices`, {
       params: params({ ...filters, page: String(page) }),
     });
   }
 
   create(body: unknown): Observable<Invoice> {
-    return this.http.post<Invoice>('/api/invoices', body);
+    return this.http.post<Invoice>(`${API}/invoices`, body);
   }
 
   changeStatus(id: string, status: InvoiceStatus): Observable<Invoice> {
-    return this.http.post<Invoice>(`/api/invoices/${id}/status`, null, {
+    return this.http.post<Invoice>(`${API}/invoices/${id}/status`, null, {
       params: params({ status }),
     });
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/invoices/${id}`);
+    return this.http.delete<void>(`${API}/invoices/${id}`);
   }
 
   downloadPdf(id: string): Observable<Blob> {
-    return this.http.get(`/api/invoices/${id}/pdf`, { responseType: 'blob' });
+    return this.http.get(`${API}/invoices/${id}/pdf`, { responseType: 'blob' });
   }
 }
 
@@ -170,11 +189,11 @@ export class ReportsApi {
   private http = inject(HttpClient);
 
   summary(): Observable<DashboardSummary> {
-    return this.http.get<DashboardSummary>('/api/reports/summary');
+    return this.http.get<DashboardSummary>(`${API}/reports/summary`);
   }
 
   profitLoss(from: string, to: string, buildingId?: string): Observable<ProfitLossReport> {
-    return this.http.get<ProfitLossReport>('/api/reports/profit-loss', {
+    return this.http.get<ProfitLossReport>(`${API}/reports/profit-loss`, {
       params: params({ from, to, buildingId }),
     });
   }
@@ -185,11 +204,11 @@ export class AssistantsApi {
   private http = inject(HttpClient);
 
   list(): Observable<Assistant[]> {
-    return this.http.get<Assistant[]>('/api/assistants');
+    return this.http.get<Assistant[]>(`${API}/assistants`);
   }
 
   permissions(): Observable<Permission[]> {
-    return this.http.get<Permission[]>('/api/assistants/permissions');
+    return this.http.get<Permission[]>(`${API}/assistants/permissions`);
   }
 
   grant(
@@ -198,7 +217,7 @@ export class AssistantsApi {
     lastName: string,
     permissions: Permission[],
   ): Observable<Assistant> {
-    return this.http.post<Assistant>('/api/assistants', {
+    return this.http.post<Assistant>(`${API}/assistants`, {
       email,
       firstName,
       lastName,
@@ -207,15 +226,15 @@ export class AssistantsApi {
   }
 
   update(id: string, permissions: Permission[]): Observable<Assistant> {
-    return this.http.put<Assistant>(`/api/assistants/${id}`, { permissions });
+    return this.http.put<Assistant>(`${API}/assistants/${id}`, { permissions });
   }
 
   resetPassword(id: string): Observable<Assistant> {
-    return this.http.post<Assistant>(`/api/assistants/${id}/password`, null);
+    return this.http.post<Assistant>(`${API}/assistants/${id}/password`, null);
   }
 
   revoke(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/assistants/${id}`);
+    return this.http.delete<void>(`${API}/assistants/${id}`);
   }
 }
 
@@ -224,19 +243,19 @@ export class AdminApi {
   private http = inject(HttpClient);
 
   accounts(status?: SubscriptionStatus): Observable<Account[]> {
-    return this.http.get<Account[]>('/api/admin/accounts', { params: params({ status }) });
+    return this.http.get<Account[]>(`${API}/admin/accounts`, { params: params({ status }) });
   }
 
   createOwner(email: string, firstName: string, lastName: string): Observable<Account> {
-    return this.http.post<Account>('/api/admin/accounts', { email, firstName, lastName });
+    return this.http.post<Account>(`${API}/admin/accounts`, { email, firstName, lastName });
   }
 
   periods(accountId: string): Observable<SubscriptionPeriod[]> {
-    return this.http.get<SubscriptionPeriod[]>(`/api/admin/accounts/${accountId}/periods`);
+    return this.http.get<SubscriptionPeriod[]>(`${API}/admin/accounts/${accountId}/periods`);
   }
 
   addPeriod(accountId: string, startsOn: string, endsOn: string, note: string): Observable<SubscriptionPeriod> {
-    return this.http.post<SubscriptionPeriod>(`/api/admin/accounts/${accountId}/periods`, {
+    return this.http.post<SubscriptionPeriod>(`${API}/admin/accounts/${accountId}/periods`, {
       startsOn,
       endsOn,
       note,
@@ -244,35 +263,35 @@ export class AdminApi {
   }
 
   endCurrentPeriod(accountId: string): Observable<void> {
-    return this.http.post<void>(`/api/admin/accounts/${accountId}/periods/end`, null);
+    return this.http.post<void>(`${API}/admin/accounts/${accountId}/periods/end`, null);
   }
 
   suspend(accountId: string): Observable<Account> {
-    return this.http.post<Account>(`/api/admin/accounts/${accountId}/suspension`, null);
+    return this.http.post<Account>(`${API}/admin/accounts/${accountId}/suspension`, null);
   }
 
   reactivate(accountId: string): Observable<Account> {
-    return this.http.delete<Account>(`/api/admin/accounts/${accountId}/suspension`);
+    return this.http.delete<Account>(`${API}/admin/accounts/${accountId}/suspension`);
   }
 
   metrics(days: MetricsRange): Observable<Metrics> {
-    return this.http.get<Metrics>('/api/admin/metrics', { params: { days } });
+    return this.http.get<Metrics>(`${API}/admin/metrics`, { params: { days } });
   }
 
   announcements(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>('/api/admin/announcements');
+    return this.http.get<Announcement[]>(`${API}/admin/announcements`);
   }
 
   createAnnouncement(body: AnnouncementRequest): Observable<Announcement> {
-    return this.http.post<Announcement>('/api/admin/announcements', body);
+    return this.http.post<Announcement>(`${API}/admin/announcements`, body);
   }
 
   updateAnnouncement(id: string, body: AnnouncementRequest): Observable<Announcement> {
-    return this.http.put<Announcement>(`/api/admin/announcements/${id}`, body);
+    return this.http.put<Announcement>(`${API}/admin/announcements/${id}`, body);
   }
 
   removeAnnouncement(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/admin/announcements/${id}`);
+    return this.http.delete<void>(`${API}/admin/announcements/${id}`);
   }
 }
 
@@ -286,7 +305,7 @@ export class AnnouncementsApi {
    * than pulling them to the sign in page in the middle of reading.
    */
   showing(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>('/api/announcements', {
+    return this.http.get<Announcement[]>(`${API}/announcements`, {
       context: new HttpContext().set(QUIET_UNAUTHORIZED, true),
     });
   }
@@ -298,12 +317,12 @@ export class AuthApi {
 
   /** The only call made without a session. */
   register(body: Registration): Observable<unknown> {
-    return this.http.post('/api/auth/register', body);
+    return this.http.post(`${API}/auth/register`, body);
   }
 
   /** Replaces the caller's own password. Signing in is a navigation, not a call. */
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.post<void>('/api/auth/password', { currentPassword, newPassword });
+    return this.http.post<void>(`${API}/auth/password`, { currentPassword, newPassword });
   }
 }
 
@@ -313,6 +332,6 @@ export class MeApi {
 
   /** Refused when nobody is signed in; the guards decide what that means. */
   get(): Observable<Me> {
-    return this.http.get<Me>('/api/me', { context: new HttpContext().set(QUIET_UNAUTHORIZED, true) });
+    return this.http.get<Me>(`${API}/me`, { context: new HttpContext().set(QUIET_UNAUTHORIZED, true) });
   }
 }

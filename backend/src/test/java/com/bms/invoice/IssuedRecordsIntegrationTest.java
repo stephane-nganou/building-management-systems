@@ -3,6 +3,7 @@ package com.bms.invoice;
 import java.util.UUID;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class IssuedRecordsIntegrationTest extends AbstractIntegrationTest {
     }
 
     private void issue() throws Exception {
-        mockMvc.perform(post("/api/invoices/" + invoice + "/status").param("status", "SENT").with(OWNER))
+        mockMvc.perform(post(Api.path("/invoices/") + invoice + "/status").param("status", "SENT").with(OWNER))
                 .andExpect(status().isOk());
     }
 
@@ -55,39 +56,39 @@ class IssuedRecordsIntegrationTest extends AbstractIntegrationTest {
     void aTenantWithAnIssuedInvoiceCannotBeDeleted() throws Exception {
         issue();
 
-        mockMvc.perform(delete("/api/tenants/" + tenant).with(OWNER))
+        mockMvc.perform(delete(Api.path("/tenants/") + tenant).with(OWNER))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").value(
                         "This tenant has issued invoices, which stay in your records. Mark the tenant inactive instead."));
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isOk());
     }
 
     @Test
     void anApartmentWithAnIssuedInvoiceCannotBeDeleted() throws Exception {
         issue();
 
-        mockMvc.perform(delete("/api/apartments/" + apartment).with(OWNER))
+        mockMvc.perform(delete(Api.path("/apartments/") + apartment).with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isOk());
     }
 
     @Test
     void aBuildingWithAnIssuedInvoiceCannotBeDeleted() throws Exception {
         issue();
 
-        mockMvc.perform(delete("/api/buildings/" + building).with(OWNER))
+        mockMvc.perform(delete(Api.path("/buildings/") + building).with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isOk());
     }
 
     /** A paid invoice, and a cancelled one, were issued too. */
     @Test
     void aCancelledInvoiceStillCountsAsIssued() throws Exception {
         issue();
-        mockMvc.perform(post("/api/invoices/" + invoice + "/status").param("status", "CANCELLED").with(OWNER))
+        mockMvc.perform(post(Api.path("/invoices/") + invoice + "/status").param("status", "CANCELLED").with(OWNER))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/tenants/" + tenant).with(OWNER))
+        mockMvc.perform(delete(Api.path("/tenants/") + tenant).with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
     }
 
@@ -96,11 +97,11 @@ class IssuedRecordsIntegrationTest extends AbstractIntegrationTest {
     void aSentInvoiceCannotBeWalkedBackToADraftAndDeleted() throws Exception {
         issue();
 
-        mockMvc.perform(post("/api/invoices/" + invoice + "/status").param("status", "DRAFT").with(OWNER))
+        mockMvc.perform(post(Api.path("/invoices/") + invoice + "/status").param("status", "DRAFT").with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(delete("/api/invoices/" + invoice).with(OWNER))
+        mockMvc.perform(delete(Api.path("/invoices/") + invoice).with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER))
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SENT"));
     }
@@ -110,32 +111,32 @@ class IssuedRecordsIntegrationTest extends AbstractIntegrationTest {
         String other = scenario.createBuilding(OWNER, "Nebenstrasse 2");
         String expense = scenario.createExpense(OWNER, other, "120.00", "2026-01-10");
 
-        mockMvc.perform(delete("/api/buildings/" + other).with(OWNER))
+        mockMvc.perform(delete(Api.path("/buildings/") + other).with(OWNER))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").value(
                         "This building has recorded expenses, which stay in your records, so it cannot be deleted."));
-        mockMvc.perform(get("/api/expenses/" + expense).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/expenses/") + expense).with(OWNER)).andExpect(status().isOk());
     }
 
     @Test
     void draftsGoWithTheTenant() throws Exception {
-        mockMvc.perform(delete("/api/tenants/" + tenant).with(OWNER)).andExpect(status().isNoContent());
+        mockMvc.perform(delete(Api.path("/tenants/") + tenant).with(OWNER)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isNotFound());
     }
 
     @Test
     void draftsGoWithTheApartment() throws Exception {
-        mockMvc.perform(delete("/api/apartments/" + apartment).with(OWNER)).andExpect(status().isNoContent());
+        mockMvc.perform(delete(Api.path("/apartments/") + apartment).with(OWNER)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isNotFound());
     }
 
     @Test
     void draftsGoWithTheBuilding() throws Exception {
-        mockMvc.perform(delete("/api/buildings/" + building).with(OWNER)).andExpect(status().isNoContent());
+        mockMvc.perform(delete(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/invoices/" + invoice).with(OWNER)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice).with(OWNER)).andExpect(status().isNotFound());
     }
 
     /** Whatever the code path, the database itself keeps an issued invoice. */

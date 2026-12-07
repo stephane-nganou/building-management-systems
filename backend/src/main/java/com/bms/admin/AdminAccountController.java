@@ -20,9 +20,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /api/admin. */
+/** Administrators only; {@code SecurityConfig} refuses everyone else the whole of /admin. */
 @RestController
-@RequestMapping("/api/admin/accounts")
+@RequestMapping("/admin/accounts")
 public class AdminAccountController {
 
     private final AdminAccountService accounts;

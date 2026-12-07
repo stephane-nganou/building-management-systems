@@ -26,28 +26,28 @@ public class ApartmentController {
         this.apartments = apartments;
     }
 
-    @GetMapping("/api/apartments")
+    @GetMapping("/apartments")
     public List<ApartmentResponse> list(@RequestParam(required = false) UUID buildingId) {
         return buildingId == null ? apartments.listAll() : apartments.listForBuilding(buildingId);
     }
 
-    @GetMapping("/api/apartments/{id}")
+    @GetMapping("/apartments/{id}")
     public ApartmentResponse get(@PathVariable UUID id) {
         return apartments.get(id);
     }
 
-    @PostMapping("/api/buildings/{buildingId}/apartments")
+    @PostMapping("/buildings/{buildingId}/apartments")
     @ResponseStatus(HttpStatus.CREATED)
     public ApartmentResponse create(@PathVariable UUID buildingId, @Valid @RequestBody ApartmentRequest request) {
         return apartments.create(buildingId, request);
     }
 
-    @PutMapping("/api/apartments/{id}")
+    @PutMapping("/apartments/{id}")
     public ApartmentResponse update(@PathVariable UUID id, @Valid @RequestBody ApartmentRequest request) {
         return apartments.update(id, request);
     }
 
-    @DeleteMapping("/api/apartments/{id}")
+    @DeleteMapping("/apartments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         apartments.delete(id);

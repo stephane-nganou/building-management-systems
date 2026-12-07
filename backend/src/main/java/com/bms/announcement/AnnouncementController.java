@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
  * without asking again.
  */
 @RestController
-@RequestMapping("/api/announcements")
+@RequestMapping("/announcements")
 public class AnnouncementController {
 
     private final AnnouncementService announcements;

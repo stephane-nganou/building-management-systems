@@ -1283,3 +1283,82 @@ dev/prod healthcheck timings, and `scripts/e2e.sh`'s own wait loop, which
   there was nothing to remove in git; a local copy is deleted by hand.
 - Branch protection is changed by hand in GitHub to require the four new job
   names.
+
+### BM-35 The API versioned by URL - DONE
+
+Phase 3 of `REFACTORING.md`, with review findings #1 to #5 applied: the API is
+served at `/api/{version}`, `v1` by default, and moving to a new version is a
+setting, `API_VERSION`, not a code change.
+
+**Decisions** (put to the user first)
+
+- *The sign in flow moves under the version too* (`/api/v1/auth/login`,
+  `/callback`, `/logout`), so one prefix covers everything the backend
+  answers. Alternative: keep it at `/api/auth` as not part of the data API.
+- *The signed PDF metric matches the route's end*, `like
+  '%/invoices/{id}/pdf'`, so it counts every version and the days stored
+  before. Alternative: a Flyway migration rewriting the stored routes, which
+  writes `v1` down. The Metrics screen's routes table shows the old and the
+  new path side by side until the old rows age out.
+- *HMS's `scripts/ng.mjs`* turns `API_VERSION` into the esbuild define, since
+  `angular.json` holds only a literal. Alternative: a fixed define there.
+- The realm's redirect URI is `/api/${API_VERSION:v1}/auth/callback/*`, so it
+  follows the setting too, given to `keycloak-sync` and production's first
+  import.
+
+**Built**
+
+- `config/ApiVersion` (`bms.api.version: ${BMS_API_VERSION:v1}`), `prefix()`
+  and `path()`. `WebConfig.configurePathMatch` prefixes `com.bms`
+  `@RestController`s only; the 21 mappings (11 class-level, 10 method-level in
+  `ApartmentController` and `TenantController`) lose `/api`.
+- `SecurityConfig` (public paths, role rules, the register CSRF exemption,
+  sign in, callback, sign out), `KeycloakClientConfig`'s redirect URI and
+  `WebConfig`'s interceptor patterns are built from `ApiVersion`.
+  `RequestStatsFilter` and `UserProvisioningFilter` still test `/api/`.
+- Tests: `support/Api.path`, the 260 literals rewritten in a mechanical commit
+  of their own (green before the prefix moved); `ApiVersionIntegrationTest`
+  and `ApiVersionSettingIntegrationTest` (`v2`: the API, the sign in redirect
+  and a role rule move with the setting; the old paths are 404).
+- Frontend: `core/api.ts::API` from the `BMS_API_VERSION` define, the 46 URLs
+  and `auth.ts`'s sign in and sign out built on it; `npm start`, `build` and
+  `watch` go through `scripts/ng.mjs`. `e2e/support.ts::API` reads
+  `API_VERSION`, for the two specs that call the API directly.
+- `frontend/Dockerfile` `ARG API_VERSION`; both compose files give one
+  `API_VERSION` to the frontend build, the backend (`BMS_API_VERSION`) and
+  `keycloak-sync`; `.env.production.example` names it.
+- Docs: `BACKEND_ARCHITECTURE.md` section 2 (routes there are now written
+  after the prefix), two CONVENTIONS rules, `CLAUDE.md`, `DIAGRAMS.md`'s
+  paths, `RELEASE_NOTES.md`, `PLAN.md`.
+
+**Verified**
+
+- `grep -rn "/api" backend/src frontend/src` finds `ApiVersion`, the two
+  `startsWith` filters, comments, imports of `./api`, `API`'s own line and its
+  spec, and `ApiVersionIntegrationTest`'s check that `/api/me` is gone.
+- `/v3/api-docs` answers 200 and `/swagger-ui.html` redirects, in a test and
+  on the stack.
+- The whole stack built with `API_VERSION=v2`: the end to end suite (27)
+  passed against it, sign in, sign out and registration included, and the
+  served bundle calls `/api/v2`. `ng serve` takes the define too.
+- Bite-check: the metrics query with the old `route = '/api/invoices/{id}/pdf'`
+  makes `aDownloadedInvoiceIsCountedAsAPdf` read 0.
+- The production compose file resolves on the example with `v1` in all four
+  places. The production build has no budget warning (413 kB initial).
+- Suites: backend 184, frontend unit 94, end to end 27 (on `v1` and on `v2`).
+  No screen changed, so there was no walk in a browser.
+
+**Bugs found**: none in the code. The first `redirect_uri` assertions assumed
+an encoded parameter; Spring sends it as is.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. No bug.
+Taken: `config/` counts 15 classes, `apiVersion` is no longer exported,
+production's first realm import gets `API_VERSION`. Left: the comment prose
+on `ApiVersion` and `api.ts`, and the `v1` in `support/Api.java`, which
+mirrors `application.yml`'s default.
+
+**Known limitations**
+
+- A phone client calling `/api/...` must add `/v1` (`RELEASE_NOTES.md`).
+- One version is served at a time; two side by side would be Spring's
+  `configureApiVersioning`, not needed yet.

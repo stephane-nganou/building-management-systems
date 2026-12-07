@@ -28,7 +28,7 @@ repository the queries. Java paths below are under
                                   the sign in return path, OpenAPI, interceptors (BM-8)
         identity/                 registration, accounts in Keycloak, passwords,
                                   the registration rate limit (BM-3, BM-21, BM-24)
-        user/                     AppUser, CurrentUserService, /api/me, roles,
+        user/                     AppUser, CurrentUserService, /me, roles,
                                   the provisioning filter, the suspension and
                                   password interceptors (BM-1, BM-8, BM-14, BM-24)
         access/                   AccessControl, the 11 permissions, assistants (BM-1, BM-19, BM-23)
@@ -44,15 +44,30 @@ repository the queries. Java paths below are under
         metrics/                  activity, request counts, the Metrics screen (BM-31)
         announcement/             the administrator's announcements (BM-30)
 
-`identity/` and `user/` overlap (both touch accounts) and `config/` holds 14
+`identity/` and `user/` overlap (both touch accounts) and `config/` holds 15
 classes of different kinds; phase 5b of `REFACTORING.md` may tidy both.
 
 ## 2. Versioning
 
-Planned, not built: the API is at `/api`, unversioned. Phase 3 of
-`REFACTORING.md` (BM-35) moves it to `/api/{API_VERSION}`, `v1` by default, the
-version a setting on every side, with `addPathPrefix` on the `com.bms`
-controllers.
+The API is served at `/api/{version}`, `v1` by default (BM-35). The version is
+a setting on every side, written down once on each: `bms.api.version`
+(`BMS_API_VERSION`) read by `config/ApiVersion`, the frontend's `API` in
+`core/api.ts` (the `API_VERSION` build variable, through `scripts/ng.mjs`), and
+the realm's redirect URI (`API_VERSION`, applied by `keycloak-sync`). Compose
+passes one `API_VERSION` to all three.
+
+`WebConfig.configurePathMatch` prefixes the application's own controllers
+(`com.bms` and `@RestController`), so a mapping names only its route:
+`@RequestMapping("/buildings")`. springdoc's controllers are not ours and stay
+at `/v3/api-docs` and `/swagger-ui.html`; actuator has its own handler mapping.
+What is not a controller builds its paths from `ApiVersion`: the sign in,
+callback and sign out URIs, the role rules and public paths in
+`SecurityConfig`, the interceptors' patterns in `WebConfig`. The proxies
+(nginx, Caddy, `proxy.conf.json`) match `/api` and need nothing.
+
+One version is served at a time; Spring Framework 7's `configureApiVersioning`
+is for serving several side by side, which nothing needs yet. Routes in this
+document are written after the prefix: `/buildings` is `/api/v1/buildings`.
 
 ## 3. Identity (BM-3, BM-8, BM-14, BM-19, BM-21, BM-23, BM-24)
 
@@ -62,7 +77,7 @@ Keycloak (`REFACTORING.md`, section 0).
 
 **The browser: a session.** The Angular app never names Keycloak, holds no
 token and carries no identity library. Signing in is a navigation to
-`/api/auth/login/keycloak`; Spring Security runs the authorization code flow
+`/auth/login/keycloak`; Spring Security runs the authorization code flow
 with PKCE (`oauth2Login`) and hands back an `HttpOnly` session cookie. The sign
 in page is the only part of Keycloak anybody sees, and the browser gets there
 because the backend redirected it. `LoginReturnPath` keeps where to come back
@@ -74,7 +89,7 @@ redirect; the app turns it into a sign in itself.
 **Other clients: a bearer token.** A phone app does its own authorization code
 flow with Keycloak and sends `Authorization: Bearer` to the same endpoints
 (`oauth2ResourceServer`); only a `Bearer` header excuses the forgery token,
-and so does `POST /api/auth/register`, which rides no session.
+and so does `POST /auth/register`, which rides no session.
 `CurrentUserService` reads claims through `ClaimAccessor`, so an `OidcUser` and
 a `Jwt` resolve to the same user, roles and permissions.
 
@@ -85,9 +100,9 @@ the realm export; the `basic` scope carries `sub`, the only stable id.
 
 **Roles.** Realm roles `owner`, `assistant` and `admin`, mapped to
 `ROLE_OWNER`, `ROLE_ASSISTANT` and `ROLE_ADMIN`. `SecurityConfig` requires
-`ROLE_ADMIN` for `/api/admin/**` and `ROLE_OWNER` for `/api/assistants/**` and
-`POST /api/buildings`; everything else but the public paths
-(`/api/auth/register`, the sign in and callback paths, sign out,
+`ROLE_ADMIN` for `/admin/**` and `ROLE_OWNER` for `/assistants/**` and
+`POST /buildings`; everything else but the public paths
+(`/auth/register`, the sign in and callback paths, sign out,
 `/actuator/health/**` and `/actuator/info`, and the OpenAPI document and
 Swagger UI at `/v3/api-docs/**` and `/swagger-ui*`) needs
 a session or a token. The local record keeps the role too (`AccountRole`:
@@ -102,7 +117,7 @@ matching permission, one of 11: `BUILDING_READ`, `BUILDING_WRITE`,
 `EXPENSE_READ`, `EXPENSE_WRITE`, `INVOICE_READ`, `INVOICE_WRITE`,
 `REPORT_READ`. `AccessControl.accessibleOwnerIds(permission)` is the one
 scoping question every lookup asks; a foreign id is a 404. Landlords register
-themselves (`POST /api/auth/register`, the `owner` role, an unverified address
+themselves (`POST /auth/register`, the `owner` role, an unverified address
 Keycloak confirms at the first sign in). Assistants never sign up: an owner
 creates them, the app returns a password once to hand over, and only the
 creating owner may reset it. An owner or administrator is never linked as an
@@ -117,10 +132,10 @@ an owner can grant work to an assistant who never signed in.
 request, before any transaction opens.
 
 **Obligations, checked on every request.** `PasswordChangeInterceptor` refuses
-an account still holding a handed over password everything but `/api/me` and
-`/api/auth/password`; changing it needs the current one, checked by signing in
+an account still holding a handed over password everything but `/me` and
+`/auth/password`; changing it needs the current one, checked by signing in
 through `bms-password-check`, a client that does nothing else.
-`SuspensionInterceptor` refuses a suspended account everything but `/api/me`.
+`SuspensionInterceptor` refuses a suspended account everything but `/me`.
 Both are interceptors (`WebConfig`), so the refusal is translated.
 
 **The realm.** `docker/keycloak/realm-bms.json` holds the realm, its roles, the
@@ -168,7 +183,7 @@ tie-break, `400 invalid_sort` otherwise, and the client's pager reading it.
 
 ## 6. Rate limiting (BM-21)
 
-`RegistrationRateLimit`, an interceptor on `POST /api/auth/register`, allows 5
+`RegistrationRateLimit`, an interceptor on `POST /auth/register`, allows 5
 sign ups per client address per hour (`bms.registration.max-per-hour`), then
 answers 429, translated like every other refusal. The counts live in memory,
 which holds for one backend replica only. Sign in attempts are Keycloak's to
@@ -184,7 +199,7 @@ replaced, so two instances could share the table. `ActivityRecorder` writes one
 `user_activity` row per user and UTC day, at most once a day per user;
 `LoginSuccessHandler` counts sign ins. `MetricsRetention` deletes activity older
 than 13 months at 03:15 UTC. `MetricsQueries` answers the administrator's
-Metrics screen (`GET /api/admin/metrics`).
+Metrics screen (`GET /admin/metrics`).
 
 ## 8. Logging (BM-28)
 
@@ -217,7 +232,7 @@ The guard tests, which fail when a new route or bundle skips a rule:
 
 ## 10. Signing (BM-26)
 
-`InvoiceController` serves `GET /api/invoices/{id}/pdf`: `InvoicePdfRenderer`
+`InvoiceController` serves `GET /invoices/{id}/pdf`: `InvoicePdfRenderer`
 renders the Thymeleaf template with openhtmltopdf (Mona Sans, `GSUB` dropped),
 and for a sent, paid or cancelled invoice `PdfSigner` adds a PAdES baseline B
 signature with PDFBox and BouncyCastle; a draft stays unsigned. The PDF is first
@@ -230,9 +245,9 @@ Signed at every download, never stored: a new key applies to every invoice.
 
 ## 11. Buildings, apartments and tenants (BM-1, BM-5, BM-20)
 
-`/api/buildings`, `/api/apartments` (created under
-`/api/buildings/{buildingId}/apartments`) and `/api/tenants` (created under
-`/api/apartments/{apartmentId}/tenants`), each read and written with its
+`/buildings`, `/apartments` (created under
+`/buildings/{buildingId}/apartments`) and `/tenants` (created under
+`/apartments/{apartmentId}/tenants`), each read and written with its
 permission. A building keeps its books in one currency (`CurrencyCode`: EUR,
 XAF, XOF, USD, GBP, CHF), which everything under it carries. An apartment has a
 label unique in its building, a room layout, rent and a status (`VACANT`,
@@ -242,25 +257,25 @@ it (section 12), and of a building while it has expenses (section 13).
 
 ## 12. Invoices (BM-1, BM-5, BM-20, BM-22)
 
-`/api/invoices`: rent and cold water, numbered `INV-<year>-<6 digits>` from a
+`/invoices`: rent and cold water, numbered `INV-<year>-<6 digits>` from a
 Postgres sequence. A rent invoice without lines gets its lines generated
 (rent, then a utilities advance), stored as text. The status moves forward
-only (`InvoiceStatus.canBecome`, `POST /api/invoices/{id}/status`); only a draft
+only (`InvoiceStatus.canBecome`, `POST /invoices/{id}/status`); only a draft
 may be deleted, and a draft goes with its tenant or apartment while an issued
 one refuses their delete (V8). An invoice keeps the currency it was issued in
 and rounds its lines to that currency's digits.
 
 ## 13. Expenses (BM-1, BM-20)
 
-`/api/expenses`: a category, an amount, a reason and a date, on a building and
+`/expenses`: a category, an amount, a reason and a date, on a building and
 optionally an apartment; filtered by building and period, paged. An expense
 keeps its building (`on delete restrict`) and loses only its apartment
 (`on delete set null`).
 
 ## 14. Reports (BM-1, BM-5)
 
-`/api/reports/summary` feeds the dashboard (portfolio counts, rent roll, year to
-date) and `/api/reports/profit-loss` the statement: income from `SENT` and
+`/reports/summary` feeds the dashboard (portfolio counts, rent roll, year to
+date) and `/reports/profit-loss` the statement: income from `SENT` and
 `PAID` invoices by issue date, expenses by category, per building and in total,
 one total per currency and never added across. A report spans less than a
 year. Totals are summed in memory from the rounded lines.
@@ -275,25 +290,25 @@ or narrowing an assistant stays allowed. "Today" is the backend's clock, UTC.
 
 ## 16. Assistants (BM-3, BM-19, BM-23)
 
-`/api/assistants`, for owners only: list, the grantable permissions, create (an
+`/assistants`, for owners only: list, the grantable permissions, create (an
 account in Keycloak, or a link to an existing assistant), change permissions,
 reset the password (the creator only), revoke. Suspension of the owner closes
-their data to every assistant at once; `/api/me` still lists the delegation,
+their data to every assistant at once; `/me` still lists the delegation,
 with its status.
 
 ## 17. Announcements (BM-30)
 
-`/api/admin/announcements` for the administrator (create, edit, delete) and
-`/api/announcements` for everybody signed in: those showing now, an information
+`/admin/announcements` for the administrator (create, edit, delete) and
+`/announcements` for everybody signed in: those showing now, an information
 or a warning, English required and French and German falling back to it, from
 `starts_at` to just before `ends_at`. They belong to no owner and are deleted
 for good. Dismissal is the browser's (`id@updatedAt` in `localStorage`).
 
 ## 18. Administration (BM-14, BM-31)
 
-`/api/admin/accounts`, for the administrator: list owners with their standing,
+`/admin/accounts`, for the administrator: list owners with their standing,
 sign one up, add or end periods, suspend and reactivate (Keycloak first, so a
-refusal there leaves the record as it was). `/api/admin/metrics` is section 7.
+refusal there leaves the record as it was). `/admin/metrics` is section 7.
 
 ## 19. Known limitations
 

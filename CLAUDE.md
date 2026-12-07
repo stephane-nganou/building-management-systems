@@ -29,7 +29,9 @@ When instructed to build a feature:
   browser, a bearer token for a phone.
 - **Docker** - compose for development and production, Caddy and nginx,
   start/stop scripts per OS in `scripts/`.
-- **API versioning** - planned in `docs/REFACTORING.md` (phase 3, `/api/v1`).
+- **API versioning** - `/api/{version}`, `v1` by default: one `API_VERSION` for
+  the backend (`config/ApiVersion`), the Angular build (`core/api.ts::API`) and
+  the realm. No URL names a version.
 - **Docs**: `docs/CONVENTIONS.md`, `docs/BACKEND_ARCHITECTURE.md`,
   `docs/IMPLEMENTATION_STATUS.md` (one `### BM-nn` section per ticket),
   `docs/PLAN.md`, `docs/DIAGRAMS.md` (the system in Mermaid, kept with the

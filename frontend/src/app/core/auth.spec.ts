@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MeApi } from './api';
+import { API, MeApi } from './api';
 import { AuthService, authInterceptor } from './auth';
 
 const signIn = vi.fn();
@@ -26,10 +26,10 @@ describe('authInterceptor', () => {
 
   it('turns a refused request into a sign in', () => {
     TestBed.inject(HttpClient)
-      .get('/api/buildings')
+      .get(`${API}/buildings`)
       .subscribe({ error: () => undefined });
 
-    http.expectOne('/api/buildings').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(`${API}/buildings`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(signIn).toHaveBeenCalled();
   });
@@ -38,7 +38,7 @@ describe('authInterceptor', () => {
     const failed = vi.fn();
     TestBed.inject(MeApi).get().subscribe({ error: failed });
 
-    http.expectOne('/api/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(`${API}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(signIn).not.toHaveBeenCalled();
     expect(failed).toHaveBeenCalled();

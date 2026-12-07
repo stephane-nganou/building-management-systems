@@ -1,6 +1,7 @@
 package com.bms.access;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,8 +39,8 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void anAssistantWhoMayReadBuildings() throws Exception {
         building = scenario.createBuilding(OWNER, "Hauptstrasse 1");
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
-        String granted = mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
+        String granted = mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"assistant-a@example.com","firstName":"Adam","lastName":"Assistant",
@@ -51,7 +52,7 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
     }
 
     private void permissions(String list, int expectedStatus) throws Exception {
-        mockMvc.perform(put("/api/assistants/" + assignment).with(OWNER)
+        mockMvc.perform(put(Api.path("/assistants/") + assignment).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissions\":[%s]}".formatted(list)))
                 .andExpect(status().is(expectedStatus));
@@ -59,16 +60,16 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void aSuspendedOwnersAssistantLosesAccessToo() throws Exception {
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)).andExpect(status().isOk());
 
         testData.suspend("owner-a");
 
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT)).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/buildings").with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/buildings")).with(ASSISTANT))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
         // Still listed, so the assistant sees why, but granting nothing.
-        mockMvc.perform(get("/api/me").with(ASSISTANT))
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT))
                 .andExpect(jsonPath("$.assistingFor[0].ownerStatus").value("SUSPENDED"))
                 .andExpect(jsonPath("$.permissions.length()").value(0));
     }
@@ -77,8 +78,8 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
     void anOwnerWhoseSubscriptionLapsedCanStillRevokeAnAssistant() throws Exception {
         testData.expire("owner-a");
 
-        mockMvc.perform(delete("/api/assistants/" + assignment).with(OWNER)).andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT)).andExpect(status().isNotFound());
+        mockMvc.perform(delete(Api.path("/assistants/") + assignment).with(OWNER)).andExpect(status().isNoContent());
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -93,25 +94,25 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
     void anAccountWithNoRoleOwnsNothing() throws Exception {
         RequestPostProcessor nobody = withoutRole("kc-nobody", "nobody@example.com");
 
-        mockMvc.perform(get("/api/me").with(nobody))
+        mockMvc.perform(get(Api.path("/me")).with(nobody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.owner").value(false))
                 .andExpect(jsonPath("$.subscription").doesNotExist())
                 .andExpect(jsonPath("$.permissions.length()").value(0));
-        mockMvc.perform(post("/api/buildings").with(nobody)
+        mockMvc.perform(post(Api.path("/buildings")).with(nobody)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mine\",\"currency\":\"EUR\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/assistants").with(nobody)).andExpect(status().isForbidden());
+        mockMvc.perform(get(Api.path("/assistants")).with(nobody)).andExpect(status().isForbidden());
     }
 
     /** It is not an assistant either, so no owner can link it and manage it. */
     @Test
     void anAccountWithNoRoleCannotBeAddedAsAnAssistant() throws Exception {
-        mockMvc.perform(get("/api/me").with(withoutRole("kc-nobody", "nobody@example.com")))
+        mockMvc.perform(get(Api.path("/me")).with(withoutRole("kc-nobody", "nobody@example.com")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/assistants").with(OWNER)
+        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"nobody@example.com","firstName":"No","lastName":"Body",
@@ -124,11 +125,11 @@ class AssistantLifecycleIntegrationTest extends AbstractIntegrationTest {
     void neitherAnAssistantNorTheAdministratorStartsABuilding() throws Exception {
         for (RequestPostProcessor caller : new RequestPostProcessor[] {
                 ASSISTANT, asAdmin("admin-a", "admin-a@example.com")}) {
-            mockMvc.perform(post("/api/buildings").with(caller)
+            mockMvc.perform(post(Api.path("/buildings")).with(caller)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"name\":\"Mine\",\"currency\":\"EUR\"}"))
                     .andExpect(status().isForbidden());
         }
-        mockMvc.perform(get("/api/assistants").with(ASSISTANT)).andExpect(status().isForbidden());
+        mockMvc.perform(get(Api.path("/assistants")).with(ASSISTANT)).andExpect(status().isForbidden());
     }
 }

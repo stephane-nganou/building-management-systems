@@ -28,7 +28,7 @@ public class ScenarioBuilder {
                 {"name":"%s","street":"Hauptstrasse 1","city":"Berlin","postalCode":"10115","country":"DE",
                  "currency":"%s"}
                 """.formatted(name, currency);
-        return idOf(post("/api/buildings"), user, body);
+        return idOf(post(Api.path("/buildings")), user, body);
     }
 
     public String createApartment(RequestPostProcessor user, String buildingId, String label, String rent)
@@ -37,7 +37,7 @@ public class ScenarioBuilder {
                 {"label":"%s","floor":1,"sizeSqm":72.5,"rooms":3,"bedrooms":2,"bathrooms":1,
                  "kitchens":1,"toilets":1,"baseRent":%s,"utilitiesAdvance":150.00,"status":"OCCUPIED"}
                 """.formatted(label, rent);
-        return idOf(post("/api/buildings/" + buildingId + "/apartments"), user, body);
+        return idOf(post(Api.path("/buildings/") + buildingId + "/apartments"), user, body);
     }
 
     public String createTenant(RequestPostProcessor user, String apartmentId, String lastName) throws Exception {
@@ -45,7 +45,7 @@ public class ScenarioBuilder {
                 {"firstName":"Alex","lastName":"%s","email":"alex@example.com","phone":"+49 30 1234",
                  "leaseStart":"2026-01-01","deposit":1800.00,"active":true}
                 """.formatted(lastName);
-        return idOf(post("/api/apartments/" + apartmentId + "/tenants"), user, body);
+        return idOf(post(Api.path("/apartments/") + apartmentId + "/tenants"), user, body);
     }
 
     public String createExpense(RequestPostProcessor user, String buildingId, String amount, String incurredOn)
@@ -54,7 +54,7 @@ public class ScenarioBuilder {
                 {"buildingId":"%s","category":"MAINTENANCE","amount":%s,"incurredOn":"%s",
                  "description":"Roof repair","vendor":"Dach GmbH"}
                 """.formatted(buildingId, amount, incurredOn);
-        return idOf(post("/api/expenses"), user, body);
+        return idOf(post(Api.path("/expenses")), user, body);
     }
 
     public String createRentInvoice(RequestPostProcessor user, String tenantId, String issueDate) throws Exception {
@@ -62,7 +62,7 @@ public class ScenarioBuilder {
                 {"tenantId":"%s","type":"RENT","periodStart":"2026-02-01","periodEnd":"2026-02-28",
                  "issueDate":"%s","dueDate":"2026-02-15"}
                 """.formatted(tenantId, issueDate);
-        return idOf(post("/api/invoices"), user, body);
+        return idOf(post(Api.path("/invoices")), user, body);
     }
 
     private String idOf(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,

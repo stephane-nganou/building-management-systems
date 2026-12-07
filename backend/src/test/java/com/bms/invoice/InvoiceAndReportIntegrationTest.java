@@ -1,6 +1,7 @@
 package com.bms.invoice;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,7 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
 
         String invoiceId = scenario.createRentInvoice(OWNER, tenant, "2026-02-01");
 
-        mockMvc.perform(get("/api/invoices/" + invoiceId).with(OWNER))
+        mockMvc.perform(get(Api.path("/invoices/") + invoiceId).with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.invoiceNumber").value(org.hamcrest.Matchers.startsWith("INV-2026-")))
@@ -49,7 +50,7 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
                  "issueDate":"2026-02-01","dueDate":"2026-02-15"}
                 """.formatted(tenant);
 
-        mockMvc.perform(post("/api/invoices").with(OWNER)
+        mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnprocessableEntity());
     }
@@ -61,7 +62,7 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
         String tenant = scenario.createTenant(OWNER, apartment, "Meier");
         String invoiceId = scenario.createRentInvoice(OWNER, tenant, "2026-02-01");
 
-        byte[] pdf = mockMvc.perform(get("/api/invoices/" + invoiceId + "/pdf").with(OWNER))
+        byte[] pdf = mockMvc.perform(get(Api.path("/invoices/") + invoiceId + "/pdf").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition",
                         org.hamcrest.Matchers.containsString(".pdf")))
@@ -80,17 +81,17 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
         scenario.createExpense(OWNER, building, "400.00", "2026-02-10");
 
         // A draft invoice is not income yet.
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2026-01-01").param("to", "2026-12-31").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totals[0].income").value(0))
                 .andExpect(jsonPath("$.totals[0].expenses").value(400.00))
                 .andExpect(jsonPath("$.totals[0].netResult").value(-400.00));
 
-        mockMvc.perform(post("/api/invoices/" + invoiceId + "/status").param("status", "SENT").with(OWNER))
+        mockMvc.perform(post(Api.path("/invoices/") + invoiceId + "/status").param("status", "SENT").with(OWNER))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2026-01-01").param("to", "2026-12-31").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totals[0].income").value(1000.00))
@@ -105,7 +106,7 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
         String building = scenario.createBuilding(OWNER, "Hauptstrasse 1");
         scenario.createExpense(OWNER, building, "400.00", "2026-02-10");
 
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2026-03-01").param("to", "2026-12-31").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totals[0].expenses").value(0));
@@ -113,7 +114,7 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void reportRejectsAnInvertedDateRange() throws Exception {
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2026-12-31").param("to", "2026-01-01").with(OWNER))
                 .andExpect(status().isUnprocessableEntity());
     }

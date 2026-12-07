@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +48,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
                  "description":"Roof repair"}
                 """.formatted(building);
 
-        mockMvc.perform(post("/api/expenses").with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post(Api.path("/expenses")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.amount").exists());
     }
@@ -64,14 +65,14 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
                  "issueDate":"2026-02-01","dueDate":"2026-02-15","lines":[%s]}
                 """.formatted(tenant, lines);
 
-        mockMvc.perform(post("/api/invoices").with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.lines").exists());
     }
 
     @Test
     void aReportCoversAtMostAYear() throws Exception {
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2025-01-01").param("to", "2026-01-01").with(OWNER))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value("A report covers at most one year."));
@@ -79,7 +80,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void aWholeLeapYearIsStillOneYear() throws Exception {
-        mockMvc.perform(get("/api/reports/profit-loss")
+        mockMvc.perform(get(Api.path("/reports/profit-loss"))
                         .param("from", "2024-01-01").param("to", "2024-12-31").with(OWNER))
                 .andExpect(status().isOk());
     }
@@ -90,7 +91,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
         scenario.createExpense(OWNER, building, "200.00", "2026-02-11");
         scenario.createExpense(OWNER, building, "300.00", "2026-02-12");
 
-        mockMvc.perform(get("/api/expenses").param("size", "2").with(OWNER))
+        mockMvc.perform(get(Api.path("/expenses")).param("size", "2").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 // Newest first, as before.
@@ -108,7 +109,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
 
         Set<String> seen = new HashSet<>();
         for (int page = 0; page < 3; page++) {
-            String json = mockMvc.perform(get("/api/expenses").param("size", "2").param("page", String.valueOf(page))
+            String json = mockMvc.perform(get(Api.path("/expenses")).param("size", "2").param("page", String.valueOf(page))
                             .with(OWNER))
                     .andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString();
@@ -125,7 +126,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
         scenario.createRentInvoice(OWNER, tenant, "2026-02-01");
         scenario.createRentInvoice(OWNER, tenant, "2026-02-10");
 
-        mockMvc.perform(get("/api/invoices").param("size", "1").param("page", "1").with(OWNER))
+        mockMvc.perform(get(Api.path("/invoices")).param("size", "1").param("page", "1").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 // Newest first, so the second page holds the older one.
@@ -135,7 +136,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void aPageIsNeverLargerThanTwoHundred() throws Exception {
-        mockMvc.perform(get("/api/expenses").param("size", "100000").with(OWNER))
+        mockMvc.perform(get(Api.path("/expenses")).param("size", "100000").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.size").value(200));
     }
@@ -144,7 +145,7 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
     void aSortParameterCannotReachIntoTheQuery() throws Exception {
         scenario.createExpense(OWNER, building, "100.00", "2026-02-10");
 
-        mockMvc.perform(get("/api/expenses").param("sort", "building.owner.keycloakId").with(OWNER))
+        mockMvc.perform(get(Api.path("/expenses")).param("sort", "building.owner.keycloakId").with(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1));
     }

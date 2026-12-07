@@ -29,12 +29,12 @@ public class KeycloakClientConfig {
 
     public static final String REGISTRATION_ID = "keycloak";
 
-    /** Where Spring receives the authorization code, under /api so one proxy rule covers it. */
-    public static final String CALLBACK_BASE_URI = "/api/auth/callback";
+    /** Where Spring receives the authorization code, under the API prefix so one proxy rule covers it. */
+    public static final String CALLBACK_PATH = "/auth/callback";
 
     @Bean
     ClientRegistrationRepository clientRegistrationRepository(KeycloakProperties keycloak,
-                                                              FrontendProperties frontend) {
+                                                              FrontendProperties frontend, ApiVersion api) {
         String publicRealm = keycloak.publicRealmUrl();
         String internalRealm = keycloak.internalRealmUrl();
         return new InMemoryClientRegistrationRepository(ClientRegistration
@@ -45,7 +45,7 @@ public class KeycloakClientConfig {
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 // The browser is redirected here, so it is the frontend's address:
                 // nginx forwards /api to this service.
-                .redirectUri(frontend.baseUrl() + CALLBACK_BASE_URI + "/{registrationId}")
+                .redirectUri(frontend.baseUrl() + api.path(CALLBACK_PATH) + "/{registrationId}")
                 .scope("openid", "profile", "email", "roles")
                 .authorizationUri(publicRealm + "/protocol/openid-connect/auth")
                 .tokenUri(internalRealm + "/protocol/openid-connect/token")

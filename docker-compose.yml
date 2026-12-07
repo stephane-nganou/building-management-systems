@@ -77,6 +77,8 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       # The demo owner, assistant and administrator the specs sign in as.
       KEYCLOAK_USERS_FILE: docker/keycloak/users-demo.json
+      # The redirect URI names the API version the backend serves.
+      API_VERSION: ${API_VERSION:-v1}
     volumes:
       - ./scripts/sync-realm.mjs:/app/scripts/sync-realm.mjs:ro
       - ./docker/keycloak/realm-bms.json:/app/docker/keycloak/realm-bms.json:ro
@@ -91,6 +93,8 @@ services:
     container_name: bms-backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      # The API is served at /api/${API_VERSION}; the frontend is built with the same.
+      BMS_API_VERSION: ${API_VERSION:-v1}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-bms}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-bms}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-bms}
@@ -129,6 +133,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Baked into the bundle. Must match the backend's BMS_API_VERSION above.
+        API_VERSION: ${API_VERSION:-v1}
     container_name: bms-frontend
     environment:
       # nginx serves the application and forwards /api to the backend, so the

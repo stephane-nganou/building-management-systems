@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,12 +41,12 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
 
     /**
      * Writes that belong to no owner's data, and so are never refused for a
-     * subscription. The administrator's own endpoints under /api/admin are left
+     * subscription. The administrator's own endpoints under admin are left
      * out as a whole.
      */
     private static final Set<String> NOT_OWNER_DATA = Set.of(
-            "POST /api/auth/register",
-            "POST /api/auth/password");
+            "POST " + Api.path("/auth/register"),
+            "POST " + Api.path("/auth/password"));
 
     @Autowired
     private ScenarioBuilder scenario;
@@ -68,7 +69,7 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
         tenant = scenario.createTenant(OWNER, apartment, "Weber");
         expense = scenario.createExpense(OWNER, building, "250.00", "2026-02-10");
         invoice = scenario.createRentInvoice(OWNER, tenant, "2026-02-01");
-        mockMvc.perform(get("/api/me").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/me")).with(ASSISTANT)).andExpect(status().isOk());
         assignment = grantAssistant(OWNER, "\"BUILDING_READ\",\"BUILDING_WRITE\",\"INVOICE_READ\"");
     }
 
@@ -93,7 +94,7 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
         mappings.getHandlerMethods().keySet().forEach(info -> info.getMethodsCondition().getMethods().stream()
                 .filter(method -> !method.name().equals("GET"))
                 .forEach(method -> info.getPathPatternsCondition().getPatternValues().stream()
-                        .filter(pattern -> pattern.startsWith("/api/") && !pattern.startsWith("/api/admin/"))
+                        .filter(pattern -> pattern.startsWith(Api.path("/")) && !pattern.startsWith(Api.path("/admin/")))
                         .forEach(pattern -> routed.add(method.name() + " " + pattern))));
         routed.removeAll(NOT_OWNER_DATA);
 
@@ -104,19 +105,19 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
     void anExpiredOwnerCanStillReadEverything() throws Exception {
         testData.expire("owner-a");
 
-        mockMvc.perform(get("/api/buildings/" + building).with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/expenses").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/invoices/" + invoice + "/pdf").with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/reports/profit-loss").param("from", "2026-01-01").param("to", "2026-12-31")
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/expenses")).with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice + "/pdf").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/reports/profit-loss")).param("from", "2026-01-01").param("to", "2026-12-31")
                 .with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/assistants").with(OWNER)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/assistants")).with(OWNER)).andExpect(status().isOk());
     }
 
     @Test
     void anAssistantKeepsReadingForAnExpiredOwnerButCannotWrite() throws Exception {
         testData.expire("owner-a");
 
-        mockMvc.perform(get("/api/invoices/" + invoice + "/pdf").with(ASSISTANT)).andExpect(status().isOk());
+        mockMvc.perform(get(Api.path("/invoices/") + invoice + "/pdf").with(ASSISTANT)).andExpect(status().isOk());
         mockMvc.perform(buildingUpdate(building).with(ASSISTANT))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(EXPIRED));
@@ -138,41 +139,41 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
     void aSuspendedOwnersDataIsClosedToTheirAssistant() throws Exception {
         testData.suspend("owner-a");
 
-        mockMvc.perform(get("/api/buildings/" + building).with(ASSISTANT)).andExpect(status().isNotFound());
+        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)).andExpect(status().isNotFound());
         mockMvc.perform(buildingUpdate(building).with(ASSISTANT)).andExpect(status().isNotFound());
     }
 
     private List<Write> writes() {
         return List.of(
-                new Write(HttpMethod.POST, "/api/buildings", "/api/buildings", BUILDING),
-                new Write(HttpMethod.PUT, "/api/buildings/{id}", "/api/buildings/" + building, BUILDING),
-                new Write(HttpMethod.DELETE, "/api/buildings/{id}", "/api/buildings/" + building, null),
-                new Write(HttpMethod.POST, "/api/buildings/{buildingId}/apartments",
-                        "/api/buildings/" + building + "/apartments", APARTMENT),
-                new Write(HttpMethod.PUT, "/api/apartments/{id}", "/api/apartments/" + apartment, APARTMENT),
-                new Write(HttpMethod.DELETE, "/api/apartments/{id}", "/api/apartments/" + apartment, null),
-                new Write(HttpMethod.POST, "/api/apartments/{apartmentId}/tenants",
-                        "/api/apartments/" + apartment + "/tenants", TENANT),
-                new Write(HttpMethod.PUT, "/api/tenants/{id}", "/api/tenants/" + tenant, TENANT),
-                new Write(HttpMethod.DELETE, "/api/tenants/{id}", "/api/tenants/" + tenant, null),
-                new Write(HttpMethod.POST, "/api/expenses", "/api/expenses", expenseBody()),
-                new Write(HttpMethod.PUT, "/api/expenses/{id}", "/api/expenses/" + expense, expenseBody()),
-                new Write(HttpMethod.DELETE, "/api/expenses/{id}", "/api/expenses/" + expense, null),
-                new Write(HttpMethod.POST, "/api/invoices", "/api/invoices", invoiceBody()),
-                new Write(HttpMethod.POST, "/api/invoices/{id}/status",
-                        "/api/invoices/" + invoice + "/status?status=SENT", null),
-                new Write(HttpMethod.DELETE, "/api/invoices/{id}", "/api/invoices/" + invoice, null),
-                new Write(HttpMethod.POST, "/api/assistants", "/api/assistants", ASSISTANT_GRANT),
+                new Write(HttpMethod.POST, Api.path("/buildings"), Api.path("/buildings"), BUILDING),
+                new Write(HttpMethod.PUT, Api.path("/buildings/{id}"), Api.path("/buildings/") + building, BUILDING),
+                new Write(HttpMethod.DELETE, Api.path("/buildings/{id}"), Api.path("/buildings/") + building, null),
+                new Write(HttpMethod.POST, Api.path("/buildings/{buildingId}/apartments"),
+                        Api.path("/buildings/") + building + "/apartments", APARTMENT),
+                new Write(HttpMethod.PUT, Api.path("/apartments/{id}"), Api.path("/apartments/") + apartment, APARTMENT),
+                new Write(HttpMethod.DELETE, Api.path("/apartments/{id}"), Api.path("/apartments/") + apartment, null),
+                new Write(HttpMethod.POST, Api.path("/apartments/{apartmentId}/tenants"),
+                        Api.path("/apartments/") + apartment + "/tenants", TENANT),
+                new Write(HttpMethod.PUT, Api.path("/tenants/{id}"), Api.path("/tenants/") + tenant, TENANT),
+                new Write(HttpMethod.DELETE, Api.path("/tenants/{id}"), Api.path("/tenants/") + tenant, null),
+                new Write(HttpMethod.POST, Api.path("/expenses"), Api.path("/expenses"), expenseBody()),
+                new Write(HttpMethod.PUT, Api.path("/expenses/{id}"), Api.path("/expenses/") + expense, expenseBody()),
+                new Write(HttpMethod.DELETE, Api.path("/expenses/{id}"), Api.path("/expenses/") + expense, null),
+                new Write(HttpMethod.POST, Api.path("/invoices"), Api.path("/invoices"), invoiceBody()),
+                new Write(HttpMethod.POST, Api.path("/invoices/{id}/status"),
+                        Api.path("/invoices/") + invoice + "/status?status=SENT", null),
+                new Write(HttpMethod.DELETE, Api.path("/invoices/{id}"), Api.path("/invoices/") + invoice, null),
+                new Write(HttpMethod.POST, Api.path("/assistants"), Api.path("/assistants"), ASSISTANT_GRANT),
                 // Widening: narrowing is allowed while expired, see AssistantLifecycleIntegrationTest.
-                new Write(HttpMethod.PUT, "/api/assistants/{id}", "/api/assistants/" + assignment,
+                new Write(HttpMethod.PUT, Api.path("/assistants/{id}"), Api.path("/assistants/") + assignment,
                         "{\"permissions\":[\"BUILDING_READ\",\"BUILDING_WRITE\",\"INVOICE_READ\",\"EXPENSE_READ\"]}"),
-                new Write(HttpMethod.POST, "/api/assistants/{id}/password",
-                        "/api/assistants/" + assignment + "/password", null),
-                new Write(HttpMethod.DELETE, "/api/assistants/{id}", "/api/assistants/" + assignment, null));
+                new Write(HttpMethod.POST, Api.path("/assistants/{id}/password"),
+                        Api.path("/assistants/") + assignment + "/password", null),
+                new Write(HttpMethod.DELETE, Api.path("/assistants/{id}"), Api.path("/assistants/") + assignment, null));
     }
 
     private String grantAssistant(RequestPostProcessor owner, String permissions) throws Exception {
-        String json = mockMvc.perform(post("/api/assistants").with(owner).contentType(MediaType.APPLICATION_JSON)
+        String json = mockMvc.perform(post(Api.path("/assistants")).with(owner).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"assistant-a@example.com","firstName":"Adam","lastName":"Assistant",
                                  "permissions":[%s]}
@@ -183,7 +184,7 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder buildingUpdate(String id) {
-        return request(HttpMethod.PUT, "/api/buildings/" + id).contentType(MediaType.APPLICATION_JSON).content(BUILDING);
+        return request(HttpMethod.PUT, Api.path("/buildings/") + id).contentType(MediaType.APPLICATION_JSON).content(BUILDING);
     }
 
     private String expenseBody() {
@@ -215,7 +216,7 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
             """;
 
     /** Cutting an assistant off only reduces risk, so a lapsed owner may still do it (BM-23). */
-    private static final Set<String> ALLOWED_WHILE_EXPIRED = Set.of("DELETE /api/assistants/{id}");
+    private static final Set<String> ALLOWED_WHILE_EXPIRED = Set.of("DELETE " + Api.path("/assistants/{id}"));
 
     private static final String ASSISTANT_GRANT = """
             {"email":"someone@example.com","firstName":"Some","lastName":"One","permissions":["BUILDING_READ"]}

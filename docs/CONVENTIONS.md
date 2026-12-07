@@ -52,6 +52,15 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 
 ## Backend
 
+### Routes
+
+- **Never write a version in a URL.** The API is `/api/{version}`, the version
+  one setting (`API_VERSION`); a controller maps only its route, and what is
+  not a controller (security rules, the sign in flow, interceptors) builds its
+  path with `ApiVersion.path`, a test with `support/Api.path`. Only the
+  application's own controllers are prefixed, so springdoc stays put. (BM-35,
+  `config/ApiVersion.java`)
+
 ### Schema and data
 
 - **Flyway owns the schema.** A change is a new `V<n>__<what>.sql`, forward
@@ -190,6 +199,9 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `/api`, and the source names no identity provider and holds no token;
   `origins.spec.ts` fails on a request leaving the origin. (BM-8,
   `frontend/e2e/origins.spec.ts`)
+- **Every request is built on `API`**, `/api/{version}` from the build's
+  `API_VERSION` (`scripts/ng.mjs` makes it a define); a spec names it too,
+  `e2e/support.ts::API` in Playwright. (BM-35, `core/api.ts::API`)
 - **Route guards are `canMatch`**, so a screen a user may not use is never
   matched and its code never downloaded; the empty path is a component, not a
   redirect. (BM-3, `core/guards.ts::authGuard`)

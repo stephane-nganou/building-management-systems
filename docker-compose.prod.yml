@@ -88,6 +88,7 @@ services:
       KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_ADMIN_PORT:-8081}/auth
       # Read by the realm import and the sign in theme.
       BMS_PUBLIC_URL: https://${BMS_DOMAIN}
+      API_VERSION: ${API_VERSION:-v1}
       BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
       BMS_REGISTER_URL: https://${BMS_DOMAIN}/register
     ports:
@@ -117,6 +118,8 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env.production}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env.production}
       KEYCLOAK_USERS_FILE: docker/keycloak/users-prod.json
+      # The redirect URI names the API version the backend serves.
+      API_VERSION: ${API_VERSION:-v1}
       BMS_PUBLIC_URL: https://${BMS_DOMAIN}
       BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
       BMS_ADMIN_USERNAME: ${BMS_ADMIN_USERNAME:?set BMS_ADMIN_USERNAME in .env.production}
@@ -136,6 +139,8 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
+      # The API is served at /api/${API_VERSION}; the frontend is built with the same.
+      BMS_API_VERSION: ${API_VERSION:-v1}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-bms}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-bms}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
@@ -169,6 +174,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Baked into the bundle. Must match the backend's BMS_API_VERSION above.
+        API_VERSION: ${API_VERSION:-v1}
     restart: unless-stopped
     logging: *logging
     environment:

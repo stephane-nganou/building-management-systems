@@ -3,6 +3,7 @@ package com.bms.i18n;
 import java.util.UUID;
 
 import com.bms.support.AbstractIntegrationTest;
+import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     void anErrorIsWordedInEnglishWhenNoLanguageIsAskedFor() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/buildings/" + missing).with(OWNER))
+        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Building " + missing + " was not found"));
     }
@@ -42,7 +43,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     void anErrorIsWordedInFrenchWhenTheCallerAsksForIt() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/buildings/" + missing).with(OWNER)
+        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "fr"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("L’immeuble " + missing + " est introuvable"));
@@ -52,7 +53,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     void anErrorIsWordedInGermanWhenTheCallerAsksForIt() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/buildings/" + missing).with(OWNER)
+        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "de-DE"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Das Gebäude " + missing + " wurde nicht gefunden"));
@@ -63,7 +64,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     void anUnsupportedLanguageFallsBackToEnglish() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/buildings/" + missing).with(OWNER)
+        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "es-ES"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Building " + missing + " was not found"));
@@ -80,12 +81,12 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
                  "issueDate":"2026-02-01","dueDate":"2026-02-15"}
                 """.formatted(tenant);
 
-        mockMvc.perform(post("/api/invoices").with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "fr")
+        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "fr")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value("Une facture Eau froide demande au moins une ligne"));
 
-        mockMvc.perform(post("/api/invoices").with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "de")
+        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "de")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value("Eine Rechnung über Kaltwasser braucht mindestens eine Position"));
@@ -105,7 +106,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
                 {"tenantId":"%s","type":"RENT","periodStart":"2026-03-01","periodEnd":"2026-03-31",
                  "issueDate":"2026-03-01","dueDate":"2026-03-15"}
                 """.formatted(tenant);
-        String created = mockMvc.perform(post("/api/invoices").with(OWNER)
+        String created = mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "de")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
@@ -142,7 +143,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
                 {"tenantId":"%s","type":"RENT","periodStart":"2026-03-01","periodEnd":"2026-03-31",
                  "issueDate":"2026-03-01","dueDate":"2026-03-15"}
                 """.formatted(tenant);
-        String created = mockMvc.perform(post("/api/invoices").with(OWNER)
+        String created = mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "fr")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
@@ -171,7 +172,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String pdfText(String invoiceId, String language) throws Exception {
-        byte[] pdf = mockMvc.perform(get("/api/invoices/" + invoiceId + "/pdf").with(OWNER)
+        byte[] pdf = mockMvc.perform(get(Api.path("/invoices/") + invoiceId + "/pdf").with(OWNER)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, language))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();

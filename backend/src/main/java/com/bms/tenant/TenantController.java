@@ -26,28 +26,28 @@ public class TenantController {
         this.tenants = tenants;
     }
 
-    @GetMapping("/api/tenants")
+    @GetMapping("/tenants")
     public List<TenantResponse> list(@RequestParam(required = false) UUID apartmentId) {
         return apartmentId == null ? tenants.listAll() : tenants.listForApartment(apartmentId);
     }
 
-    @GetMapping("/api/tenants/{id}")
+    @GetMapping("/tenants/{id}")
     public TenantResponse get(@PathVariable UUID id) {
         return tenants.get(id);
     }
 
-    @PostMapping("/api/apartments/{apartmentId}/tenants")
+    @PostMapping("/apartments/{apartmentId}/tenants")
     @ResponseStatus(HttpStatus.CREATED)
     public TenantResponse create(@PathVariable UUID apartmentId, @Valid @RequestBody TenantRequest request) {
         return tenants.create(apartmentId, request);
     }
 
-    @PutMapping("/api/tenants/{id}")
+    @PutMapping("/tenants/{id}")
     public TenantResponse update(@PathVariable UUID id, @Valid @RequestBody TenantRequest request) {
         return tenants.update(id, request);
     }
 
-    @DeleteMapping("/api/tenants/{id}")
+    @DeleteMapping("/tenants/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         tenants.delete(id);

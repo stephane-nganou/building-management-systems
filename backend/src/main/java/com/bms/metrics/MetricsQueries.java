@@ -136,10 +136,14 @@ class MetricsQueries {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+    /**
+     * Matched by the route's end, so every API version counts, and the days
+     * stored before the version was in the path (BM-35) too.
+     */
     Map<LocalDate, Long> pdfDownloads(LocalDate from) {
         return perDay("""
                 select day, sum(requests) from api_stat_daily
-                where day >= :from and method = 'GET' and route = '/api/invoices/{id}/pdf' and status = 200
+                where day >= :from and method = 'GET' and route like '%/invoices/{id}/pdf' and status = 200
                 group by day""", from);
     }
 
