@@ -12,12 +12,14 @@ import com.bms.user.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -56,8 +58,9 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void onlyAnAdministratorReachesTheAdminApi() throws Exception {
-        mockMvc.perform(get(Api.path("/admin/accounts")).with(OWNER)).andExpect(status().isForbidden());
-        mockMvc.perform(get(Api.path("/admin/accounts")).with(ASSISTANT)).andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(get(Api.path("/admin/accounts")).with(OWNER)), HttpStatus.FORBIDDEN, "forbidden");
+        assertRefused(mockMvc.perform(get(Api.path("/admin/accounts")).with(ASSISTANT)),
+                HttpStatus.FORBIDDEN, "forbidden");
         mockMvc.perform(get(Api.path("/admin/accounts")).with(ADMIN)).andExpect(status().isOk());
     }
 
@@ -121,13 +124,11 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void aPeriodCannotEndBeforeItStarts() throws Exception {
-        mockMvc.perform(post(Api.path("/admin/accounts/") + owner.getId() + "/periods").with(ADMIN)
+        assertRefused(mockMvc.perform(post(Api.path("/admin/accounts/") + owner.getId() + "/periods").with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"startsOn":"2026-05-01","endsOn":"2026-04-30"}
-                                """))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("A period cannot end before it starts"));
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "subscription_range");
     }
 
     @Test
@@ -164,7 +165,8 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUSPENDED"));
         verify(keycloak).setEnabled("owner-a", false);
-        mockMvc.perform(get(Api.path("/buildings")).with(OWNER)).andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings")).with(OWNER)),
+                HttpStatus.FORBIDDEN, "account_suspended");
 
         mockMvc.perform(delete(Api.path("/admin/accounts/") + owner.getId() + "/suspension").with(ADMIN))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
@@ -176,7 +178,7 @@ class AdminAccountIntegrationTest extends AbstractIntegrationTest {
     void anAssistantIsNotAnAccountTheAdministratorManages() throws Exception {
         AppUser assistant = users.findByKeycloakId("assistant-a").orElseThrow();
 
-        mockMvc.perform(post(Api.path("/admin/accounts/") + assistant.getId() + "/suspension").with(ADMIN))
-                .andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(post(Api.path("/admin/accounts/") + assistant.getId() + "/suspension").with(ADMIN)),
+                HttpStatus.NOT_FOUND, "account_not_found");
     }
 }

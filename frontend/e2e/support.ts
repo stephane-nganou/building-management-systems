@@ -1,4 +1,4 @@
-import { Page, Response, expect } from '@playwright/test';
+import { APIResponse, Page, Response, expect } from '@playwright/test';
 
 /**
  * Where the stack under test serves its API: the same API_VERSION the stack was
@@ -133,4 +133,31 @@ export async function signOut(page: Page): Promise<void> {
  */
 export async function expectNavLabels(page: Page, labels: string[]): Promise<void> {
   await expect(page.locator('aside.spine nav a')).toHaveText(labels);
+}
+
+/** Clicks EN, FR or DE in the language switcher, on the sidebar or a gate page. */
+export async function switchLanguage(page: Page, language: 'en' | 'fr' | 'de'): Promise<void> {
+  await page.getByRole('button', { name: language.toUpperCase(), exact: true }).click();
+}
+
+/**
+ * Calls the API as the signed in owner, through the same session and CSRF
+ * cookie the application itself uses, and expects it to succeed.
+ */
+export async function callApi(
+  page: Page,
+  method: 'POST' | 'DELETE',
+  path: string,
+  data?: object,
+): Promise<APIResponse> {
+  const token = (await page.context().cookies()).find(
+    (cookie) => cookie.name === 'XSRF-TOKEN',
+  )!.value;
+  const response = await page.request.fetch(path, {
+    method,
+    data,
+    headers: { 'X-XSRF-TOKEN': token },
+  });
+  expect(response.ok(), `${method} ${path} answered ${response.status()}`).toBeTruthy();
+  return response;
 }

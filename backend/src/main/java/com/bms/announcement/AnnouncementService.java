@@ -2,11 +2,13 @@ package com.bms.announcement;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.announcement.dto.AnnouncementRequest;
 import com.bms.announcement.dto.AnnouncementResponse;
-import com.bms.common.exception.NotFoundException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +58,7 @@ public class AnnouncementService {
     }
 
     private Announcement require(UUID id) {
-        return announcements.findById(id).orElseThrow(() -> NotFoundException.of("error.notFound.announcement", id));
+        return announcements.findById(id)
+                .orElseThrow(() -> new ApiException(ErrorCode.ANNOUNCEMENT_NOT_FOUND, Map.of("id", id)));
     }
 }

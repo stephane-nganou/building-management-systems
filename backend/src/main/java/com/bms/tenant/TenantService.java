@@ -1,6 +1,7 @@
 package com.bms.tenant;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.access.AccessControl;
@@ -8,8 +9,8 @@ import com.bms.access.Permission;
 import com.bms.apartment.Apartment;
 import com.bms.apartment.ApartmentService;
 import com.bms.apartment.ApartmentStatus;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
 import com.bms.tenant.dto.TenantRequest;
@@ -57,7 +58,7 @@ public class TenantService {
         Apartment apartment = apartments.require(apartmentId, Permission.TENANT_WRITE);
         validateLease(request);
         if (request.active() && tenants.existsByApartmentIdAndActiveTrue(apartmentId)) {
-            throw new ValidationException("error.tenant.activeExists");
+            throw new ApiException(ErrorCode.TENANT_ACTIVE_EXISTS);
         }
         Tenant tenant = new Tenant(apartment, request.firstName(), request.lastName(), request.email(),
                 request.phone(), request.leaseStart(), request.leaseEnd(), request.deposit());
@@ -85,7 +86,7 @@ public class TenantService {
     public void delete(UUID id) {
         Tenant tenant = require(id, Permission.TENANT_WRITE);
         if (invoices.existsByTenantIdAndStatusNot(tenant.getId(), InvoiceStatus.DRAFT)) {
-            throw new ValidationException("error.tenant.hasIssuedInvoices");
+            throw new ApiException(ErrorCode.TENANT_HAS_ISSUED_INVOICES);
         }
         invoices.deleteDraftsOfTenant(tenant.getId());
         tenants.delete(tenant);
@@ -94,14 +95,14 @@ public class TenantService {
     @Transactional(readOnly = true)
     public Tenant require(UUID id, Permission permission) {
         Tenant tenant = tenants.findByIdAndApartmentBuildingOwnerIdIn(id, accessControl.accessibleOwnerIds(permission))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.tenant", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND, Map.of("id", id)));
         accessControl.requireWritable(permission, tenant.getApartment().getBuilding().getOwner());
         return tenant;
     }
 
     private void validateLease(TenantRequest request) {
         if (request.leaseEnd() != null && request.leaseEnd().isBefore(request.leaseStart())) {
-            throw new ValidationException("error.tenant.leaseOrder");
+            throw new ApiException(ErrorCode.TENANT_LEASE_ORDER);
         }
     }
 }

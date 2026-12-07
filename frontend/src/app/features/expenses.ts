@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ApartmentsApi, BuildingsApi, ExpensesApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Expense, ExpenseCategory } from '../core/models';
 import { ConfirmService } from '../shared/confirm';
@@ -13,7 +14,7 @@ import { IconButton } from '../shared/icon-button';
 import { Pager, stepBackFromEmptyPage } from '../shared/pager';
 import { DayPipe, LabelPipe, MoneyPipe, totalsByCurrency } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 const CATEGORIES: ExpenseCategory[] = [
   'MAINTENANCE',
@@ -48,7 +49,7 @@ const blank = (buildingId: string): ExpenseForm => ({
 
 @Component({
   selector: 'bms-expenses',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, Pager, MoneyPipe, DayPipe, LabelPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, Pager, MoneyPipe, DayPipe, LabelPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -161,12 +162,12 @@ const blank = (buildingId: string): ExpenseForm => ({
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
-      <bms-dialog [heading]="(editingId() ? 'expenses.editTitle' : 'expenses.add') | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="(editingId() ? 'expenses.editTitle' : 'expenses.add') | t" [error]="error() | refusal" (closed)="cancel()">
         <div class="grid-2">
           <div class="field">
             <label for="building">{{ 'common.building' | t }}</label>
@@ -243,7 +244,7 @@ export class ExpensesPage {
   protected readonly to = signal(new Date().toISOString().slice(0, 10));
   protected readonly editing = signal(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected form: ExpenseForm = blank('');
 
   protected readonly buildings = rxResource({
@@ -336,7 +337,7 @@ export class ExpensesPage {
         this.expenses.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('expenses.saveFailed')),
+        this.error.set(refusal(response, 'expenses.saveFailed')),
     });
   }
 
@@ -350,7 +351,7 @@ export class ExpensesPage {
         this.expenses.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('expenses.deleteFailed')),
+        this.error.set(refusal(response, 'expenses.deleteFailed')),
     });
   }
 }

@@ -1,6 +1,7 @@
 package com.bms.admin;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.access.AssistantAssignmentRepository;
@@ -9,7 +10,8 @@ import com.bms.admin.dto.OwnerRequest;
 import com.bms.admin.dto.PeriodRequest;
 import com.bms.admin.dto.PeriodResponse;
 import com.bms.building.BuildingRepository;
-import com.bms.common.exception.NotFoundException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.identity.AccountService;
 import com.bms.subscription.SubscriptionService;
 import com.bms.subscription.SubscriptionStatus;
@@ -82,7 +84,7 @@ public class AdminAccountService {
     private AppUser requireOwner(UUID id) {
         return users.findById(id)
                 .filter(user -> subscriptions.isOwner(user.getId()))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.account", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_FOUND, Map.of("id", id)));
     }
 
     private AccountResponse toResponse(AppUser owner, String temporaryPassword) {

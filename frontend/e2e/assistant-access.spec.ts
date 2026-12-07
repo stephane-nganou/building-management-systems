@@ -8,6 +8,7 @@ import {
   signIn,
   signOut,
   submitSignIn,
+  switchLanguage,
   uniqueEmail,
 } from './support';
 
@@ -54,4 +55,36 @@ test('an owner creates an assistant who then sees only what they were granted', 
   await expect(page).toHaveURL(/\/expenses$/);
   await page.goto('/assistants');
   await expect(page).toHaveURL(/\/expenses$/);
+});
+
+/** The refusal is a code; each language words it, in the dialog that caused it. */
+test('an owner is told in each language that they cannot be their own assistant', async ({
+  page,
+}) => {
+  await openSignIn(page);
+  await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+  await page.getByRole('link', { name: 'Assistants' }).click();
+
+  for (const [language, add, cancel, refusal] of [
+    ['en', 'Add assistant', 'Cancel', 'You cannot add yourself as an assistant.'],
+    ['fr', 'Ajouter un assistant', 'Annuler', 'Vous ne pouvez pas vous ajouter comme assistant.'],
+    [
+      'de',
+      'Assistenz hinzufügen',
+      'Abbrechen',
+      'Sie können sich nicht selbst als Assistenz hinzufügen.',
+    ],
+  ] as const) {
+    await switchLanguage(page, language);
+    await page.getByRole('button', { name: add }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('#firstName').fill('Olga');
+    await dialog.locator('#lastName').fill('Owner');
+    await dialog.locator('#email').fill('owner@bms.local');
+    await dialog.getByRole('checkbox').first().check();
+    await dialog.locator('button.primary').click();
+
+    await expect(dialog.getByRole('alert')).toHaveText(refusal);
+    await dialog.getByRole('button', { name: cancel, exact: true }).click();
+  }
 });

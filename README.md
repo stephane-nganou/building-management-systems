@@ -53,8 +53,9 @@ and a self-signed invoice signing certificate; production refuses both.
 A schema change is a new Flyway migration in
 `backend/src/main/resources/db/migration/`, forward only
 (`docs/CONVENTIONS.md`, Backend). A new word goes into
-`frontend/src/app/i18n/en.ts` (and French, German); a new API message into
-`backend/src/main/resources/messages.properties` (and `_fr`, `_de`).
+`frontend/src/app/i18n/en.ts` (and French, German); a new refusal into
+`ErrorCode`, `i18n/error-codes.json` and `errors.<code>` in the three
+dictionaries (`docs/BACKEND_ARCHITECTURE.md`, section 4).
 
 ## Test
 

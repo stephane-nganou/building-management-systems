@@ -12,11 +12,14 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,9 +51,9 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
                  "description":"Roof repair"}
                 """.formatted(building);
 
-        mockMvc.perform(post(Api.path("/expenses")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.amount").exists());
+        assertRefused(mockMvc.perform(post(Api.path("/expenses")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body)),
+                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("amount")));
     }
 
     @Test
@@ -65,17 +68,16 @@ class InputLimitsIntegrationTest extends AbstractIntegrationTest {
                  "issueDate":"2026-02-01","dueDate":"2026-02-15","lines":[%s]}
                 """.formatted(tenant, lines);
 
-        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.lines").exists());
+        assertRefused(mockMvc.perform(post(Api.path("/invoices")).with(OWNER).contentType(MediaType.APPLICATION_JSON).content(body)),
+                HttpStatus.UNPROCESSABLE_CONTENT, "validation_error")
+                .andExpect(jsonPath("$.error.fields[*].loc[1]").value(hasItem("lines")));
     }
 
     @Test
     void aReportCoversAtMostAYear() throws Exception {
-        mockMvc.perform(get(Api.path("/reports/profit-loss"))
-                        .param("from", "2025-01-01").param("to", "2026-01-01").with(OWNER))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("A report covers at most one year."));
+        assertRefused(mockMvc.perform(get(Api.path("/reports/profit-loss"))
+                        .param("from", "2025-01-01").param("to", "2026-01-01").with(OWNER)),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "report_range_too_long");
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.bms.user;
 
-import com.bms.common.exception.AccessDeniedForResourceException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -23,7 +24,7 @@ public class PasswordChangeInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (currentUser.mustChangePassword()) {
-            throw new AccessDeniedForResourceException("error.password.mustChange");
+            throw new ApiException(ErrorCode.PASSWORD_MUST_CHANGE);
         }
         return true;
     }

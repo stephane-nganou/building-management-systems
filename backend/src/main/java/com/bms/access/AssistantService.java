@@ -1,14 +1,15 @@
 package com.bms.access;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import com.bms.access.dto.AssistantRequest;
 import com.bms.access.dto.AssistantResponse;
 import com.bms.access.dto.PermissionsRequest;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.identity.AccountService;
 import com.bms.user.AppUser;
 import com.bms.user.AppUserRepository;
@@ -65,10 +66,10 @@ public class AssistantService {
      */
     private AppUser existingAssistant(AppUser owner, AppUser account) {
         if (account.getId().equals(owner.getId())) {
-            throw new ValidationException("error.assistant.self");
+            throw new ApiException(ErrorCode.ASSISTANT_SELF);
         }
         if (!account.isAssistant()) {
-            throw new ValidationException("error.assistant.notAssistant");
+            throw new ApiException(ErrorCode.ASSISTANT_NOT_ASSISTANT);
         }
         return account;
     }
@@ -100,7 +101,7 @@ public class AssistantService {
         AssistantAssignment assignment = require(assignmentId);
         AppUser assistant = assignment.getAssistant();
         if (!assistant.isAssistant() || !assignment.getOwner().getId().equals(assistant.getCreatedByOwnerId())) {
-            throw new ValidationException("error.assistant.notManaged");
+            throw new ApiException(ErrorCode.ASSISTANT_NOT_MANAGED);
         }
         return AssistantResponse.from(assignment, accounts.resetPassword(assistant));
     }
@@ -131,9 +132,9 @@ public class AssistantService {
 
     private AssistantAssignment requireOwn(UUID assignmentId) {
         AssistantAssignment assignment = assignments.findById(assignmentId)
-                .orElseThrow(() -> NotFoundException.of("error.notFound.assistant", assignmentId));
+                .orElseThrow(() -> new ApiException(ErrorCode.ASSISTANT_NOT_FOUND, Map.of("id", assignmentId)));
         if (!assignment.getOwner().getId().equals(currentUser.requireId())) {
-            throw NotFoundException.of("error.notFound.assistant", assignmentId);
+            throw new ApiException(ErrorCode.ASSISTANT_NOT_FOUND, Map.of("id", assignmentId));
         }
         return assignment;
     }

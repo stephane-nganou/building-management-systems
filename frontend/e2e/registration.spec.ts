@@ -6,6 +6,7 @@ import {
   openSignIn,
   signIn,
   submitSignIn,
+  switchLanguage,
   uniqueEmail,
 } from './support';
 
@@ -97,7 +98,13 @@ test.describe('registration', () => {
       if (attempt === 1) {
         await expect(page.getByRole('heading', { name: /your account is ready/i })).toBeVisible();
       } else {
-        await expect(page.locator('.notice')).toContainText(`already exists for ${email}`);
+        // The refusal is kept as a code, so it follows the language without a new request.
+        const notice = page.getByRole('alert');
+        await expect(notice).toHaveText(`An account already exists for ${email}.`);
+        await switchLanguage(page, 'fr');
+        await expect(notice).toHaveText(`Un compte existe déjà pour ${email}.`);
+        await switchLanguage(page, 'de');
+        await expect(notice).toHaveText(`Für ${email} gibt es bereits ein Konto.`);
       }
     }
   });

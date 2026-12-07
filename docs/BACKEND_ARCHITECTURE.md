@@ -136,7 +136,8 @@ an account still holding a handed over password everything but `/me` and
 `/auth/password`; changing it needs the current one, checked by signing in
 through `bms-password-check`, a client that does nothing else.
 `SuspensionInterceptor` refuses a suspended account everything but `/me`.
-Both are interceptors (`WebConfig`), so the refusal is translated.
+Both are interceptors (`WebConfig`), so the refusal is answered in the error
+envelope, which a filter would bypass.
 
 **The realm.** `docker/keycloak/realm-bms.json` holds the realm, its roles, the
 clients and the service account, secrets and redirect URIs as `${NAME:default}`
@@ -148,24 +149,44 @@ missing roles and seeded users added (never replaced), clients replaced. The
 login theme `docker/keycloak/themes/bms` restyles `keycloak.v2` and links to
 the app's own registration page.
 
-## 4. Errors (BM-4, BM-14)
+## 4. Errors (BM-4, BM-14, BM-36)
 
-Every refusal is an exception carrying a message code and its arguments
-(`LocalizedException`), and `ApiExceptionHandler` renders it as an RFC 7807
-`ProblemDetail` whose `detail` is the sentence in the request's language:
+Every refusal is one envelope, as in A-Shop and HMS:
 
-| Exception | Status |
+```json
+{"error": {"code": "building_not_found", "message": "Building not found", "id": "..."}}
+```
+
+The **code** is the contract: lower-case, stable, never given a new meaning
+once released. The **message** is English, for developers, and never shown to
+a user; the client words the code itself (`errors.<code>` in `i18n/en.ts`,
+`fr.ts`, `de.ts`). Anything else the refusal names (an `id`, an `email`, a
+`label`, a `permission`) sits beside the code. Every code, with its status and
+message, is one `ErrorCode` constant; `frontend/src/app/i18n/error-codes.json`
+is the client's copy, kept equal by `ErrorCodesFileTest`.
+
+| Raised | Answer |
 |---|---|
-| `NotFoundException` | 404 |
-| `AccessDeniedForResourceException` | 403 (a read only owner's data, a suspended account) |
-| `ValidationException` | 422 |
-| `TooManyRequestsException` | 429 |
-| `IdentityProviderException` | 502, the reason logged, a neutral message sent |
-| `MethodArgumentNotValidException` | 400, with `fieldErrors` |
+| `ApiException(ErrorCode, extras)` | the code's status, the code, the extras |
+| `IdentityProviderException` | 502 `identity_provider_unavailable`, the reason logged only |
+| Bean validation (`@Valid`) | 422 `validation_error`, `fields: [{"loc": ["body", "<field>"], "msg", "type"}]` (HMS's shape) |
+| Spring MVC's own (`ResponseEntityExceptionHandler`) | its status, kept: 400 `bad_request`, 404 `not_found`, 405 `method_not_allowed` (with `Allow`), 406, 413, 415, 503 |
+| Not signed in (Spring Security) | 401 `not_signed_in`, with `WWW-Authenticate` |
+| Role or forgery token refused (Spring Security), method security | 403 `forbidden` |
+| `REGISTRATION_TOO_MANY` | 429, with `Retry-After` in seconds |
+| Anything else | 500 `internal_error`, logged with its trace, never echoed |
 
-The screens show `detail`. Phase 4 of `REFACTORING.md` (BM-36) replaces this
-with the siblings' envelope, `{"error": {"code", "message"}}`, the code stable
-and translated by the client.
+`ApiExceptionHandler` extends `ResponseEntityExceptionHandler` and overrides
+`handleExceptionInternal`, so a wrong method stays a 405 rather than falling
+into the catch-all (`REFACTORING.md` finding 6). Spring Security refuses before
+any controller, so its two handlers write the same envelope through
+`ErrorEnvelopeWriter`. A test asserts a refusal with
+`support/Refusals.assertRefused(result, status, code)`; `ErrorEnvelopeTest`
+covers each row once.
+
+A new refusal is an `ErrorCode` constant, a line in `error-codes.json`, and
+`errors.<code>` in the three dictionaries; the tests on both sides fail until
+all are there.
 
 ## 5. Lists (BM-24)
 
@@ -185,7 +206,7 @@ tie-break, `400 invalid_sort` otherwise, and the client's pager reading it.
 
 `RegistrationRateLimit`, an interceptor on `POST /auth/register`, allows 5
 sign ups per client address per hour (`bms.registration.max-per-hour`), then
-answers 429, translated like every other refusal. The counts live in memory,
+answers 429 `registration_too_many`, with `Retry-After` in seconds. The counts live in memory,
 which holds for one backend replica only. Sign in attempts are Keycloak's to
 limit (brute force protection, section 3).
 

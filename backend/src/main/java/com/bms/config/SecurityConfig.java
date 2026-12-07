@@ -2,6 +2,8 @@ package com.bms.config;
 
 import java.util.List;
 
+import com.bms.common.exception.ErrorCode;
+import com.bms.common.exception.ErrorEnvelopeWriter;
 import com.bms.metrics.ActivityRecorder;
 import com.bms.user.CurrentUserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,14 +12,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -84,7 +86,9 @@ public class SecurityConfig {
                                             KeycloakAuthoritiesMapper authoritiesMapper,
                                             ClientRegistrationRepository clients,
                                             CurrentUserService currentUser,
-                                            ActivityRecorder activity) throws Exception {
+                                            ActivityRecorder activity,
+                                            ErrorEnvelopeWriter errorWriter) throws Exception {
+        AuthenticationEntryPoint notSignedIn = notSignedIn(errorWriter);
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository())
@@ -108,7 +112,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, api.path("/buildings")).hasRole("OWNER")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(notSignedIn)
+                        .accessDeniedHandler((request, response, denied) ->
+                                errorWriter.write(response, ErrorCode.FORBIDDEN)))
                 .addFilterBefore(new LoginReturnPathFilter(authorizationBaseUri),
                         OAuth2AuthorizationRequestRedirectFilter.class)
                 .oauth2Login(login -> login
@@ -130,8 +136,21 @@ public class SecurityConfig {
                                 .matcher(HttpMethod.GET, logoutUri))
                         .logoutSuccessHandler(logoutSuccessHandler(clients)))
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(notSignedIn)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
         return http.build();
+    }
+
+    /**
+     * A 401 with a body: the bearer entry point sets the status and its
+     * {@code WWW-Authenticate} header, the envelope follows.
+     */
+    private static AuthenticationEntryPoint notSignedIn(ErrorEnvelopeWriter errorWriter) {
+        BearerTokenAuthenticationEntryPoint bearer = new BearerTokenAuthenticationEntryPoint();
+        return (request, response, failure) -> {
+            bearer.commence(request, response, failure);
+            errorWriter.write(response, ErrorCode.NOT_SIGNED_IN);
+        };
     }
 
     /** The scheme is case insensitive, as the bearer token resolver reads it. */

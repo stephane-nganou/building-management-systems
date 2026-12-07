@@ -12,8 +12,8 @@ import com.bms.apartment.ApartmentRepository;
 import com.bms.apartment.BuildingApartmentCount;
 import com.bms.building.dto.BuildingRequest;
 import com.bms.building.dto.BuildingResponse;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.expense.ExpenseRepository;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
@@ -85,10 +85,10 @@ public class BuildingService {
     public void delete(UUID id) {
         Building building = require(id, Permission.BUILDING_WRITE);
         if (invoices.existsByApartmentBuildingIdAndStatusNot(building.getId(), InvoiceStatus.DRAFT)) {
-            throw new ValidationException("error.building.hasIssuedInvoices");
+            throw new ApiException(ErrorCode.BUILDING_HAS_ISSUED_INVOICES);
         }
         if (expenses.existsByBuildingId(building.getId())) {
-            throw new ValidationException("error.building.hasExpenses");
+            throw new ApiException(ErrorCode.BUILDING_HAS_EXPENSES);
         }
         invoices.deleteDraftsOfBuilding(building.getId());
         buildings.delete(building);
@@ -98,7 +98,7 @@ public class BuildingService {
     @Transactional(readOnly = true)
     public Building require(UUID id, Permission permission) {
         Building building = buildings.findByIdAndOwnerIdIn(id, accessControl.accessibleOwnerIds(permission))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.building", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.BUILDING_NOT_FOUND, Map.of("id", id)));
         accessControl.requireWritable(permission, building.getOwner());
         return building;
     }

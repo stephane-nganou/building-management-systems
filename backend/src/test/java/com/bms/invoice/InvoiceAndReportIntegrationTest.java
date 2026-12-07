@@ -5,9 +5,11 @@ import com.bms.support.Api;
 import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -50,9 +52,9 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
                  "issueDate":"2026-02-01","dueDate":"2026-02-15"}
                 """.formatted(tenant);
 
-        mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isUnprocessableEntity());
+        assertRefused(mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body)),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "invoice_lines_required");
     }
 
     @Test
@@ -114,8 +116,8 @@ class InvoiceAndReportIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void reportRejectsAnInvertedDateRange() throws Exception {
-        mockMvc.perform(get(Api.path("/reports/profit-loss"))
-                        .param("from", "2026-12-31").param("to", "2026-01-01").with(OWNER))
-                .andExpect(status().isUnprocessableEntity());
+        assertRefused(mockMvc.perform(get(Api.path("/reports/profit-loss"))
+                        .param("from", "2026-12-31").param("to", "2026-01-01").with(OWNER)),
+                                HttpStatus.UNPROCESSABLE_CONTENT, "report_date_order");
     }
 }

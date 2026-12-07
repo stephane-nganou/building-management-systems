@@ -4,8 +4,9 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.common.exception.IdentityProviderException;
-import com.bms.common.exception.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
@@ -115,9 +116,9 @@ public class KeycloakAdminClient {
             return;
         }
         if (ACCOUNT_NOT_SET_UP.equals(error.get("error_description"))) {
-            throw new ValidationException("error.password.accountNotReady");
+            throw new ApiException(ErrorCode.PASSWORD_ACCOUNT_NOT_READY);
         }
-        throw new ValidationException("error.password.current");
+        throw new ApiException(ErrorCode.PASSWORD_CURRENT);
     }
 
     private void endSession(String refreshToken) {
@@ -170,7 +171,7 @@ public class KeycloakAdminClient {
                         "credentials", List.of(Map.of("type", "password", "value", password, "temporary", false))))
                 .exchange((request, response) -> {
                     if (response.getStatusCode().value() == 409) {
-                        throw new ValidationException("error.account.exists", email);
+                        throw new ApiException(ErrorCode.ACCOUNT_EXISTS, Map.of("email", email));
                     }
                     failOnPasswordPolicy(response.getStatusCode());
                     failOnError(response.getStatusCode(), "create the account");
@@ -207,7 +208,7 @@ public class KeycloakAdminClient {
      */
     private void failOnPasswordPolicy(HttpStatusCode status) {
         if (status.value() == 400) {
-            throw new ValidationException("error.password.policy");
+            throw new ApiException(ErrorCode.PASSWORD_POLICY);
         }
     }
 

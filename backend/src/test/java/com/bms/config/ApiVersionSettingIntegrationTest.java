@@ -2,10 +2,12 @@ package com.bms.config;
 
 import com.bms.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -21,7 +23,8 @@ class ApiVersionSettingIntegrationTest extends AbstractIntegrationTest {
     @Test
     void theApiMovesWithTheSetting() throws Exception {
         mockMvc.perform(get(V2.path("/me")).with(OWNER)).andExpect(status().isOk());
-        mockMvc.perform(get(new ApiVersion("v1").path("/me")).with(OWNER)).andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get(new ApiVersion("v1").path("/me")).with(OWNER)),
+                HttpStatus.NOT_FOUND, "not_found");
     }
 
     @Test
@@ -33,6 +36,6 @@ class ApiVersionSettingIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void theRoleRulesMoveWithIt() throws Exception {
-        mockMvc.perform(get(V2.path("/admin/accounts")).with(OWNER)).andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(get(V2.path("/admin/accounts")).with(OWNER)), HttpStatus.FORBIDDEN, "forbidden");
     }
 }

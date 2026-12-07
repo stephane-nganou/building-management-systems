@@ -8,7 +8,8 @@ import java.util.List;
 import com.bms.apartment.Apartment;
 import com.bms.common.BaseEntity;
 import com.bms.common.CurrencyCode;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.tenant.Tenant;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -77,10 +78,10 @@ public class Invoice extends BaseEntity {
                    LocalDate periodStart, LocalDate periodEnd, LocalDate issueDate, LocalDate dueDate, String notes,
                    CurrencyCode currency) {
         if (periodEnd.isBefore(periodStart)) {
-            throw new ValidationException("error.invoice.periodOrder");
+            throw new ApiException(ErrorCode.INVOICE_PERIOD_ORDER);
         }
         if (dueDate.isBefore(issueDate)) {
-            throw new ValidationException("error.invoice.dueBeforeIssue");
+            throw new ApiException(ErrorCode.INVOICE_DUE_BEFORE_ISSUE);
         }
         this.apartment = apartment;
         this.tenant = tenant;
@@ -108,7 +109,7 @@ public class Invoice extends BaseEntity {
      */
     public void transitionTo(InvoiceStatus target) {
         if (!status.canBecome(target)) {
-            throw new ValidationException("error.invoice.transition");
+            throw new ApiException(ErrorCode.INVOICE_TRANSITION);
         }
         this.status = target;
     }

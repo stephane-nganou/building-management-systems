@@ -8,6 +8,7 @@ import com.bms.support.ScenarioBuilder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -15,6 +16,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import static com.bms.support.Jwts.asAdmin;
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -74,13 +76,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Hauptstrasse 1"));
 
         // Writing needs BUILDING_WRITE, which was not granted.
-        mockMvc.perform(post(Api.path("/buildings/") + building + "/apartments").with(ASSISTANT)
+        assertRefused(mockMvc.perform(post(Api.path("/buildings/") + building + "/apartments").with(ASSISTANT)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"label":"2B","rooms":2,"bedrooms":1,"bathrooms":1,"kitchens":1,"toilets":1,
                                  "baseRent":700.00,"utilitiesAdvance":100.00,"status":"VACANT"}
-                                """))
-                .andExpect(status().isNotFound());
+                                """)), HttpStatus.NOT_FOUND, "building_not_found");
     }
 
     @Test
@@ -113,8 +114,8 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                         .delete(Api.path("/assistants/") + assignmentId).with(OWNER))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT))
-                .andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)),
+                HttpStatus.NOT_FOUND, "building_not_found");
     }
 
     @Test
@@ -177,14 +178,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
     void ownerCannotAddThemselfAsAssistant() throws Exception {
         mockMvc.perform(get(Api.path("/me")).with(OWNER)).andExpect(status().isOk());
 
-        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
+        assertRefused(mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"owner-a@example.com","firstName":"Olivia","lastName":"Owner",
                                  "permissions":["BUILDING_READ"]}
-                                """))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.detail").value("You cannot add yourself as an assistant"));
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "assistant_self");
     }
 
     /**
@@ -218,13 +217,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get(Api.path("/me")).with(asUser("owner-b", "owner-b@example.com")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
+        assertRefused(mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"owner-b@example.com","firstName":"Bob","lastName":"Owner",
                                  "permissions":["BUILDING_READ"]}
-                                """))
-                .andExpect(status().isUnprocessableEntity());
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "assistant_not_assistant");
     }
 
     /** The administrator is not an assistant either. */
@@ -234,13 +232,12 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get(Api.path("/me")).with(asAdmin("admin-a", "admin-a@example.com")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
+        assertRefused(mockMvc.perform(post(Api.path("/assistants")).with(OWNER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"admin-a@example.com","firstName":"Ada","lastName":"Admin",
                                  "permissions":["BUILDING_READ"]}
-                                """))
-                .andExpect(status().isUnprocessableEntity());
+                                """)), HttpStatus.UNPROCESSABLE_CONTENT, "assistant_not_assistant");
     }
 
     /**
@@ -256,7 +253,7 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         String assignmentId = JsonPath.read(assistants, "$[0].id");
 
-        mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER))
-                .andExpect(status().isUnprocessableEntity());
+        assertRefused(mockMvc.perform(post(Api.path("/assistants/") + assignmentId + "/password").with(OWNER)),
+                HttpStatus.UNPROCESSABLE_CONTENT, "assistant_not_managed");
     }
 }

@@ -3,14 +3,14 @@ import { FormsModule } from '@angular/forms';
 
 import { AuthApi } from '../core/api';
 import { AuthService } from '../core/auth';
-import { TranslationService } from '../core/i18n';
+import { Refusal, refusal } from '../core/api-error';
 import { acceptablePassword } from '../core/password-rule';
 import { Gate } from '../shared/gate';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 @Component({
   selector: 'bms-register',
-  imports: [FormsModule, Gate, TranslatePipe],
+  imports: [FormsModule, Gate, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <bms-gate>
@@ -63,7 +63,7 @@ import { TranslatePipe } from '../shared/translate.pipe';
         </div>
 
         @if (error()) {
-          <p class="notice" role="alert">{{ error() }}</p>
+          <p class="notice" role="alert">{{ error() | refusal }}</p>
         }
 
         <div class="gate-actions">
@@ -81,11 +81,10 @@ import { TranslatePipe } from '../shared/translate.pipe';
 export class RegisterPage {
   private api = inject(AuthApi);
   private auth = inject(AuthService);
-  private i18n = inject(TranslationService);
 
   protected readonly saving = signal(false);
   protected readonly registered = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
 
   protected firstName = '';
   protected lastName = '';
@@ -119,7 +118,7 @@ export class RegisterPage {
         },
         error: (response) => {
           this.saving.set(false);
-          this.error.set(response?.error?.detail ?? this.i18n.translate('register.failed'));
+          this.error.set(refusal(response, 'register.failed'));
         },
       });
   }

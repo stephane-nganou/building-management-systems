@@ -1,6 +1,7 @@
 package com.bms.expense;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.access.AccessControl;
@@ -9,8 +10,8 @@ import com.bms.apartment.Apartment;
 import com.bms.apartment.ApartmentService;
 import com.bms.building.Building;
 import com.bms.building.BuildingService;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.expense.dto.ExpenseRequest;
 import com.bms.expense.dto.ExpenseResponse;
 import org.springframework.data.domain.Page;
@@ -74,7 +75,7 @@ public class ExpenseService {
 
     private Expense require(UUID id, Permission permission) {
         Expense expense = expenses.findByIdAndBuildingOwnerIdIn(id, accessControl.accessibleOwnerIds(permission))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.expense", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.EXPENSE_NOT_FOUND, Map.of("id", id)));
         accessControl.requireWritable(permission, expense.getBuilding().getOwner());
         return expense;
     }
@@ -86,7 +87,7 @@ public class ExpenseService {
         }
         Apartment apartment = apartments.require(request.apartmentId(), Permission.EXPENSE_WRITE);
         if (!apartment.getBuilding().getId().equals(building.getId())) {
-            throw new ValidationException("error.expense.apartmentNotInBuilding");
+            throw new ApiException(ErrorCode.EXPENSE_APARTMENT_NOT_IN_BUILDING);
         }
         return apartment;
     }

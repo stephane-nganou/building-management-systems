@@ -1,6 +1,7 @@
 package com.bms.apartment;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bms.access.AccessControl;
@@ -9,8 +10,8 @@ import com.bms.apartment.dto.ApartmentRequest;
 import com.bms.apartment.dto.ApartmentResponse;
 import com.bms.building.Building;
 import com.bms.building.BuildingService;
-import com.bms.common.exception.NotFoundException;
-import com.bms.common.exception.ValidationException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.invoice.InvoiceRepository;
 import com.bms.invoice.InvoiceStatus;
 import org.springframework.stereotype.Service;
@@ -55,7 +56,7 @@ public class ApartmentService {
     public ApartmentResponse create(UUID buildingId, ApartmentRequest request) {
         Building building = buildings.require(buildingId, Permission.APARTMENT_WRITE);
         if (apartments.existsByBuildingIdAndLabelIgnoreCase(buildingId, request.label())) {
-            throw new ValidationException("error.apartment.duplicateLabel", request.label());
+            throw new ApiException(ErrorCode.APARTMENT_DUPLICATE_LABEL, Map.of("label", request.label()));
         }
         Apartment apartment = new Apartment(building, request.label(), request.floor(), request.sizeSqm(),
                 layoutOf(request), request.baseRent(), request.utilitiesAdvance(), request.status());
@@ -68,7 +69,7 @@ public class ApartmentService {
         boolean labelChanged = !apartment.getLabel().equalsIgnoreCase(request.label());
         if (labelChanged
                 && apartments.existsByBuildingIdAndLabelIgnoreCase(apartment.getBuilding().getId(), request.label())) {
-            throw new ValidationException("error.apartment.duplicateLabel", request.label());
+            throw new ApiException(ErrorCode.APARTMENT_DUPLICATE_LABEL, Map.of("label", request.label()));
         }
         apartment.update(request.label(), request.floor(), request.sizeSqm(), layoutOf(request),
                 request.baseRent(), request.utilitiesAdvance(), request.status());
@@ -83,7 +84,7 @@ public class ApartmentService {
     public void delete(UUID id) {
         Apartment apartment = require(id, Permission.APARTMENT_WRITE);
         if (invoices.existsByApartmentIdAndStatusNot(apartment.getId(), InvoiceStatus.DRAFT)) {
-            throw new ValidationException("error.apartment.hasIssuedInvoices");
+            throw new ApiException(ErrorCode.APARTMENT_HAS_ISSUED_INVOICES);
         }
         invoices.deleteDraftsOfApartment(apartment.getId());
         apartments.delete(apartment);
@@ -92,7 +93,7 @@ public class ApartmentService {
     @Transactional(readOnly = true)
     public Apartment require(UUID id, Permission permission) {
         Apartment apartment = apartments.findByIdAndBuildingOwnerIdIn(id, accessControl.accessibleOwnerIds(permission))
-                .orElseThrow(() -> NotFoundException.of("error.notFound.apartment", id));
+                .orElseThrow(() -> new ApiException(ErrorCode.APARTMENT_NOT_FOUND, Map.of("id", id)));
         accessControl.requireWritable(permission, apartment.getBuilding().getOwner());
         return apartment;
     }

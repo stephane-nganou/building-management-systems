@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { AssistantsApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Assistant, Permission } from '../core/models';
 import { ConfirmService } from '../shared/confirm';
@@ -12,11 +13,11 @@ import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { LabelPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 @Component({
   selector: 'bms-assistants',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, LabelPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, LabelPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -89,7 +90,7 @@ import { TranslatePipe } from '../shared/translate.pipe';
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
@@ -119,7 +120,7 @@ import { TranslatePipe } from '../shared/translate.pipe';
     }
 
     @if (editing()) {
-      <bms-dialog [heading]="(editingId() ? 'assistants.editTitle' : 'assistants.add') | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="(editingId() ? 'assistants.editTitle' : 'assistants.add') | t" [error]="error() | refusal" (closed)="cancel()">
         @if (!editingId()) {
           <div class="field">
             <label for="firstName">{{ 'common.firstName' | t }}</label>
@@ -174,7 +175,7 @@ export class AssistantsPage {
 
   protected readonly editing = signal(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected readonly selected = signal(new Set<Permission>());
   protected readonly issued = signal<Assistant | null>(null);
 
@@ -245,7 +246,7 @@ export class AssistantsPage {
         this.assistants.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('assistants.saveFailed')),
+        this.error.set(refusal(response, 'assistants.saveFailed')),
     });
   }
 
@@ -257,7 +258,7 @@ export class AssistantsPage {
       },
       error: (response) =>
         this.error.set(
-          response?.error?.detail ?? this.i18n.translate('assistants.resetFailed', { name: assistant.name }),
+          refusal(response, 'assistants.resetFailed', { name: assistant.name }),
         ),
     });
   }
@@ -293,7 +294,7 @@ export class AssistantsPage {
       },
       error: (response) =>
         this.error.set(
-          response?.error?.detail ?? this.i18n.translate('assistants.removeFailed', { name: assistant.name }),
+          refusal(response, 'assistants.removeFailed', { name: assistant.name }),
         ),
     });
   }

@@ -1,6 +1,15 @@
 import { Page, expect, test } from '@playwright/test';
 
-import { DEMO_OWNER, expectNavLabels, openSignIn, signIn } from './support';
+import {
+  API,
+  DEMO_OWNER,
+  callApi,
+  expectNavLabels,
+  openSignIn,
+  registerOwner,
+  signIn,
+  switchLanguage,
+} from './support';
 
 const ENGLISH = [
   'Overview',
@@ -35,15 +44,6 @@ const GERMAN = [
   'Assistenz',
 ];
 
-/** The EN, FR and DE buttons in the sidebar. */
-function switcher(page: Page) {
-  return {
-    en: page.getByRole('button', { name: 'EN', exact: true }),
-    fr: page.getByRole('button', { name: 'FR', exact: true }),
-    de: page.getByRole('button', { name: 'DE', exact: true }),
-  };
-}
-
 test.describe('language', () => {
   test('the whole app switches to French and stays there', async ({ page }) => {
     await openSignIn(page);
@@ -51,7 +51,7 @@ test.describe('language', () => {
 
     await expectNavLabels(page, ENGLISH);
 
-    await switcher(page).fr.click();
+    await switchLanguage(page, 'fr');
 
     // Navigation, headings and the footer all follow, without a reload.
     await expectNavLabels(page, FRENCH);
@@ -68,7 +68,7 @@ test.describe('language', () => {
     await page.reload();
     await expectNavLabels(page, FRENCH);
 
-    await switcher(page).en.click();
+    await switchLanguage(page, 'en');
     await expectNavLabels(page, ENGLISH);
   });
 
@@ -76,7 +76,7 @@ test.describe('language', () => {
     await openSignIn(page);
     await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
 
-    await switcher(page).de.click();
+    await switchLanguage(page, 'de');
 
     await expectNavLabels(page, GERMAN);
     await expect(page.locator('.spine-foot .role')).toHaveText(/eigentümer/i);
@@ -86,11 +86,31 @@ test.describe('language', () => {
     await page.locator('aside.spine').getByRole('link', { name: 'Gebäude' }).click();
     await expect(page.getByRole('button', { name: 'Gebäude anlegen' }).first()).toBeVisible();
 
-    await switcher(page).en.click();
+    await switchLanguage(page, 'en');
     await expectNavLabels(page, ENGLISH);
   });
 
   /** The sign in page is Keycloak's, so it takes realm, theme and backend together to speak German. */
+  /** The acceptance case of BM-36: the API sends a code, the German words are the app's. */
+  test('a German owner reads in German that a building is gone', async ({ page }) => {
+    await registerOwner(page, 'gone-de');
+    const created = await callApi(page, 'POST', `${API}/buildings`, {
+      name: 'Weg 1',
+      currency: 'EUR',
+    });
+    const building = (await created.json()).id;
+
+    await switchLanguage(page, 'de');
+    await page.locator('aside.spine').getByRole('link', { name: 'Gebäude' }).click();
+    await expect(page.getByRole('cell', { name: 'Weg 1' })).toBeVisible();
+
+    await callApi(page, 'DELETE', `${API}/buildings/${building}`);
+    await page.getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Das Gebäude wurde nicht gefunden.');
+  });
+
   test('a German visitor signs in on a German page', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'de-DE' });
     const page = await context.newPage();

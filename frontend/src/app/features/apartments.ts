@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ApartmentsApi, BuildingsApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Apartment, ApartmentStatus } from '../core/models';
 import { ConfirmService } from '../shared/confirm';
@@ -12,7 +13,7 @@ import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { LabelPipe, MoneyPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 const STATUSES: ApartmentStatus[] = ['VACANT', 'OCCUPIED', 'MAINTENANCE'];
 
@@ -46,7 +47,7 @@ const blank = (): ApartmentForm => ({
 
 @Component({
   selector: 'bms-apartments',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, LabelPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, LabelPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -140,12 +141,12 @@ const blank = (): ApartmentForm => ({
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
-      <bms-dialog [heading]="(editingId() ? 'apartments.editTitle' : 'apartments.add') | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="(editingId() ? 'apartments.editTitle' : 'apartments.add') | t" [error]="error() | refusal" (closed)="cancel()">
         @if (!editingId()) {
           <div class="field">
             <label for="building">{{ 'common.building' | t }}</label>
@@ -232,7 +233,7 @@ export class ApartmentsPage {
   protected readonly buildingFilter = signal('');
   protected readonly editing = signal(false);
   protected readonly editingId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected form: ApartmentForm = blank();
   protected targetBuildingId = '';
 
@@ -295,7 +296,7 @@ export class ApartmentsPage {
         this.buildings.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('apartments.saveFailed')),
+        this.error.set(refusal(response, 'apartments.saveFailed')),
     });
   }
 
@@ -311,7 +312,7 @@ export class ApartmentsPage {
       },
       error: (response) =>
         this.error.set(
-          response?.error?.detail ?? this.i18n.translate('apartments.deleteFailed', { label: apartment.label }),
+          refusal(response, 'apartments.deleteFailed', { label: apartment.label }),
         ),
     });
   }

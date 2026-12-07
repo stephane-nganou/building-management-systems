@@ -3,9 +3,11 @@ package com.bms.config;
 import com.bms.support.AbstractIntegrationTest;
 import com.bms.support.Api;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -23,8 +25,7 @@ class ApiVersionIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void theApiNoLongerAnswersWithoutIt() throws Exception {
-        mockMvc.perform(get("/api/me").with(OWNER))
-                .andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get("/api/me").with(OWNER)), HttpStatus.NOT_FOUND, "not_found");
     }
 
     @Test

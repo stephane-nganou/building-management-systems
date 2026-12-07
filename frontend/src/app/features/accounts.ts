@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { AdminApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Account, SubscriptionStatus } from '../core/models';
 import { MessageKey } from '../i18n/en';
@@ -14,7 +15,7 @@ import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { DayPipe, LabelPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 const STATUSES: SubscriptionStatus[] = ['ACTIVE', 'EXPIRED', 'SUSPENDED'];
 
@@ -26,7 +27,7 @@ function shift(iso: string, years: number, days: number): string {
 /** The service's customers: every owner, where their subscription stands, and what can be done about it. */
 @Component({
   selector: 'bms-accounts',
-  imports: [FormsModule, Dialog, Icon, IconButton, DayPipe, LabelPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Icon, IconButton, DayPipe, LabelPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -107,12 +108,12 @@ function shift(iso: string, years: number, days: number): string {
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (creating()) {
-      <bms-dialog [heading]="'accounts.add' | t" [error]="error()" (closed)="creating.set(false)">
+      <bms-dialog [heading]="'accounts.add' | t" [error]="error() | refusal" (closed)="creating.set(false)">
         <div class="field">
           <label for="firstName">{{ 'common.firstName' | t }}</label>
           <input id="firstName" [(ngModel)]="firstName" />
@@ -161,7 +162,7 @@ function shift(iso: string, years: number, days: number): string {
     @if (managing(); as account) {
       <bms-dialog
         [heading]="'accounts.subscriptionOf' | t: { name: account.name }"
-        [error]="error()"
+        [error]="error() | refusal"
         (closed)="managing.set(null)"
       >
         @if (periods.hasValue()) {
@@ -219,7 +220,7 @@ export class AccountsPage {
 
   protected readonly statuses = STATUSES;
   protected readonly filterStatus = signal<SubscriptionStatus | ''>('');
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected readonly creating = signal(false);
   protected readonly issued = signal<Account | null>(null);
   protected readonly managing = signal<Account | null>(null);
@@ -334,5 +335,5 @@ export class AccountsPage {
   }
 
   private readonly failed = (response: HttpErrorResponse): void =>
-    this.error.set(response.error?.detail ?? this.i18n.translate('accounts.saveFailed'));
+    this.error.set(refusal(response, 'accounts.saveFailed'));
 }

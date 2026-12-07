@@ -1,5 +1,6 @@
 package com.bms.i18n;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.bms.support.AbstractIntegrationTest;
@@ -8,11 +9,13 @@ import com.bms.support.ScenarioBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static com.bms.support.Jwts.asUser;
 import static com.bms.support.Pdfs.text;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,8 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The API answers in the language the caller asked for. The frontend sends
- * `Accept-Language` on every request, so this is the whole of what it needs.
+ * What the server writes itself (generated lines, the PDF) follows
+ * `Accept-Language`. A refusal does not: it is a code, which the client
+ * translates.
  */
 class LanguageIntegrationTest extends AbstractIntegrationTest {
 
@@ -31,65 +35,15 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     private ScenarioBuilder scenario;
 
     @Test
-    void anErrorIsWordedInEnglishWhenNoLanguageIsAskedFor() throws Exception {
+    void aRefusalIsTheSameCodeAndEnglishMessageInEveryLanguage() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Building " + missing + " was not found"));
-    }
-
-    @Test
-    void anErrorIsWordedInFrenchWhenTheCallerAsksForIt() throws Exception {
-        UUID missing = UUID.randomUUID();
-
-        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
-                        .header(HttpHeaders.ACCEPT_LANGUAGE, "fr"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("L’immeuble " + missing + " est introuvable"));
-    }
-
-    @Test
-    void anErrorIsWordedInGermanWhenTheCallerAsksForIt() throws Exception {
-        UUID missing = UUID.randomUUID();
-
-        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
-                        .header(HttpHeaders.ACCEPT_LANGUAGE, "de-DE"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Das Gebäude " + missing + " wurde nicht gefunden"));
-    }
-
-    /** A language we do not speak falls back to English rather than to a half translated page. */
-    @Test
-    void anUnsupportedLanguageFallsBackToEnglish() throws Exception {
-        UUID missing = UUID.randomUUID();
-
-        mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
-                        .header(HttpHeaders.ACCEPT_LANGUAGE, "es-ES"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Building " + missing + " was not found"));
-    }
-
-    @Test
-    void aBusinessRuleIsWordedInFrenchToo() throws Exception {
-        String building = scenario.createBuilding(OWNER, "Hauptstrasse 1");
-        String apartment = scenario.createApartment(OWNER, building, "1A", "850.00");
-        String tenant = scenario.createTenant(OWNER, apartment, "Meier");
-
-        String body = """
-                {"tenantId":"%s","type":"COLD_WATER","periodStart":"2026-02-01","periodEnd":"2026-02-28",
-                 "issueDate":"2026-02-01","dueDate":"2026-02-15"}
-                """.formatted(tenant);
-
-        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "fr")
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("Une facture Eau froide demande au moins une ligne"));
-
-        mockMvc.perform(post(Api.path("/invoices")).with(OWNER).header(HttpHeaders.ACCEPT_LANGUAGE, "de")
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("Eine Rechnung über Kaltwasser braucht mindestens eine Position"));
+        for (String language : List.of("en", "fr", "de-DE", "es-ES")) {
+            assertRefused(mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
+                            .header(HttpHeaders.ACCEPT_LANGUAGE, language)), HttpStatus.NOT_FOUND, "building_not_found")
+                    .andExpect(jsonPath("$.error.message").value("Building not found"))
+                    .andExpect(jsonPath("$.error.id").value(missing.toString()));
+        }
     }
 
     /**

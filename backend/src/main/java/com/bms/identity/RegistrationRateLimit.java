@@ -6,10 +6,12 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.bms.common.exception.TooManyRequestsException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -50,7 +52,9 @@ public class RegistrationRateLimit implements HandlerInterceptor {
         Window window = windows.compute(request.getRemoteAddr(),
                 (address, current) -> current == null || current.endedBy(now) ? new Window(now, 1) : current.next());
         if (window.count() > maxPerWindow) {
-            throw new TooManyRequestsException("error.registration.tooMany");
+            // Set before the throw: the handler keeps headers already on the response.
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(window.secondsLeft(now)));
+            throw new ApiException(ErrorCode.REGISTRATION_TOO_MANY);
         }
         return true;
     }
@@ -59,6 +63,10 @@ public class RegistrationRateLimit implements HandlerInterceptor {
 
         boolean endedBy(Instant now) {
             return !now.isBefore(start.plus(WINDOW));
+        }
+
+        long secondsLeft(Instant now) {
+            return Duration.between(now, start.plus(WINDOW)).toSeconds();
         }
 
         Window next() {

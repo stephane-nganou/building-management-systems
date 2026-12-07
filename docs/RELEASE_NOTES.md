@@ -34,6 +34,15 @@ only, so going back is safe only when the release ran none.
   includes the days before. **The operator must**: rebuild the frontend with
   the backend (`scripts/start-prod.sh` does both); `keycloak-sync` moves the
   redirect URI on start. A phone client calling `/api/...` must add `/v1`.
+- Every refusal is one envelope with a stable code (BM-36):
+  `{"error": {"code", "message", ...}}` replaces `ProblemDetail`, and the
+  client words the code in English, French or German, so a message now
+  follows a language switch. Bean validation answers 422 `validation_error`
+  (was 400 with `fieldErrors`); a request with nobody signed in gets a body,
+  401 `not_signed_in`; a rate limited sign up sends `Retry-After`. The
+  backend no longer translates refusals. **The operator must**: rebuild the
+  frontend with the backend (`scripts/start-prod.sh` does both). A phone
+  client reads `error.code` instead of `detail`.
 
 ## v1.0.0 - 2026-10-07
 

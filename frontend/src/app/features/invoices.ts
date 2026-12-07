@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { BuildingsApi, InvoicesApi, TenantsApi } from '../core/api';
+import { Refusal, refusal } from '../core/api-error';
 import { TranslationService } from '../core/i18n';
 import { Invoice, InvoiceStatus, InvoiceType } from '../core/models';
 import { MessageKey } from '../i18n/en';
@@ -14,7 +15,7 @@ import { IconButton } from '../shared/icon-button';
 import { Pager, stepBackFromEmptyPage } from '../shared/pager';
 import { DayPipe, LabelPipe, MoneyPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
-import { TranslatePipe } from '../shared/translate.pipe';
+import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 const STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'PAID', 'CANCELLED'];
 const TYPES: InvoiceType[] = ['RENT', 'COLD_WATER'];
@@ -62,7 +63,7 @@ const blank = (): InvoiceForm => {
 
 @Component({
   selector: 'bms-invoices',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, Pager, MoneyPipe, DayPipe, LabelPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, Pager, MoneyPipe, DayPipe, LabelPipe, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -188,12 +189,12 @@ const blank = (): InvoiceForm => {
       }
 
       @if (error()) {
-        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() }}</p>
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
       }
     </section>
 
     @if (editing()) {
-      <bms-dialog [heading]="'invoices.add' | t" [error]="error()" (closed)="cancel()">
+      <bms-dialog [heading]="'invoices.add' | t" [error]="error() | refusal" (closed)="cancel()">
         <div class="grid-2">
           <div class="field">
             <label for="tenant">{{ 'invoices.tenant' | t }}</label>
@@ -291,7 +292,7 @@ export class InvoicesPage {
   protected readonly filterBuilding = signal('');
   protected readonly filterStatus = signal<InvoiceStatus | ''>('');
   protected readonly editing = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Refusal | null>(null);
   protected form: InvoiceForm = blank();
 
   protected readonly buildings = rxResource({
@@ -354,7 +355,7 @@ export class InvoicesPage {
         this.invoices.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('invoices.createFailed')),
+        this.error.set(refusal(response, 'invoices.createFailed')),
     });
   }
 
@@ -368,7 +369,7 @@ export class InvoicesPage {
         this.invoices.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('invoices.statusFailed')),
+        this.error.set(refusal(response, 'invoices.statusFailed')),
     });
   }
 
@@ -382,7 +383,7 @@ export class InvoicesPage {
         this.invoices.reload();
       },
       error: (response) =>
-        this.error.set(response?.error?.detail ?? this.i18n.translate('invoices.deleteFailed')),
+        this.error.set(refusal(response, 'invoices.deleteFailed')),
     });
   }
 
@@ -396,7 +397,7 @@ export class InvoicesPage {
         link.click();
         URL.revokeObjectURL(url);
       },
-      error: () => this.error.set(this.i18n.translate('invoices.pdfFailed')),
+      error: () => this.error.set({ key: 'invoices.pdfFailed' }),
     });
   }
 }

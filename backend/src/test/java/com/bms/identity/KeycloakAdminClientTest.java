@@ -2,8 +2,9 @@ package com.bms.identity;
 
 import java.util.Map;
 
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.common.exception.IdentityProviderException;
-import com.bms.common.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -129,8 +130,8 @@ class KeycloakAdminClientTest {
         KeycloakAdminClient client = new KeycloakAdminClient(builder.build(), PROPERTIES);
 
         assertThatThrownBy(() -> client.verifyPassword("someone@example.com", "not-it"))
-                .isInstanceOf(ValidationException.class)
-                .extracting("code").isEqualTo("error.password.current");
+                .isInstanceOf(ApiException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PASSWORD_CURRENT);
     }
 
     @Test
@@ -177,7 +178,7 @@ class KeycloakAdminClientTest {
         KeycloakAdminClient client = new KeycloakAdminClient(builder.build(), PROPERTIES);
 
         assertThatThrownBy(() -> client.verifyPassword("someone@example.com", "the-right-one"))
-                .isInstanceOf(ValidationException.class)
-                .extracting("code").isEqualTo("error.password.accountNotReady");
+                .isInstanceOf(ApiException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PASSWORD_ACCOUNT_NOT_READY);
     }
 }

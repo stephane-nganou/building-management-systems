@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import static com.bms.support.Jwts.asAssistant;
 import static com.bms.support.Jwts.asUser;
+import static com.bms.support.Refusals.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,7 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
 
-    private static final String EXPIRED = "The subscription has expired. The data can be read but no longer changed.";
 
     private static final RequestPostProcessor OWNER = asUser("owner-a", "owner-a@example.com");
     private static final RequestPostProcessor OTHER_OWNER = asUser("owner-b", "owner-b@example.com");
@@ -81,9 +82,7 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
             if (ALLOWED_WHILE_EXPIRED.contains(write.route())) {
                 continue;
             }
-            mockMvc.perform(write.toRequest().with(OWNER))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.detail").value(EXPIRED));
+            assertRefused(mockMvc.perform(write.toRequest().with(OWNER)), HttpStatus.FORBIDDEN, "subscription_expired");
         }
     }
 
@@ -118,9 +117,8 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
         testData.expire("owner-a");
 
         mockMvc.perform(get(Api.path("/invoices/") + invoice + "/pdf").with(ASSISTANT)).andExpect(status().isOk());
-        mockMvc.perform(buildingUpdate(building).with(ASSISTANT))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value(EXPIRED));
+        assertRefused(mockMvc.perform(buildingUpdate(building).with(ASSISTANT)),
+                HttpStatus.FORBIDDEN, "subscription_expired");
     }
 
     /** The lapse is per owner: the same assistant still works for someone who is paid up. */
@@ -131,7 +129,8 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
         testData.expire("owner-a");
 
         mockMvc.perform(buildingUpdate(otherBuilding).with(ASSISTANT)).andExpect(status().isOk());
-        mockMvc.perform(buildingUpdate(building).with(ASSISTANT)).andExpect(status().isForbidden());
+        assertRefused(mockMvc.perform(buildingUpdate(building).with(ASSISTANT)),
+                HttpStatus.FORBIDDEN, "subscription_expired");
     }
 
     /** Suspension closes the owner's data to their assistants too, reads included (BM-23). */
@@ -139,8 +138,10 @@ class ReadOnlyIntegrationTest extends AbstractIntegrationTest {
     void aSuspendedOwnersDataIsClosedToTheirAssistant() throws Exception {
         testData.suspend("owner-a");
 
-        mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)).andExpect(status().isNotFound());
-        mockMvc.perform(buildingUpdate(building).with(ASSISTANT)).andExpect(status().isNotFound());
+        assertRefused(mockMvc.perform(get(Api.path("/buildings/") + building).with(ASSISTANT)),
+                HttpStatus.NOT_FOUND, "building_not_found");
+        assertRefused(mockMvc.perform(buildingUpdate(building).with(ASSISTANT)),
+                HttpStatus.NOT_FOUND, "building_not_found");
     }
 
     private List<Write> writes() {

@@ -2,9 +2,11 @@ package com.bms.access;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-import com.bms.common.exception.AccessDeniedForResourceException;
+import com.bms.common.exception.ApiException;
+import com.bms.common.exception.ErrorCode;
 import com.bms.subscription.SubscriptionService;
 import com.bms.user.AppUser;
 import com.bms.user.CurrentUserService;
@@ -44,7 +46,7 @@ public class AccessControl {
     @Transactional(readOnly = true)
     public void require(UUID ownerId, Permission permission) {
         if (!canAccess(ownerId, permission)) {
-            throw new AccessDeniedForResourceException("error.accessDenied", permission);
+            throw new ApiException(ErrorCode.ACCESS_DENIED, Map.of("permission", permission));
         }
     }
 
@@ -59,8 +61,8 @@ public class AccessControl {
     @Transactional(readOnly = true)
     public void requireWritable(AppUser owner) {
         switch (subscriptions.status(owner)) {
-            case SUSPENDED -> throw new AccessDeniedForResourceException("error.account.suspended");
-            case EXPIRED -> throw new AccessDeniedForResourceException("error.subscription.expired");
+            case SUSPENDED -> throw new ApiException(ErrorCode.ACCOUNT_SUSPENDED);
+            case EXPIRED -> throw new ApiException(ErrorCode.SUBSCRIPTION_EXPIRED);
             case ACTIVE -> {
             }
         }
