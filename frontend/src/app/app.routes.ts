@@ -29,7 +29,7 @@ export const routes: Routes = [
   {
     path: 'suspended',
     canMatch: [suspendedGuard],
-    loadComponent: () => import('./features/suspended').then((m) => m.SuspendedPage),
+    loadComponent: () => import('./features/suspended/suspended-page').then((m) => m.SuspendedPage),
   },
   {
     path: 'dashboard',
