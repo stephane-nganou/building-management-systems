@@ -95,7 +95,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     canMatch: [visitorGuard],
-    loadComponent: () => import('./features/home').then((m) => m.HomePage),
+    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
   },
   {
     path: '',

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthService } from '../core/auth';
-import { HomePage } from './home';
+import { AuthService } from '../../core/auth';
+import { HomePage } from './home-page';
 import { CONTACTS } from './home-content';
 
 const signIn = vi.fn();

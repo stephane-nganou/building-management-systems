@@ -1,6 +1,6 @@
-import { MessageKey } from '../i18n/en';
-import { Unit } from '../core/facade';
-import { IconName } from '../core/icon';
+import { MessageKey } from '../../i18n/en';
+import { Unit } from '../../core/facade';
+import { IconName } from '../../core/icon';
 
 /** One way to reach us. */
 export interface Contact {
