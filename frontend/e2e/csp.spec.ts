@@ -4,9 +4,9 @@ import { DEMO_OWNER, openSignIn, signIn } from './support';
 
 /**
  * The page is served with a strict Content-Security-Policy, and the app runs
- * under it untouched. A violation here most likely means the inline theme
- * script in index.html changed without its hash in nginx.conf.template, or a
- * build step started emitting inline handlers again.
+ * under it untouched. A violation here most likely means an inline script
+ * came back into index.html, or a build step started emitting inline
+ * handlers again.
  */
 test('the app runs under its content security policy without a violation', async ({ page }) => {
   const violations: string[] = [];
@@ -28,7 +28,7 @@ test('the app runs under its content security policy without a violation', async
   }
   await page.reload();
   await expect(page.locator('aside.spine')).toBeVisible();
-  // The inline script ran: the theme was set before Angular started.
+  // preboot.js ran: the theme was set before Angular started.
   await expect(page.locator('html')).toHaveAttribute('data-theme', /.+/);
 
   expect(violations).toEqual([]);

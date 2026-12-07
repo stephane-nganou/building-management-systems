@@ -27,6 +27,21 @@ test.describe('theme', () => {
     await expect(html).toHaveAttribute('data-theme', 'classic');
   });
 
+  test('the stored theme and language are set before the app starts', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('bms.theme', 'ocean');
+      localStorage.setItem('bms.language', 'de');
+    });
+    // Without the app, only public/preboot.js can have set them.
+    await page.route(/\/main-[\w-]+\.js$/, (route) => route.abort());
+
+    await page.goto('/');
+
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', 'ocean');
+    await expect(html).toHaveAttribute('lang', 'de');
+  });
+
   test('a visitor can choose one before signing up', async ({ page }) => {
     await page.goto('/register');
 
