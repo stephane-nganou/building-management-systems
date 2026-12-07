@@ -69,7 +69,7 @@ export const routes: Routes = [
   {
     path: 'assistants',
     canMatch: [authGuard, ownerGuard],
-    loadComponent: () => import('./features/assistants').then((m) => m.AssistantsPage),
+    loadComponent: () => import('./features/assistants/assistants-page').then((m) => m.AssistantsPage),
   },
   {
     path: 'accounts',
