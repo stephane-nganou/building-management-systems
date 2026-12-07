@@ -13,7 +13,7 @@ function initialTheme(): Theme {
 
 /**
  * How the app looks. The stylesheets do the work: this only names the theme
- * on the root element, where `themes.css` picks it up, and remembers it in
+ * on the root element, where a `_theme-<name>.scss` picks it up, and remembers it in
  * this browser.
  */
 @Injectable({ providedIn: 'root' })
