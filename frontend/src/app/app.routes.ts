@@ -59,7 +59,7 @@ export const routes: Routes = [
   {
     path: 'invoices',
     canMatch: [authGuard, permissionGuard('INVOICE_READ')],
-    loadComponent: () => import('./features/invoices').then((m) => m.InvoicesPage),
+    loadComponent: () => import('./features/invoices/invoices-page').then((m) => m.InvoicesPage),
   },
   {
     path: 'reports',
