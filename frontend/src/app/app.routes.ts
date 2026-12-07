@@ -64,7 +64,7 @@ export const routes: Routes = [
   {
     path: 'reports',
     canMatch: [authGuard, permissionGuard('REPORT_READ')],
-    loadComponent: () => import('./features/reports').then((m) => m.ReportsPage),
+    loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
   },
   {
     path: 'assistants',
