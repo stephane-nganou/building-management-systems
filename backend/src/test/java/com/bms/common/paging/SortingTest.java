@@ -47,8 +47,8 @@ class SortingTest {
     void inMemoryTheSameOrderHoldsAndTheTiebreakSettlesEqualRows() {
         record Row(String email, int id) { }
         Sorting byEmail = Sorting.of("email", "email");
-        Comparator<Row> comparator = byEmail.comparator("-email",
-                Map.of("email", Comparator.comparing(Row::email)), Comparator.comparing(Row::id));
+        Comparator<Row> comparator = byEmail.comparator("-email", Map.of("email", Comparator.comparing(Row::email)))
+                .thenComparing(Row::id);
 
         List<Row> sorted = List.of(new Row("a", 2), new Row("b", 3), new Row("b", 1)).stream()
                 .sorted(comparator).toList();

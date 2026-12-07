@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 
@@ -12,6 +12,7 @@ import { Facade } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { LabelPipe, MoneyPipe } from '../shared/money.pipe';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
@@ -47,7 +48,7 @@ const blank = (): ApartmentForm => ({
 
 @Component({
   selector: 'bms-apartments',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, LabelPipe, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, MoneyPipe, LabelPipe, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -84,7 +85,7 @@ const blank = (): ApartmentForm => ({
             <p>{{ 'apartments.needBuildingBody' | t }}</p>
           </div>
         </div>
-      } @else if (apartments.hasValue() && apartments.value()!.length === 0) {
+      } @else if (apartments.hasValue() && apartments.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -113,7 +114,7 @@ const blank = (): ApartmentForm => ({
               </tr>
             </thead>
             <tbody>
-              @for (apartment of apartments.value(); track apartment.id) {
+              @for (apartment of apartments.value()!.items; track apartment.id) {
                 <tr>
                   <td class="strong">{{ apartment.label }}</td>
                   <td class="muted">{{ apartment.buildingName }}</td>
@@ -138,6 +139,7 @@ const blank = (): ApartmentForm => ({
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="apartments.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -242,11 +244,13 @@ export class ApartmentsPage {
     defaultValue: [],
   });
 
+  /** Back to the first page whenever the building filter changes. */
+  protected readonly offset = linkedSignal({ source: this.buildingFilter, computation: () => 0 });
   protected readonly apartments = rxResource({
-    params: () => ({ buildingId: this.buildingFilter() }),
-    stream: ({ params }) => this.api.list(params.buildingId || undefined),
+    params: () => ({ buildingId: this.buildingFilter(), offset: this.offset() }),
+    stream: ({ params }) =>
+      this.api.page(params.buildingId || undefined, { offset: params.offset }),
   });
-
   protected hasBuildings(): boolean {
     return this.buildings.value().length > 0;
   }

@@ -1465,3 +1465,110 @@ kept as plainer than a filtered lookup.
 - Spring Security 7's bearer entry point names RFC 9728 metadata,
   `/.well-known/oauth-protected-resource`, which nginx does not proxy.
 - A phone client reads `error.code` instead of `detail` (`RELEASE_NOTES.md`).
+
+### BM-41 Every list a page - DONE
+
+`PLAN.md` E4.4 and `REFACTORING.md` finding #11: every list the API answers
+is a page in the siblings' contract, `{items, total, limit, offset}`, sorted
+only by names the list allows. Split out of BM-36 to keep that change
+reviewable. Before it, expenses and invoices were Spring `PagedModel`s with
+`sort` ignored, and every other list returned every row.
+
+**Decisions** (put to the user first)
+
+- *A select, the dashboard and a facade still read every row*, a page of 200
+  at a time (`readAll`), so the server never answers an unbounded list.
+  Alternatives: one request of 200 (wrong past 200 rows, silently), or the
+  dashboard's lots and counts moved into `/reports/summary` (out of scope).
+- *A limit out of 1 to 200, or a negative offset, is 422 `validation_error`*,
+  HMS's answer, its `loc` `["query", "limit"]`. Alternatives: clamp, as Spring
+  did, or 400 `bad_request` without the field.
+- *The pager shows the range, "51–100 of 123"*, as HMS's. Alternative: keep
+  "Page 2 of 5".
+- *Every list is a page but `GET /assistants/permissions`*, a fixed enum; the
+  showing announcements and an account's periods are pages too.
+- *Sort names are the answer's camelCase field names* (`-issueDate`), not the
+  ticket's and HMS's snake_case (`-created_at`), since BMS's JSON is camelCase.
+  Following that rule, `createdAt` is not offered: no answer carries it.
+- *Binding*: a validated `@Valid PageQuery` record (the existing
+  `MethodArgumentNotValidException` path) rather than a custom argument
+  resolver; the client keeps `list()` returning every row and adds `page()`,
+  so no select moved. Chosen between two designs, a minimal and a clean one.
+
+**Built**
+
+- `common/paging/`: `PageQuery` (validated, with defaults), `Sorting` (an
+  allow-list per list, the `id` tiebreak, `invalid_sort` with `allowed`, and a
+  comparator for a list sorted in memory), `OffsetPageable` (any offset;
+  `PageRequest` starts only at a multiple of its size), `Paged` (from a Spring
+  `Page`, or cut from a sorted list).
+- Ten list routes take `@Valid PageQuery` and answer `Paged`. Each paged
+  finder sits beside the ordered one the reports and the dashboard still use;
+  the per-parent finders (`findByBuildingId`, `findByApartmentId`) became paged
+  outright. The `order by` left the expense, invoice and showing announcement
+  `@Query`s, since Spring Data appends the sort. Admin accounts are filtered,
+  sorted and cut in memory, as their standing is worked out per owner.
+  `spring.data.web.pageable.max-page-size` is gone, as nothing binds Spring's
+  `Pageable` from a request any more.
+- `ErrorCode.INVALID_SORT` (400), in `error-codes.json` and the three
+  dictionaries. `ApiExceptionHandler` words a field error's `loc` as `body` or
+  `query`, by where it was read.
+- Frontend: `Page<T>` is the new shape; `core/api.ts` has `page()` per list,
+  `list()` through `readAll`, and one `getPage`. `bms-pager` takes the page and
+  an `offset` model, shows the range, hides on a single page and steps back
+  from a page emptied by a delete. All eight list screens page their table; a
+  filter resets the offset through `linkedSignal`. `pager.range` replaces
+  `pager.position`.
+- Tests: `PagingIntegrationTest` (the shape, any offset, past the end, the
+  422s, `invalid_sort`, paging and sort for buildings, apartments, tenants,
+  expenses, invoices and assistants, the same-day tiebreak, and
+  `noRouteAnswersAWholeList` over every route); paging and sort for accounts
+  and periods in `AdminAccountIntegrationTest`, for both announcement lists in
+  `AnnouncementIntegrationTest`; `SortingTest`. The paging cases of
+  `InputLimitsIntegrationTest` moved there. Frontend `pager.spec.ts`,
+  `readAll` in `api.spec.ts`; Playwright `paging.spec.ts`, 51 buildings paged
+  and all 51 in the apartments filter.
+
+**Verified**
+
+- Bite-checks: `OffsetPageable` rounding the offset down to a page start fails
+  the any-offset test; the old `order by` put back in the expense search fails
+  the sort test (`-amount` came out by date); a list route answering a bare
+  list fails `noRouteAnswersAWholeList`; the pager's previous step without its
+  floor, and the pager without its step-back, each fail their spec. Without
+  the `id` tiebreak `SortingTest` fails, but the same-day integration test
+  still passes: Postgres happened to return those rows in a steady order, so
+  the unit test is the guard.
+- Walk on the e2e stack in Playwright's Chromium, screenshots read back: an
+  owner with 51 buildings, 52 apartments and 52 expenses; the buildings
+  screen at 1440 and 390, light and dark, Classic, Magic and Ocean blue,
+  English, French and German (36 views), the pager's range right in each; the
+  dashboard counting all 51 buildings and 52 apartments; expenses' second
+  page, "51–52 of 52", its total marked as the page's; the other list screens
+  and the administrator's accounts and announcements. No request left the
+  origin but the Keycloak sign in.
+- Production build without a budget warning (428 kB initial).
+- Suites: backend 195, frontend unit 112, end to end 31.
+
+**Bugs found**: none in the code. My first `paging.spec.ts` counted 52
+options for 51 buildings: `hasText` is a case-insensitive substring match,
+and "All buildings" matched too; the spec now matches the names exactly.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. No bug, no
+convention broken. Taken: the pager takes the page and owns the step-back (two
+inputs and a line fewer per screen); one `getPage` for the ten page requests;
+`Sorting.orders` and `PageQuery.DEFAULT_LIMIT` private; the comparator leaves
+the tiebreak to its caller; one list of announcement sort names. Left:
+`OffsetPageable`'s length, which is `Pageable`'s.
+
+**Known limitations**
+
+- `readAll` is sequential: an owner with thousands of apartments makes the
+  dashboard ask a page of 200 at a time. Moving the dashboard's lots and
+  counts into `/reports/summary` would end that.
+- Admin accounts still cost a few queries per owner on every page, as the
+  whole list did before; the standing would need a query of its own to page
+  in the database.
+- No screen offers a sort yet; the API takes one.
+- An offset that is a page past the end answers an empty page with the true
+  total, which the pager steps back from; an API client has to do the same.

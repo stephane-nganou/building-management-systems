@@ -11,7 +11,7 @@ import { Dialog } from '../shared/dialog';
 import { Facade } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
-import { Pager, stepBackFromEmptyPage } from '../shared/pager';
+import { Pager } from '../shared/pager';
 import { DayPipe, LabelPipe, MoneyPipe, totalsByCurrency } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
@@ -98,7 +98,7 @@ const blank = (buildingId: string): ExpenseForm => ({
             <p>{{ 'expenses.needBuildingBody' | t }}</p>
           </div>
         </div>
-      } @else if (expenses.hasValue() && expenses.value()!.page.totalElements === 0) {
+      } @else if (expenses.hasValue() && expenses.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -125,7 +125,7 @@ const blank = (buildingId: string): ExpenseForm => ({
               </tr>
             </thead>
             <tbody>
-              @for (expense of expenses.value()!.content; track expense.id) {
+              @for (expense of expenses.value()!.items; track expense.id) {
                 <tr>
                   <td class="muted">{{ expense.incurredOn | day }}</td>
                   <td class="strong">{{ expense.description }}</td>
@@ -158,7 +158,7 @@ const blank = (buildingId: string): ExpenseForm => ({
             </tfoot>
           </table>
         </div>
-        <bms-pager [page]="expenses.value()!.page" (go)="page.set($event)" />
+        <bms-pager [page]="expenses.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -258,7 +258,7 @@ export class ExpensesPage {
   });
 
   /** Back to the first page whenever the filters change. */
-  protected readonly page = linkedSignal({
+  protected readonly offset = linkedSignal({
     source: () => [this.filterBuilding(), this.from(), this.to()],
     computation: () => 0,
   });
@@ -268,28 +268,27 @@ export class ExpensesPage {
       buildingId: this.filterBuilding(),
       from: this.from(),
       to: this.to(),
-      page: this.page(),
+      offset: this.offset(),
     }),
     stream: ({ params }) =>
       this.api.search(
         { buildingId: params.buildingId || undefined, from: params.from, to: params.to },
-        params.page,
+        { offset: params.offset },
       ),
   });
-
-  private readonly emptyPage = stepBackFromEmptyPage(this.page, this.expenses.value);
 
   /**
    * One line per currency: buildings in different countries are never added up.
    * Only the page on screen is added; the profit and loss report covers a period.
    */
   protected readonly totals = computed(() =>
-    totalsByCurrency(this.expenses.value()?.content ?? [], (expense) => expense.amount),
+    totalsByCurrency(this.expenses.value()?.items ?? [], (expense) => expense.amount),
   );
 
-  protected readonly totalLabel = computed(() =>
-    (this.expenses.value()?.page.totalPages ?? 0) > 1 ? 'expenses.pageTotal' : 'common.total',
-  );
+  protected readonly totalLabel = computed(() => {
+    const page = this.expenses.value();
+    return page && page.total > page.items.length ? 'expenses.pageTotal' : 'common.total';
+  });
 
   protected hasBuildings(): boolean {
     return this.buildings.value().length > 0;

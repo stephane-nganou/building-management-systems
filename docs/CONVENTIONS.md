@@ -90,9 +90,18 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   written in, like a typed line; only the wording around them follows the
   reader. (BM-4, `invoice/InvoiceService.java`)
 - **Requests are bounded by their columns**: money `@Digits(10, 2)`, at most 50
-  invoice lines, a report under a year. Invoices and expenses are pages of 50
-  (at most 200) with `sort` ignored; a list that can grow without bound is
-  paged too. (BM-24, `invoice/dto/InvoiceRequest.java`)
+  invoice lines, a report under a year. (BM-24, `invoice/dto/InvoiceRequest.java`)
+- **Every list is a page, `{items, total, limit, offset}`**, never an array: a
+  controller takes `@Valid PageQuery` and answers `Paged`. `limit` is 50 by
+  default and 1 to 200, `offset` 0 or more, else 422 `validation_error` of the
+  query. Only a fixed enum may answer an array; `PagingIntegrationTest` fails
+  on any other route that does. (BM-41, `common/paging/Paged.java`)
+- **A list is sorted only by names it allows**, declared once with
+  `Sorting.of(default, names...)`: the answer's own field names, `-` for
+  descending, the primary key always last. Any other name is 400
+  `invalid_sort` with `allowed`, so no client text reaches the query. A paged
+  `@Query` has no `order by` of its own, since Spring Data appends the sort.
+  (BM-41, `common/paging/Sorting.java`)
 
 ### Access
 
@@ -237,6 +246,12 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `refusal(failure, fallback)` picks `errors.<code>` or the screen's fallback,
   and the `refusal` pipe words it, so it follows a language switch. (BM-36,
   `core/api-error.ts::refusal`)
+- **A table shows a page, a select every row.** An API's `page()` reads one
+  page for a table under `bms-pager`, which steps back from a page emptied by a
+  delete; its `list()` reads every page of 200 through `readAll`, for a select,
+  the dashboard or a facade. A filter resets the offset (`linkedSignal`).
+  `MAX_LIMIT` is kept twice, here and in `PageQuery`. (BM-41,
+  `core/api.ts::readAll`)
 - **An enum label is looked up per family**, never humanised from its value.
   (BM-4, `shared/money.pipe.ts::LabelPipe`)
 - **A bare date is a calendar day**, read as local midnight. (BM-14,

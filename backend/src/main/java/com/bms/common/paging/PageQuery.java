@@ -15,7 +15,7 @@ public record PageQuery(
         @Min(0) Integer offset,
         String sort) {
 
-    public static final int DEFAULT_LIMIT = 50;
+    private static final int DEFAULT_LIMIT = 50;
     public static final int MAX_LIMIT = 200;
 
     public PageQuery {

@@ -43,7 +43,7 @@ public final class Sorting {
     }
 
     /** The order asked for, by the names the API uses; blank means the default. */
-    public List<Sort.Order> orders(String requested) {
+    private List<Sort.Order> orders(String requested) {
         String sort = requested == null || requested.isBlank() ? byDefault : requested;
         List<Sort.Order> orders = new ArrayList<>();
         for (String field : sort.split(",", -1)) {
@@ -60,16 +60,17 @@ public final class Sorting {
         return Sort.by(orders).and(Sort.by(TIEBREAK));
     }
 
-    /** The same order for a list sorted in memory: {@code byName} holds a comparator per allowed name. */
-    public <T> Comparator<T> comparator(String requested, Map<String, Comparator<T>> byName,
-                                        Comparator<T> tiebreak) {
-        Comparator<T> comparator = orders(requested).stream()
+    /**
+     * The same order for a list sorted in memory: {@code byName} holds a
+     * comparator per allowed name. The caller settles ties by its own key.
+     */
+    public <T> Comparator<T> comparator(String requested, Map<String, Comparator<T>> byName) {
+        return orders(requested).stream()
                 .map(order -> order.isDescending()
                         ? byName.get(order.getProperty()).reversed()
                         : byName.get(order.getProperty()))
                 .reduce(Comparator::thenComparing)
                 .orElseThrow();
-        return comparator.thenComparing(tiebreak);
     }
 
     private Sort.Order order(String field) {

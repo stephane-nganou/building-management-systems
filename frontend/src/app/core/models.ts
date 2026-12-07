@@ -14,18 +14,15 @@ export type ExpenseCategory =
 export const CURRENCIES = ['EUR', 'XAF', 'XOF', 'USD', 'GBP', 'CHF'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-/** Where a page sits in the whole list; Spring Data's PagedModel metadata. */
-export interface PageInfo {
-  size: number;
-  number: number;
-  totalElements: number;
-  totalPages: number;
-}
-
-/** One page of a list the server hands out a page at a time. */
+/**
+ * One page of a list, as the API answers every list: at most `limit` rows from
+ * `offset`, and the `total` the whole list holds.
+ */
 export interface Page<T> {
-  content: T[];
-  page: PageInfo;
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export type InvoiceType = 'RENT' | 'COLD_WATER';

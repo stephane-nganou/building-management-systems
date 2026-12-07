@@ -18,8 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AnnouncementService {
 
-    private static final Sorting SORT = Sorting.of("-startsAt", "kind", "startsAt", "endsAt");
-    private static final Sorting SHOWING_SORT = Sorting.of("startsAt", "kind", "startsAt", "endsAt");
+    private static final String[] SORTABLE = {"kind", "startsAt", "endsAt"};
+    private static final Sorting SORT = Sorting.of("-startsAt", SORTABLE);
+    private static final Sorting SHOWING_SORT = Sorting.of("startsAt", SORTABLE);
 
     private final AnnouncementRepository announcements;
     private final Clock clock;

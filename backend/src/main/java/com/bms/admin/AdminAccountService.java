@@ -64,7 +64,7 @@ public class AdminAccountService {
         return Paged.of(subscriptions.owners().stream()
                 .map(owner -> toResponse(owner, null))
                 .filter(account -> status == null || account.status() == status)
-                .sorted(ACCOUNT_SORT.comparator(query.sort(), ACCOUNT_ORDERS, Comparator.comparing(AccountResponse::id)))
+                .sorted(ACCOUNT_SORT.comparator(query.sort(), ACCOUNT_ORDERS).thenComparing(AccountResponse::id))
                 .toList(), query);
     }
 

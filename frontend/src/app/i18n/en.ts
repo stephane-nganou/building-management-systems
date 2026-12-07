@@ -41,7 +41,7 @@ export const en = {
   'pager.label': 'Pages',
   'pager.previous': 'Previous',
   'pager.next': 'Next',
-  'pager.position': 'Page {page} of {pages}',
+  'pager.range': '{from}–{to} of {total}',
   'common.name': 'Name',
   'common.email': 'Email',
   'common.firstName': 'First name',

@@ -12,12 +12,13 @@ import { Facade } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
 import { LabelPipe } from '../shared/money.pipe';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
 @Component({
   selector: 'bms-assistants',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, LabelPipe, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, LabelPipe, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -34,7 +35,7 @@ import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
       @if (assistants.isLoading()) {
         <p class="loading">{{ 'assistants.loading' | t }}</p>
-      } @else if (assistants.hasValue() && assistants.value()!.length === 0) {
+      } @else if (assistants.hasValue() && assistants.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -58,7 +59,7 @@ import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
               </tr>
             </thead>
             <tbody>
-              @for (assistant of assistants.value(); track assistant.id) {
+              @for (assistant of assistants.value()!.items; track assistant.id) {
                 <tr>
                   <td class="strong">{{ assistant.name }}</td>
                   <td class="muted">{{ assistant.email }}</td>
@@ -87,6 +88,7 @@ import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="assistants.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -183,8 +185,11 @@ export class AssistantsPage {
   protected lastName = '';
   protected email = '';
 
-  protected readonly assistants = rxResource({ stream: () => this.api.list() });
-
+  protected readonly offset = signal(0);
+  protected readonly assistants = rxResource({
+    params: () => ({ offset: this.offset() }),
+    stream: ({ params }) => this.api.page(params),
+  });
   protected readonly available = rxResource({
     stream: () => this.api.permissions(),
     defaultValue: [] as Permission[],

@@ -12,6 +12,7 @@ import { Dialog } from '../shared/dialog';
 import { Facade, Unit } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
+import { Pager } from '../shared/pager';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
 
@@ -37,7 +38,7 @@ const blank = (): BuildingForm => ({
 
 @Component({
   selector: 'bms-buildings',
-  imports: [FormsModule, Dialog, Facade, Icon, IconButton, RefusalPipe, TranslatePipe],
+  imports: [FormsModule, Dialog, Facade, Icon, IconButton, Pager, RefusalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="band">
@@ -54,7 +55,7 @@ const blank = (): BuildingForm => ({
 
       @if (buildings.isLoading()) {
         <p class="loading">{{ 'buildings.loading' | t }}</p>
-      } @else if (buildings.hasValue() && buildings.value()!.length === 0) {
+      } @else if (buildings.hasValue() && buildings.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -78,7 +79,7 @@ const blank = (): BuildingForm => ({
               </tr>
             </thead>
             <tbody>
-              @for (building of buildings.value(); track building.id) {
+              @for (building of buildings.value()!.items; track building.id) {
                 <tr>
                   <td>
                     <span class="name-cell">
@@ -101,6 +102,7 @@ const blank = (): BuildingForm => ({
             </tbody>
           </table>
         </div>
+        <bms-pager [page]="buildings.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -167,8 +169,11 @@ export class BuildingsPage {
   /** The facades need the apartments, which an assistant may not be allowed to read. */
   protected readonly seesApartments = inject(SessionService).can('APARTMENT_READ');
 
-  protected readonly buildings = rxResource({ stream: () => this.api.list() });
-  protected readonly apartments = rxResource({
+  protected readonly offset = signal(0);
+  protected readonly buildings = rxResource({
+    params: () => ({ offset: this.offset() }),
+    stream: ({ params }) => this.api.page(params),
+  });  protected readonly apartments = rxResource({
     params: () => (this.seesApartments ? {} : undefined),
     stream: () => this.apartmentsApi.list(),
     defaultValue: [],

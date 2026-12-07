@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, expand, reduce } from 'rxjs';
 
 import { QUIET_UNAUTHORIZED } from './auth';
 
@@ -46,8 +46,16 @@ const apiVersion = typeof BMS_API_VERSION === 'string' ? BMS_API_VERSION : 'v1';
 /** The prefix every request in this app is built on. */
 export const API = `/api/${apiVersion}`;
 
-/** Drops null and undefined so optional filters are simply left off the query. */
-function params(source: Record<string, string | null | undefined>): HttpParams {
+/** The most rows the API answers in one page. */
+export const MAX_LIMIT = 200;
+
+/** Which page of a list to read: rows from `offset`, at most `limit` (the API's 50 unless given). */
+export type PageQuery = { offset: number; limit?: number };
+
+type Query = Record<string, string | number | null | undefined>;
+
+/** Drops null, undefined and blank values so optional filters are simply left off the query. */
+function params(source: Query): HttpParams {
   let result = new HttpParams();
   for (const [key, value] of Object.entries(source)) {
     if (value !== null && value !== undefined && value !== '') {
@@ -57,12 +65,44 @@ function params(source: Record<string, string | null | undefined>): HttpParams {
   return result;
 }
 
+/** One page of a list, with its filters and which page. */
+function getPage<T>(
+  http: HttpClient,
+  url: string,
+  query: Query,
+  context?: HttpContext,
+): Observable<Page<T>> {
+  return http.get<Page<T>>(url, { params: params(query), context });
+}
+
+/**
+ * Every row of a list, read a page of the largest size at a time until the
+ * total is reached. For what needs the whole list: a select, the dashboard.
+ * Stops at an empty page, so rows deleted meanwhile cannot make it loop.
+ */
+export function readAll<T>(read: (query: PageQuery) => Observable<Page<T>>): Observable<T[]> {
+  return read({ offset: 0, limit: MAX_LIMIT }).pipe(
+    expand((page) => {
+      const next = page.offset + page.items.length;
+      return page.items.length > 0 && next < page.total
+        ? read({ offset: next, limit: MAX_LIMIT })
+        : EMPTY;
+    }),
+    reduce((rows, page) => rows.concat(page.items), [] as T[]),
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class BuildingsApi {
   private http = inject(HttpClient);
 
+  page(query: PageQuery): Observable<Page<Building>> {
+    return getPage<Building>(this.http, `${API}/buildings`, query);
+  }
+
+  /** Every building, by name. */
   list(): Observable<Building[]> {
-    return this.http.get<Building[]>(`${API}/buildings`);
+    return readAll((query) => this.page(query));
   }
 
   get(id: string): Observable<Building> {
@@ -86,8 +126,13 @@ export class BuildingsApi {
 export class ApartmentsApi {
   private http = inject(HttpClient);
 
+  page(buildingId: string | undefined, query: PageQuery): Observable<Page<Apartment>> {
+    return getPage<Apartment>(this.http, `${API}/apartments`, { buildingId, ...query });
+  }
+
+  /** Every apartment, of one building or of all, by label. */
   list(buildingId?: string): Observable<Apartment[]> {
-    return this.http.get<Apartment[]>(`${API}/apartments`, { params: params({ buildingId }) });
+    return readAll((query) => this.page(buildingId, query));
   }
 
   create(buildingId: string, body: unknown): Observable<Apartment> {
@@ -107,8 +152,13 @@ export class ApartmentsApi {
 export class TenantsApi {
   private http = inject(HttpClient);
 
+  page(apartmentId: string | undefined, query: PageQuery): Observable<Page<Tenant>> {
+    return getPage<Tenant>(this.http, `${API}/tenants`, { apartmentId, ...query });
+  }
+
+  /** Every tenant, of one apartment or of all, by last name. */
   list(apartmentId?: string): Observable<Tenant[]> {
-    return this.http.get<Tenant[]>(`${API}/tenants`, { params: params({ apartmentId }) });
+    return readAll((query) => this.page(apartmentId, query));
   }
 
   create(apartmentId: string, body: unknown): Observable<Tenant> {
@@ -131,11 +181,9 @@ export class ExpensesApi {
   /** Newest first, a page at a time. */
   search(
     filters: { buildingId?: string; apartmentId?: string; from?: string; to?: string },
-    page: number,
+    query: PageQuery,
   ): Observable<Page<Expense>> {
-    return this.http.get<Page<Expense>>(`${API}/expenses`, {
-      params: params({ ...filters, page: String(page) }),
-    });
+    return getPage<Expense>(this.http, `${API}/expenses`, { ...filters, ...query });
   }
 
   create(body: unknown): Observable<Expense> {
@@ -158,11 +206,9 @@ export class InvoicesApi {
   /** Newest first, a page at a time. */
   search(
     filters: { buildingId?: string; status?: InvoiceStatus | ''; from?: string; to?: string },
-    page: number,
+    query: PageQuery,
   ): Observable<Page<Invoice>> {
-    return this.http.get<Page<Invoice>>(`${API}/invoices`, {
-      params: params({ ...filters, page: String(page) }),
-    });
+    return getPage<Invoice>(this.http, `${API}/invoices`, { ...filters, ...query });
   }
 
   create(body: unknown): Observable<Invoice> {
@@ -203,8 +249,8 @@ export class ReportsApi {
 export class AssistantsApi {
   private http = inject(HttpClient);
 
-  list(): Observable<Assistant[]> {
-    return this.http.get<Assistant[]>(`${API}/assistants`);
+  page(query: PageQuery): Observable<Page<Assistant>> {
+    return getPage<Assistant>(this.http, `${API}/assistants`, query);
   }
 
   permissions(): Observable<Permission[]> {
@@ -242,16 +288,19 @@ export class AssistantsApi {
 export class AdminApi {
   private http = inject(HttpClient);
 
-  accounts(status?: SubscriptionStatus): Observable<Account[]> {
-    return this.http.get<Account[]>(`${API}/admin/accounts`, { params: params({ status }) });
+  accounts(status: SubscriptionStatus | undefined, query: PageQuery): Observable<Page<Account>> {
+    return getPage<Account>(this.http, `${API}/admin/accounts`, { status, ...query });
   }
 
   createOwner(email: string, firstName: string, lastName: string): Observable<Account> {
     return this.http.post<Account>(`${API}/admin/accounts`, { email, firstName, lastName });
   }
 
+  /** Every period of an account, newest first: a handful, shown whole. */
   periods(accountId: string): Observable<SubscriptionPeriod[]> {
-    return this.http.get<SubscriptionPeriod[]>(`${API}/admin/accounts/${accountId}/periods`);
+    return readAll((query) =>
+      getPage<SubscriptionPeriod>(this.http, `${API}/admin/accounts/${accountId}/periods`, query),
+    );
   }
 
   addPeriod(accountId: string, startsOn: string, endsOn: string, note: string): Observable<SubscriptionPeriod> {
@@ -278,8 +327,8 @@ export class AdminApi {
     return this.http.get<Metrics>(`${API}/admin/metrics`, { params: { days } });
   }
 
-  announcements(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>(`${API}/admin/announcements`);
+  announcements(query: PageQuery): Observable<Page<Announcement>> {
+    return getPage<Announcement>(this.http, `${API}/admin/announcements`, query);
   }
 
   createAnnouncement(body: AnnouncementRequest): Observable<Announcement> {
@@ -305,9 +354,10 @@ export class AnnouncementsApi {
    * than pulling them to the sign in page in the middle of reading.
    */
   showing(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>(`${API}/announcements`, {
-      context: new HttpContext().set(QUIET_UNAUTHORIZED, true),
-    });
+    const quiet = new HttpContext().set(QUIET_UNAUTHORIZED, true);
+    return readAll((query) =>
+      getPage<Announcement>(this.http, `${API}/announcements`, query, quiet),
+    );
   }
 }
 

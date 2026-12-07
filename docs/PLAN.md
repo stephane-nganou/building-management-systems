@@ -96,9 +96,8 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E4.2 Cold water meter readings**; a cold water invoice takes its lines
   directly.
 - **E4.3 Attachments or receipts on expenses.**
-- **E4.4 Every list a page** (BM-41) in the siblings' contract (`BACKEND_ARCHITECTURE.md`,
-  section 5): today expenses and invoices are pages of 50 and every other list
-  returns all rows.
+- **E4.4 Every list a page** in the siblings' contract (`BACKEND_ARCHITECTURE.md`,
+  section 5) - BM-41, done.
 - **E4.5 A trusted timestamp** on the invoice signature (PAdES B-T) and long term
   validation data; both need an outside timestamp authority. Without them a
   signature is only as good as its certificate's validity on the day it is

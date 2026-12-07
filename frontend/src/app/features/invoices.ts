@@ -12,7 +12,7 @@ import { Dialog } from '../shared/dialog';
 import { Facade } from '../shared/facade';
 import { Icon } from '../shared/icon';
 import { IconButton } from '../shared/icon-button';
-import { Pager, stepBackFromEmptyPage } from '../shared/pager';
+import { Pager } from '../shared/pager';
 import { DayPipe, LabelPipe, MoneyPipe } from '../shared/money.pipe';
 import { ToastService } from '../shared/toasts';
 import { RefusalPipe, TranslatePipe } from '../shared/translate.pipe';
@@ -117,7 +117,7 @@ const blank = (): InvoiceForm => {
             <p>{{ 'invoices.needTenantBody' | t }}</p>
           </div>
         </div>
-      } @else if (invoices.hasValue() && invoices.value()!.page.totalElements === 0) {
+      } @else if (invoices.hasValue() && invoices.value()!.total === 0) {
         <div class="empty">
           <bms-facade [units]="[]" [scale]="2" />
           <div>
@@ -146,7 +146,7 @@ const blank = (): InvoiceForm => {
               </tr>
             </thead>
             <tbody>
-              @for (invoice of invoices.value()!.content; track invoice.id) {
+              @for (invoice of invoices.value()!.items; track invoice.id) {
                 <tr>
                   <td class="strong">{{ invoice.invoiceNumber }}</td>
                   <td>{{ invoice.tenantName }}</td>
@@ -185,7 +185,7 @@ const blank = (): InvoiceForm => {
             </tbody>
           </table>
         </div>
-        <bms-pager [page]="invoices.value()!.page" (go)="page.set($event)" />
+        <bms-pager [page]="invoices.value()!" [(offset)]="offset" />
       }
 
       @if (error()) {
@@ -306,18 +306,23 @@ export class InvoicesPage {
   });
 
   /** Back to the first page whenever the filters change. */
-  protected readonly page = linkedSignal({
+  protected readonly offset = linkedSignal({
     source: () => [this.filterBuilding(), this.filterStatus()],
     computation: () => 0,
   });
 
   protected readonly invoices = rxResource({
-    params: () => ({ buildingId: this.filterBuilding(), status: this.filterStatus(), page: this.page() }),
+    params: () => ({
+      buildingId: this.filterBuilding(),
+      status: this.filterStatus(),
+      offset: this.offset(),
+    }),
     stream: ({ params }) =>
-      this.api.search({ buildingId: params.buildingId || undefined, status: params.status }, params.page),
+      this.api.search(
+        { buildingId: params.buildingId || undefined, status: params.status },
+        { offset: params.offset },
+      ),
   });
-
-  private readonly emptyPage = stepBackFromEmptyPage(this.page, this.invoices.value);
 
   protected hasTenants(): boolean {
     return this.tenants.value().length > 0;

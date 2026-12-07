@@ -39,7 +39,7 @@ export const fr: Messages = {
   'pager.label': 'Pagination',
   'pager.previous': 'Précédente',
   'pager.next': 'Suivante',
-  'pager.position': 'Page {page} sur {pages}',
+  'pager.range': '{from}–{to} sur {total}',
   'common.name': 'Nom',
   'common.email': 'E-mail',
   'common.firstName': 'Prénom',

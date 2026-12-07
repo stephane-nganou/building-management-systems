@@ -170,6 +170,8 @@ is the client's copy, kept equal by `ErrorCodesFileTest`.
 | `ApiException(ErrorCode, extras)` | the code's status, the code, the extras |
 | `IdentityProviderException` | 502 `identity_provider_unavailable`, the reason logged only |
 | Bean validation (`@Valid`) | 422 `validation_error`, `fields: [{"loc": ["body", "<field>"], "msg", "type"}]` (HMS's shape) |
+| `@Valid PageQuery`, a list's `limit` or `offset` | 422 `validation_error`, its `loc` `["query", "<field>"]` |
+| `Sorting`, a name the list does not allow | 400 `invalid_sort`, with `allowed` |
 | Spring MVC's own (`ResponseEntityExceptionHandler`) | its status, kept: 400 `bad_request`, 404 `not_found`, 405 `method_not_allowed` (with `Allow`), 406, 413, 415, 503 |
 | Not signed in (Spring Security) | 401 `not_signed_in`, with `WWW-Authenticate` |
 | Role or forgery token refused (Spring Security), method security | 403 `forbidden` |
@@ -188,19 +190,46 @@ A new refusal is an `ErrorCode` constant, a line in `error-codes.json`, and
 `errors.<code>` in the three dictionaries; the tests on both sides fail until
 all are there.
 
-## 5. Lists (BM-24)
+## 5. Lists (BM-24, BM-41)
 
-Today: invoices and expenses come a page at a time as Spring Data's
-`PagedModel` (default 50, at most 200), newest first with the id as
-tie-breaker; a `sort` parameter is ignored, since it would otherwise reach the
-JPQL. Buildings, apartments and tenants return every row: they fill dropdowns
-and the dashboard, and a portfolio bounds them. The reports keep their own
-unpaged queries.
+One contract for every list, the siblings' (`common/paging/`):
 
-The target is the siblings' list contract (`REFACTORING.md`, finding 11):
-every list a page `{items, total, limit, offset}`, `limit` 50 by default and
-200 at most, `sort=name,-created_at` from an allow-list with a primary-key
-tie-break, `400 invalid_sort` otherwise, and the client's pager reading it.
+    GET /api/v1/expenses?limit=50&offset=100&sort=-amount,incurredOn
+
+    {"items": [...], "total": 1234, "limit": 50, "offset": 100}
+
+- A list is always a page: `@Valid PageQuery` binds `limit` (50 by default,
+  1 to 200) and `offset` (0 or more) from the query; out of range is a 422
+  `validation_error` whose `loc` is `["query", "limit"]`. The total is in the
+  body, so a pager needs no second request.
+- `sort` is a comma list of the answer's own field names, `-` for
+  descending, from the names the list allows (`Sorting.of`); anything else is
+  400 `invalid_sort` with `allowed`. The primary key is always appended, so
+  pages never overlap. Names are the JSON's camelCase, not HMS's snake_case.
+- `OffsetPageable` hands the repository any offset: Spring's `PageRequest`
+  starts only at a multiple of its size. A paged `@Query` carries no `order by`
+  of its own, since Spring Data appends the sort to it.
+- Admin accounts are filtered by standing, sorted and cut in memory
+  (`Sorting.comparator`, `Paged.of(list, query)`), as the standing is worked out
+  per owner.
+
+| List | Default order | Also sortable by |
+|---|---|---|
+| `/buildings` | `name` | `currency` |
+| `/apartments` | `label` | `floor`, `sizeSqm`, `baseRent`, `utilitiesAdvance`, `status` |
+| `/tenants` | `lastName` | `firstName`, `email`, `leaseStart`, `leaseEnd`, `active` |
+| `/expenses` | `-incurredOn` | `amount`, `category`, `vendor` |
+| `/invoices` | `-issueDate,-invoiceNumber` | `dueDate`, `status`, `type`, `periodStart`, `periodEnd` |
+| `/assistants` | `email` | - |
+| `/admin/accounts` | `email` | `name`, `createdAt`, `buildings`, `assistants`, `status`, `endsOn` |
+| `/admin/accounts/{id}/periods` | `-startsOn` | `endsOn` |
+| `/admin/announcements` | `-startsAt` | `kind`, `endsAt` |
+| `/announcements` | `startsAt` | `kind`, `endsAt` |
+
+`GET /assistants/permissions`, a fixed enum, is the one array, and
+`PagingIntegrationTest` fails on any other route answering one. The reports and
+the dashboard keep their own unpaged queries. The client reads a page for a
+table and every page of 200 for a select or the dashboard (`readAll`).
 
 ## 6. Rate limiting (BM-21)
 
