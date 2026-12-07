@@ -58,6 +58,7 @@
   --toast: var(--night);
   --toast-ink: #ffffff;
   --toast-icon: var(--lamplight);
+  --on-brick: #ffffff;
 
   /* the rail and the street: at dusk whatever the page around them */
   --rail-texture: none;
@@ -74,6 +75,31 @@
   --dusk-trim: #8b90ad;
   --dusk-window: #171a33;
   --dusk-unlit: #3b4166;
+  /* daylight laid on the dusk, from a hover's hint to a swatch's rim */
+  --dusk-tint-1: rgb(255 255 255 / 0.05);
+  --dusk-tint-2: rgb(255 255 255 / 0.08);
+  --dusk-tint-3: rgb(255 255 255 / 0.1);
+  --dusk-tint-4: rgb(255 255 255 / 0.16);
+  --dusk-tint-5: rgb(255 255 255 / 0.24);
+
+  /* each theme's swatch shows that theme, whichever one is on */
+  --swatch-classic: linear-gradient(135deg, #1c1f3a 0 55%, #f4f5f7 55% 78%, #f0b43c 78%);
+  --swatch-magic: linear-gradient(135deg, #1b1233 0 55%, #a98bff 55% 78%, #ffd27a 78%);
+  --swatch-ocean: linear-gradient(135deg, #0b5673 0 55%, #eaf4f3 55% 78%, #ffc933 78%);
+
+  /*
+    Chart colours. A canvas cannot read var(), so the chart reads these off the
+    root and hands Chart.js the values. The four series hues are a validated
+    categorical palette, used in this order and never cycled: each mode has its
+    own steps, checked for colour blind separation against the light and dark
+    surfaces of every theme. The two status hues are kept for 4xx and 5xx alone.
+  */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
 
   --font: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wide: 118%;
@@ -122,6 +148,10 @@
     --toast: #eceef8;
     --toast-ink: #1c1f3a;
     --toast-icon: var(--night);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
     --dusk-edge: inset 0 0 0 1px rgb(255 255 255 / 0.06);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.2);
     --shadow-lift: 0 24px 64px rgb(0 0 0 / 0.55);

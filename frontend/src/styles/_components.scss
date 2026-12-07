@@ -47,7 +47,7 @@ button.primary:hover:not(:disabled),
 button.destructive {
   background: var(--brick);
   border-color: var(--brick);
-  color: #fff;
+  color: var(--on-brick);
   font-weight: 600;
 }
 
@@ -245,15 +245,15 @@ button.swatch[aria-pressed='true'] {
 }
 
 button.swatch.classic {
-  background: linear-gradient(135deg, #1c1f3a 0 55%, #f4f5f7 55% 78%, #f0b43c 78%);
+  background: var(--swatch-classic);
 }
 
 button.swatch.magic {
-  background: linear-gradient(135deg, #1b1233 0 55%, #a98bff 55% 78%, #ffd27a 78%);
+  background: var(--swatch-magic);
 }
 
 button.swatch.ocean {
-  background: linear-gradient(135deg, #0b5673 0 55%, #eaf4f3 55% 78%, #ffc933 78%);
+  background: var(--swatch-ocean);
 }
 
 .theme-name {

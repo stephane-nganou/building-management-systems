@@ -89,13 +89,13 @@
 
 .spine nav a:hover {
   color: var(--dusk-bright);
-  background: rgb(255 255 255 / 0.05);
+  background: var(--dusk-tint-1);
 }
 
 /* The page you are on has its light on. */
 .spine nav a.active {
   color: var(--dusk-bright);
-  background: rgb(255 255 255 / 0.08);
+  background: var(--dusk-tint-2);
   font-weight: 600;
 }
 
@@ -117,7 +117,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 8px 0;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  border-top: 1px solid var(--dusk-tint-2);
   font-size: var(--step--1);
 }
 
@@ -135,7 +135,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
+  background: var(--dusk-tint-3);
   color: var(--dusk-bright);
   font-weight: 650;
   font-stretch: var(--wide);
@@ -163,7 +163,7 @@
 }
 
 .spine-foot .languages {
-  border-color: rgb(255 255 255 / 0.16);
+  border-color: var(--dusk-tint-4);
 }
 
 .spine-foot button.language {
@@ -180,7 +180,7 @@
 }
 
 .spine-foot button.swatch {
-  border-color: rgb(255 255 255 / 0.24);
+  border-color: var(--dusk-tint-5);
   color: var(--dusk-ink);
 }
 
@@ -194,7 +194,7 @@
 
 .spine-foot button.quiet:hover {
   color: var(--dusk-bright);
-  background: rgb(255 255 255 / 0.08);
+  background: var(--dusk-tint-2);
 }
 
 .nav-scrim {
@@ -257,7 +257,7 @@
   }
 
   .topbar button.icon:hover {
-    background: rgb(255 255 255 / 0.08);
+    background: var(--dusk-tint-2);
   }
 
   .spine {
