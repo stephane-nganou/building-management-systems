@@ -1,18 +1,34 @@
-import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { Announcement } from '../../core/announcements';
-import { phase } from './announcements-page';
+import { ADMIN, pageOf, read, renderPage, settled, text, UNAVAILABLE } from '../../../testing/page';
+import { MAINTENANCE_WINDOW } from '../../../testing/portfolio';
+import { AnnouncementsPage } from './announcements-page';
 
-const WINDOW = {
-  startsAt: '2026-10-10T08:00:00Z',
-  endsAt: '2026-10-11T20:00:00Z',
-} as Announcement;
+describe('AnnouncementsPage', () => {
+  beforeEach(() => TestBed.resetTestingModule());
 
-describe('phase', () => {
-  it('is scheduled before the start, showing in between and ended from the end on', () => {
-    expect(phase(WINDOW, Date.parse('2026-10-10T07:59:59Z'))).toBe('scheduled');
-    expect(phase(WINDOW, Date.parse('2026-10-10T08:00:00Z'))).toBe('showing');
-    expect(phase(WINDOW, Date.parse('2026-10-11T19:59:59Z'))).toBe('showing');
-    expect(phase(WINDOW, Date.parse('2026-10-11T20:00:00Z'))).toBe('ended');
+  it('says it is loading until the announcements arrive', async () => {
+    const { fixture } = await renderPage(AnnouncementsPage, ADMIN);
+
+    expect(text(fixture)).toContain('Loading announcements.');
+  });
+
+  it('says so when the announcements cannot be read', async () => {
+    const { fixture, http } = await renderPage(AnnouncementsPage, ADMIN);
+
+    read(http, '/admin/announcements').flush(...UNAVAILABLE);
+
+    expect(await settled(fixture)).toContain('The announcements could not be loaded.');
+  });
+
+  it('shows the announcements once they arrive', async () => {
+    const { fixture, http } = await renderPage(AnnouncementsPage, ADMIN);
+
+    read(http, '/admin/announcements').flush(pageOf(MAINTENANCE_WINDOW));
+
+    const shown = await settled(fixture);
+    expect(shown).toContain('Maintenance on Sunday night');
+    expect(shown).not.toContain('Loading announcements.');
   });
 });

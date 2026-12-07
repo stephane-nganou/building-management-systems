@@ -76,6 +76,8 @@ describe('HomePage', () => {
     localStorage.setItem('bms.language', 'de');
     const page = render();
 
-    expect(page.querySelector('h1')!.textContent).toBe('Ihre Gebäude, Mieten und Belege in einem Buch');
+    expect(page.querySelector('h1')!.textContent).toBe(
+      'Ihre Gebäude, Mieten und Belege in einem Buch',
+    );
   });
 });
