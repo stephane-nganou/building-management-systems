@@ -19,6 +19,15 @@ x-smtp: &smtp
   BMS_SMTP_PASSWORD: ${BMS_SMTP_PASSWORD:?set BMS_SMTP_PASSWORD in .env.prod}
   BMS_SMTP_STARTTLS: "true"
 
+# Every container drops every capability and adds back only those measured
+# to be needed (BM-38 in IMPLEMENTATION_STATUS.md), and no process gains a
+# privilege after it starts: a setuid binary run after a compromise stays
+# unprivileged.
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
 x-logging: &logging
   driver: json-file
   options:
@@ -29,6 +38,7 @@ services:
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
+    <<: *hardened
     logging: *logging
     networks:
       default:
@@ -56,6 +66,13 @@ services:
   postgres:
     image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     restart: unless-stopped
+    <<: *hardened
+    # The entrypoint starts as root: on a fresh volume it hands the data
+    # directory to `postgres` (CHOWN) and sets the modes of directories that
+    # user owns (FOWNER); on every start it walks that directory, closed to
+    # root without DAC_READ_SEARCH; then it switches to `postgres` (SETUID,
+    # SETGID). Each was seen to fail without it.
+    cap_add: [CHOWN, DAC_READ_SEARCH, FOWNER, SETUID, SETGID]
     logging: *logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bms}
@@ -73,6 +90,7 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     restart: unless-stopped
+    <<: *hardened
     logging: *logging
     command: ["start", "--import-realm"]
     environment:
@@ -119,6 +137,7 @@ services:
   # new realm needs. It runs once and exits.
   keycloak-sync:
     image: node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+    <<: *hardened
     logging: *logging
     command: ["node", "/app/scripts/sync-realm.mjs"]
     environment:
@@ -149,6 +168,7 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    <<: *hardened
     logging: *logging
     environment:
       # The API is served at /api/${API_VERSION}; the frontend is built with the same.
@@ -194,6 +214,11 @@ services:
         # Baked into the bundle. Must match the backend's BMS_API_VERSION above.
         API_VERSION: ${API_VERSION:-v1}
     restart: unless-stopped
+    <<: *hardened
+    # nginx's master starts as root to own its cache directories (CHOWN) and
+    # hand its workers to the `nginx` user (SETUID, SETGID). Binding 80 takes
+    # nothing: Docker opens every port to an unprivileged bind in a container.
+    cap_add: [CHOWN, SETUID, SETGID]
     logging: *logging
     environment:
       BACKEND_ORIGIN: http://backend:8080
@@ -216,6 +241,7 @@ services:
   logs:
     image: amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b0bcb7cfa8df569f56d
     restart: unless-stopped
+    <<: *hardened
     logging: *logging
     profiles: ["logs"]
     environment:
