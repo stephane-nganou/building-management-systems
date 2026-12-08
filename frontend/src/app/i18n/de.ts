@@ -1,4 +1,4 @@
-import { Messages } from './en';
+import type { Messages } from './en';
 
 /** German, addressed with "Sie". Typed against the English keys, so nothing can be left out. */
 export const de: Messages = {
@@ -15,6 +15,12 @@ export const de: Messages = {
   'app.openMenu': 'Menü öffnen',
   'app.navigation': 'Hauptmenü',
   'gate.pitch': 'Mieten, Kosten und Rechnungen aller Ihrer Gebäude an einem Ort.',
+
+  'mobile.signInFailed': 'Die Anmeldung wurde nicht abgeschlossen. Bitte erneut versuchen.',
+  'mobile.unreachable': 'Der Dienst ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+  'mobile.retry': 'Erneut versuchen',
+  'mobile.adminElsewhere':
+    'Die App ist für Eigentümer und Assistenten. Administratoren arbeiten in der Web-Anwendung.',
 
   'nav.dashboard': 'Übersicht',
   'nav.buildings': 'Gebäude',
