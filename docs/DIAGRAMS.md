@@ -8,8 +8,9 @@ shape is unusual, the note says why the code is that way.
 
 **Keep this file with the code.** A change to a table, a package, a flow, a
 state or the client's structure updates its diagram in the same pull request
-(`CONVENTIONS.md`, Process). Nothing checks that yet; phase 7 of
-`REFACTORING.md` (BM-39) adds a test for the tables and foreign keys.
+(`CONVENTIONS.md`, Process). `DiagramsTest` fails when the ER diagram or
+section 2's package table drifts from the code (BM-39); the other diagrams
+are kept by hand.
 
 The long forms are `BACKEND_ARCHITECTURE.md` and `CONVENTIONS.md`; the
 reasoning is in `IMPLEMENTATION_STATUS.md` under the ticket id.
