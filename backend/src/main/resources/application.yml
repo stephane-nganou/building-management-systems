@@ -29,6 +29,11 @@ spring:
           # which would make boot order depend on Keycloak being reachable. The keys
           # are read over the internal network.
           jwk-set-uri: ${bms.keycloak.server-url}/realms/${bms.keycloak.realm}/protocol/openid-connect/certs
+          # A bearer token must be meant for this API: the phone's client adds
+          # bms-backend to its tokens (BM-40), and a token any other realm
+          # client was given is refused. The browser's session is not a token.
+          audiences:
+            - ${bms.keycloak.client-id}
 
 bms:
   api:

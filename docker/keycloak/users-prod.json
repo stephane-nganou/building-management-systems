@@ -17,7 +17,8 @@
         "UPDATE_PASSWORD"
       ],
       "realmRoles": [
-        "admin"
+        "admin",
+        "default-roles-bms"
       ]
     }
   ]
