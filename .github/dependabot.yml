@@ -22,6 +22,16 @@ updates:
       frontend:
         patterns: ['*']
 
+  # The phone app's packages (`pubspec.lock`, BM-40). Flutter itself is
+  # `FLUTTER_VERSION` in `ci.yml`, moved by hand.
+  - package-ecosystem: pub
+    directory: /flutter_mobile_app
+    schedule:
+      interval: weekly
+    groups:
+      mobile:
+        patterns: ['*']
+
   # The `uses:` lines of `.github/workflows/`, pinned by commit.
   - package-ecosystem: github-actions
     directory: /
