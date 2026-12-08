@@ -102,20 +102,37 @@ under `/auth` on the application's own domain. Caddy sends `/api` to the
 backend itself rather than through nginx, so the backend sees Caddy's
 `X-Forwarded-Proto: https` and marks its cookies Secure.
 
+Since BM-38 the server builds nothing: it pulls the backend and frontend
+images a release pushed to Docker Hub (`scripts/release-<os>`), as
+`BMS_VERSION` in `.env.prod` names them, and `scripts/prod.sh` runs every
+compose command. Caddy's address is pinned on a fixed subnet, and the backend
+and Keycloak believe forwarded headers from it alone, so no other container
+can name the client. Every container drops every capability but those
+measured to be needed. Backups are no container: host cron runs
+`scripts/backup.sh`, which dumps both databases through the postgres
+container, encrypts them with `age` and copies them off the server with
+`rclone`.
+
 ```mermaid
 flowchart TB
     browser["Browser"]
     ops["Operator<br/>over an SSH tunnel"]
 
-    subgraph host["Docker host, project hausbuch"]
-        caddy["caddy :80 :443<br/>Let's Encrypt, security headers"]
-        fe["frontend<br/>nginx, the bundle"]
-        be["backend :8080"]
-        kc["keycloak :8080 under /auth<br/>start, proxy headers"]
-        sync["keycloak-sync<br/>realm + users-prod.json, then exits"]
-        db[("postgres<br/>bms + keycloak")]
-        backup["backup<br/>pg_dump 02:00 UTC"]
-        dumps[("./backups")]
+    registry[("Docker Hub<br/>BMS_IMAGE_REPOSITORY:<br/>BMS_VERSION-backend, -frontend")]
+    offsite[("off-site rclone remote<br/>encrypted backups only")]
+
+    subgraph server["Linux server"]
+        cron["host cron<br/>backup.sh 02:17, backup-age.sh 02:47"]
+        local[("BMS_BACKUP_DIR<br/>*.sql.gz.age, 14 days")]
+
+        subgraph host["Docker, project hausbuch, subnet 172.29.38.0/24"]
+            caddy["caddy :80 :443, pinned 172.29.38.5<br/>Let's Encrypt, security headers"]
+            fe["frontend<br/>nginx, the bundle"]
+            be["backend :8080<br/>trusts X-Forwarded-* from Caddy only"]
+            kc["keycloak :8080 under /auth<br/>trusts X-Forwarded-* from Caddy only"]
+            sync["keycloak-sync<br/>realm + users-prod.json, then exits"]
+            db[("postgres<br/>bms + keycloak")]
+        end
     end
 
     browser -->|"https://BMS_DOMAIN"| caddy
@@ -127,8 +144,11 @@ flowchart TB
     be -->|"http://keycloak:8080/auth"| kc
     be --> db
     kc --> db
-    backup --> db
-    backup --> dumps
+    registry -->|"prod.sh pull"| fe
+    registry -->|"prod.sh pull"| be
+    cron -->|"pg_dump through prod.sh exec"| db
+    cron -->|"age"| local
+    local -->|"rclone copy"| offsite
 ```
 
 #### CI
@@ -151,7 +171,7 @@ flowchart LR
         backend["Backend<br/>mvn test, Postgres 18<br/>through Testcontainers"]
         frontend["Frontend<br/>npm test (Vitest),<br/>npm run build, budgets"]
         e2e["End-to-end<br/>scripts/e2e.sh: the whole stack<br/>on its own compose project,<br/>Playwright, Chromium"]
-        docker["Docker stack<br/>start-linux.sh --wait, health URLs,<br/>stop-linux.sh, nothing left,<br/>shellcheck, prod compose config,<br/>caddy validate"]
+        docker["Docker stack<br/>start-linux.sh --wait, health URLs,<br/>stop-linux.sh, nothing left,<br/>shellcheck, prod compose config,<br/>check-proxy-pins.sh, caddy validate"]
     end
 
     bot --> pr

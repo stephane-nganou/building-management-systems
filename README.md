@@ -71,15 +71,18 @@ GitHub Actions, the gate that always holds.
 
 ## Release
 
-No published images yet: the server builds them from a checkout. Write the
-change under `## Unreleased` in `docs/RELEASE_NOTES.md`, then follow "Every
-release" in `docs/GO_LIVE.md`. Phase 6 of `docs/REFACTORING.md` adds a release
-script.
+Write each change under `## Unreleased` in `docs/RELEASE_NOTES.md`. A release
+renames it `## vX.Y.Z - date`, then, on a clean `main`, builds and pushes the
+backend and frontend images for amd64 and arm64 to Docker Hub:
+
+    scripts/release-mac.sh v1.1.0    # release-windows.ps1 on Windows
+
+The server pulls them; "Every release" in `docs/GO_LIVE.md` deploys one.
 
 ## Production
 
 `docker-compose.prod.yml` serves everything on one domain behind Caddy (HTTPS
-from Let's Encrypt), with nightly backups and no demo accounts, from the
+from Let's Encrypt), with no demo accounts, from the
 settings in `.env.prod` (copy `.env.prod.example`), always through
 `scripts/prod.sh`, which runs any compose command on it:
 
@@ -87,9 +90,11 @@ settings in `.env.prod` (copy `.env.prod.example`), always through
     scripts/prod.sh logs -f backend
     scripts/prod.sh --profile logs down
 
-What to check before the first owner and on every release is in
-`docs/GO_LIVE.md`; backups and the restore in `docs/RESTORE.md`; the pilot plan
-in `docs/GO-LIVE-PART-1.md`.
+Backups are `scripts/backup.sh` from host cron: both databases, encrypted
+with `age`, copied off the server with `rclone`; `scripts/restore-drill.sh`
+proves the newest one loads. What to check before the first owner and on
+every release is in `docs/GO_LIVE.md`; backups and the restore in
+`docs/RESTORE.md`; the pilot plan in `docs/GO-LIVE-PART-1.md`.
 
 ## Docs
 

@@ -1,63 +1,112 @@
 # Backups and restore
 
-A backup never restored is not a backup. The restore below was rehearsed on the
-production stack on a laptop for BM-16; there is no drill script yet (phase 6
-of `REFACTORING.md`, BM-38, adds one, with encryption and an off-site copy).
-Every restore run from then on is a dated line in the [log](#log).
+A backup never restored is not a backup. The drill below is run before the
+first owner signs up, after any change to the backup or to the schema's shape,
+and once a quarter, and every run is a dated line in the [log](#log).
 
 ## What is backed up
 
-The `backup` service of `docker-compose.prod.yml` (`docker/backup/backup.sh`)
-dumps two databases when it starts and every night at 02:00 UTC, into
-`backups/` next to the compose file:
+`scripts/backup.sh` (BM-38), from the server's cron at night and by hand
+before every release, writes two files to `BMS_BACKUP_DIR` with the same UTC
+stamp:
 
 | File | What | How |
 |---|---|---|
-| `bms-<stamp>.dump` | the application's database: owners, buildings, tenants, invoices, expenses, metrics | `pg_dump --format=custom` in the `backup` container |
-| `keycloak-<stamp>.dump` | Keycloak's database: the realm, the accounts and their passwords | the same |
+| `bms-db-<stamp>.sql.gz.age` | the application's database: owners, buildings, tenants, invoices, expenses, metrics | `pg_dump --no-owner --no-privileges` in the postgres container, gzip, `age` |
+| `bms-keycloak-<stamp>.sql.gz.age` | Keycloak's database: the realm, the accounts and their passwords | the same |
 
-Each is written to a `.partial` file and moved into place, so a half written
-dump never looks complete. Dumps older than `BACKUP_KEEP_DAYS` (14) are
-deleted. Both have to be restored together, from the same moment: the
-application keys every record on the Keycloak user's id, so one without the
-other leaves accounts that cannot find their buildings.
+Both have to be restored together, from the same moment: the application keys
+every record on the Keycloak user's id, so one without the other leaves
+accounts that cannot find their buildings. Invoice PDFs are not stored: they
+are rendered and signed at every download (BM-26), so the databases are all
+there is.
 
-**They are on the same disk as the database.** Copy them somewhere else, for
-example with a nightly `rsync` or `rclone` from another machine. They are not
-encrypted; whoever holds them holds every tenant's name and every account's
-password hash. Invoice PDFs are not stored: they are rendered and signed at
-every download (BM-26), so the database is all there is.
+Each file is encrypted to `BMS_BACKUP_AGE_RECIPIENT` with `age`, copied to
+`BMS_BACKUP_REMOTE` with `rclone`, and deleted locally after
+`BMS_BACKUP_KEEP_DAYS` (14). Each is written as `.partial` and renamed only
+when whole, so a half written file never looks complete. A failed copy is
+said, exits 1 and prunes nothing, since the local copies may then be the only
+ones. The remote keeps them as long as its own lifecycle rule says (30 days,
+say).
+
+**A plain backup never leaves the server.** With a remote and no recipient,
+`backup.sh` exits 1 before writing anything; with neither it writes plain
+files and says so on every run. The scripts read only the `BMS_*` settings of
+`.env.prod` (`scripts/env.sh`), so `rclone` never sees a database or SMTP
+password.
+
+**The private key** (`age-keygen`'s output) is kept off the server and off the
+remote, in a password manager, say: whoever holds both a backup and the key
+holds every tenant's name and every account's password hash. It is fetched
+only for a drill or a restore, and deleted after.
+
+`scripts/backup-age.sh`, from cron after the backup, fails when the newest of
+either file is older than `BMS_BACKUP_MAX_AGE_HOURS` (26) or not encrypted,
+so a backup that silently stopped is noticed the next morning. The two cron
+lines are in `GO_LIVE.md`, Deploy day.
 
 Backups are nightly: up to a day of changes is lost with the server.
 
 ## The drill
 
-None yet. Until phase 6 brings `scripts/restore-drill.sh`, rehearse
-[a real restore](#a-real-restore) on a copy of the stack (a laptop with
-`BMS_DOMAIN=localhost`), never over production, and log it.
+```bash
+BMS_DRILL_AGE_IDENTITY=~/backup-key.txt scripts/restore-drill.sh
+```
+
+`scripts/restore-drill.sh` restores the newest backup into a throwaway
+Postgres, never over production, and checks it:
+
+1. **Production's own Postgres image**, read from `docker-compose.prod.yml`,
+   on no network: nothing is published or reachable.
+2. **Both files load whole or not at all**: each into its database with
+   `ON_ERROR_STOP` in a single transaction, the Keycloak file the one of the
+   same stamp as the application's.
+3. **They hold what they should**: users, buildings, apartments, tenants,
+   invoices, expenses and the people in the `bms` realm are counted. No user,
+   no building or no account is a dump of the wrong database, and fails,
+   unless `BMS_DRILL_ALLOW_EMPTY=1` says there is no owner yet.
+4. **The schema is the running image's**: Flyway's newest applied migration
+   is the newest one `BMS_IMAGE_REPOSITORY:BMS_VERSION-backend` carries, so
+   the backend would start on it without migrating.
+
+The container is removed however the drill ends. It prints a line for the
+log below.
 
 ## A real restore
 
-When the database is lost or wrong. Everything since the backup is lost with
-it. Stop what writes to the databases, restore both dumps from the same
-moment, and start again:
+When a database is lost or wrong. Everything since the backup is lost with
+it. Take the newest pair of files of the same stamp, fetch the private key,
+and decrypt both first, so a failed decryption never leaves a database
+dropped:
 
 ```bash
-C="docker compose -f docker-compose.prod.yml --env-file .env.prod"
-$C stop backend keycloak
-$C exec -T postgres pg_restore --clean --if-exists -U bms -d bms      < backups/bms-<stamp>.dump
-$C exec -T postgres pg_restore --clean --if-exists -U bms -d keycloak < backups/keycloak-<stamp>.dump
-$C start keycloak backend
+umask 077
+age -d -i ~/backup-key.txt bms-db-<stamp>.sql.gz.age       | gunzip > /tmp/bms.sql
+age -d -i ~/backup-key.txt bms-keycloak-<stamp>.sql.gz.age | gunzip > /tmp/keycloak.sql
 ```
 
-Use `-U` with your `POSTGRES_USER` if you changed it. The backend runs Flyway on
-start, so a dump from an older release is migrated forward; never restore a
-dump newer than the running code.
+Then stop what writes to the databases, replace both, and start again:
+
+```bash
+scripts/prod.sh stop backend keycloak
+restore() {
+  scripts/prod.sh exec -T postgres sh -c \
+    'dropdb -U "$POSTGRES_USER" --force "$1" && createdb -U "$POSTGRES_USER" "$1" &&
+     psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$1"' sh "$1" < "$2"
+}
+restore bms /tmp/bms.sql            # or your POSTGRES_DB
+restore keycloak /tmp/keycloak.sql
+rm /tmp/bms.sql /tmp/keycloak.sql ~/backup-key.txt
+scripts/prod.sh up -d --wait
+```
+
+The backend runs Flyway on start, so a dump from an older release is migrated
+forward; never restore a dump newer than the running image.
 
 ## Log
 
 | Date | Backup restored | What it held | By |
 |---|---|---|---|
-| 2026-10-01 | both dumps of the production stack on a laptop (`BMS_DOMAIN=localhost`), taken after the application's users were made; a real restore over it, with the commands above | the users deleted after the backup were back, and the administrator signed in with the password chosen before it | Claude (BM-16) |
+| 2026-10-01 | both dumps of the production stack on a laptop (`BMS_DOMAIN=localhost`), taken after the application's users were made; a real restore over it, with BM-16's `pg_restore` commands | the users deleted after the backup were back, and the administrator signed in with the password chosen before it | Claude (BM-16) |
 
 None has been run on a server yet.
