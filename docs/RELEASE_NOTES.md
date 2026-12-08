@@ -88,11 +88,13 @@ move a server from building on itself to pulling this release.
   add `BMS_IMAGE_REPOSITORY=greatness/bms`, `BMS_VERSION=v1.1.0` and the
   `BMS_BACKUP_*` settings of `.env.prod.example`;
   `apt install age rclone`, make the key and the remote and install both cron
-  lines (`GO_LIVE.md`, Deploy day); then
-  `scripts/prod.sh pull && scripts/prod.sh up -d --wait --remove-orphans`,
-  which removes the old `backup` container and recreates the network on its
-  fixed subnet. The old dumps in `backups/` are kept, and are plain: delete
-  them once the first encrypted backup is off the server.
+  lines (`GO_LIVE.md`, Deploy day); `git pull`; then
+  `scripts/prod.sh down --remove-orphans` (data and certificates kept: the
+  network moves to its fixed subnet, and the old `backup` container would
+  hold it, so `up` alone fails) and
+  `scripts/prod.sh pull && scripts/prod.sh up -d --wait`. The old dumps in
+  `backups/` are kept, and are plain: delete them once the first encrypted
+  backup is off the server.
 
 ## v1.0.0 - 2026-10-07
 

@@ -75,38 +75,45 @@ log below.
 ## A real restore
 
 When a database is lost or wrong. Everything since the backup is lost with
-it. Take the newest pair of files of the same stamp, fetch the private key,
-and decrypt both first, so a failed decryption never leaves a database
-dropped:
+it. Fetch the private key, pick the stamp of the newest pair, and run the
+whole block from the checkout. It is a subshell that stops at the first
+failure, and it decrypts both files and checks each is a whole dump before
+anything is stopped or dropped: a wrong path or key once left both databases
+dropped and loaded with nothing (BM-38).
 
 ```bash
-umask 077
-age -d -i ~/backup-key.txt bms-db-<stamp>.sql.gz.age       | gunzip > /tmp/bms.sql
-age -d -i ~/backup-key.txt bms-keycloak-<stamp>.sql.gz.age | gunzip > /tmp/keycloak.sql
+(
+  set -euo pipefail
+  umask 077
+  STAMP=<stamp>  DIR=~/bms-backups  KEY=~/backup-key.txt  APP_DB=bms  # your POSTGRES_DB
+  for part in db keycloak; do
+    age -d -i "$KEY" "$DIR/bms-$part-$STAMP.sql.gz.age" | gunzip > "/tmp/bms-$part.sql"
+    grep -q -- '-- PostgreSQL database dump complete' "/tmp/bms-$part.sql"
+  done
+  restore() {
+    scripts/prod.sh exec -T postgres sh -c \
+      'dropdb -U "$POSTGRES_USER" --force "$1" && createdb -U "$POSTGRES_USER" "$1" &&
+       psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$1"' sh "$1" < "$2"
+  }
+  scripts/prod.sh stop backend keycloak
+  restore "$APP_DB" /tmp/bms-db.sql
+  restore keycloak /tmp/bms-keycloak.sql
+  rm /tmp/bms-db.sql /tmp/bms-keycloak.sql
+  scripts/prod.sh up -d --wait
+)
+rm ~/backup-key.txt
 ```
 
-Then stop what writes to the databases, replace both, and start again:
-
-```bash
-scripts/prod.sh stop backend keycloak
-restore() {
-  scripts/prod.sh exec -T postgres sh -c \
-    'dropdb -U "$POSTGRES_USER" --force "$1" && createdb -U "$POSTGRES_USER" "$1" &&
-     psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$1"' sh "$1" < "$2"
-}
-restore bms /tmp/bms.sql            # or your POSTGRES_DB
-restore keycloak /tmp/keycloak.sql
-rm /tmp/bms.sql /tmp/keycloak.sql ~/backup-key.txt
-scripts/prod.sh up -d --wait
-```
-
-The backend runs Flyway on start, so a dump from an older release is migrated
-forward; never restore a dump newer than the running image.
+If it stops after a database was dropped, fix the cause and run it again: it
+starts from the backup files every time. The backend runs Flyway on start, so
+a dump from an older release is migrated forward; never restore a dump newer
+than the running image.
 
 ## Log
 
 | Date | Backup restored | What it held | By |
 |---|---|---|---|
 | 2026-10-01 | both dumps of the production stack on a laptop (`BMS_DOMAIN=localhost`), taken after the application's users were made; a real restore over it, with BM-16's `pg_restore` commands | the users deleted after the backup were back, and the administrator signed in with the password chosen before it | Claude (BM-16) |
+| 2026-12-08 | bms-db-20261208T155841Z.sql.gz.age, bms-keycloak-20261208T155841Z.sql.gz.age, of the production stack on a laptop moved from `main`'s build-on-server stack to the published v1.1.0, sent to a folder remote; the first `restore-drill.sh`, then a real restore with the block above over data changed after the backup | 2 users, 1 building, 1 apartment, 1 tenant, 1 invoice, 3 expenses, 2 accounts; at V11, as `greatness/bms:v1.1.0-backend`. After the real restore the two expenses deleted after the backup were back, and the owner signed in with the password from before it | Claude (BM-38) |
 
 None has been run on a server yet.

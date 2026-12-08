@@ -43,35 +43,36 @@ from Let's Encrypt. Everything is served from one domain:
       secret and a self-signed signing certificate (BM-24, BM-26).
 - [x] It will not start without an SMTP relay (`BMS_SMTP_*`), which sends the
       address confirmation and password resets (BM-21).
-- [ ] Only Caddy names the client: its address is pinned (`172.29.38.5`),
+- [x] Only Caddy names the client: its address is pinned (`172.29.38.5`),
       and the backend and Keycloak believe `X-Forwarded-For` from it alone. A
       container on the network forging the header is counted as itself, and
       `scripts/check-proxy-pins.sh` (CI) fails when the three disagree (BM-38).
-- [ ] Every container drops every capability (`cap_drop: [ALL]`,
+- [x] Every container drops every capability (`cap_drop: [ALL]`,
       `no-new-privileges`) and adds back only those seen to fail without:
       Postgres five, nginx three, the rest none (BM-38).
 
 ## Releases - proven
 
-- [ ] `scripts/release-mac.sh` refuses a dirty tree, a version with no
+- [x] `scripts/release-mac.sh` refuses a dirty tree, a version with no
       section in `RELEASE_NOTES.md` and a version already published (BM-38).
-- [ ] A release built for amd64 and arm64, pushed to Docker Hub, and deployed
+- [x] A release built for amd64 and arm64, pushed to Docker Hub, and deployed
       on the production stack by pulling it, as in [Every
       release](#every-release) (BM-38).
 
 ## Backups - proven
 
-- [ ] `scripts/backup.sh` dumps both databases, encrypts them with `age`,
+- [x] `scripts/backup.sh` dumps both databases, encrypts them with `age`,
       copies them to an `rclone` remote and prunes the local copies; a remote
       with no recipient is refused before anything is written, a failed dump
       leaves no file, and a failed copy prunes nothing and exits 1 (BM-38).
-- [ ] `scripts/backup-age.sh` fails on a backup that is too old or plain
+- [x] `scripts/backup-age.sh` fails on a backup that is too old or plain
       (BM-38).
-- [ ] `scripts/restore-drill.sh` restores the newest backup into a throwaway
+- [x] `scripts/restore-drill.sh` restores the newest backup into a throwaway
       Postgres and checks it; its first run is in `RESTORE.md`'s log (BM-38).
-- [x] A real restore: a backup taken, the application's users deleted, both
-      dumps restored with the commands in `RESTORE.md`, and the administrator
-      signed in again with the password chosen before the backup (BM-16).
+- [x] A real restore with the block in `RESTORE.md`: data changed after the
+      backup was undone in both databases, the owner signing in with the
+      password from before it (BM-16, again BM-38). The block stops before
+      anything is dropped on a wrong path, a wrong key or a truncated dump.
 
 ## Deploy day - on the server
 
