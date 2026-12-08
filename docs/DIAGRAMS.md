@@ -247,6 +247,34 @@ flowchart TB
 the integration tests meaningful: a mapping that drifts from `V1__init.sql`
 fails at startup rather than quietly reshaping a table.
 
+### Packages
+
+Every package under `com.bms`; a feature's `dto` package sits beside it and
+is not listed. `DiagramsTest` fails when this table and the source tree
+disagree (BM-39).
+
+| Package | What it holds |
+|---|---|
+| `access` | `AccessControl`, assistants, their assignments and permissions |
+| `admin` | the administrator's accounts: list, suspend, subscription periods |
+| `announcement` | the service's announcements, read by all, written by the administrator |
+| `apartment` | apartments of a building, their rooms and status |
+| `building` | buildings, their address and currency |
+| `common` | `BaseEntity` and `CurrencyCode`, shared by every feature |
+| `common.exception` | the error envelope, `ErrorCode` and `ApiExceptionHandler` |
+| `common.i18n` | `Messages`, the wording for the request's locale |
+| `common.paging` | `PageQuery`, `Sorting` and `Paged`, the list contract |
+| `config` | security, the Keycloak client, the API version, locales, OpenAPI |
+| `expense` | expenses of a building or an apartment |
+| `identity` | registration and passwords, `KeycloakAdminClient` |
+| `invoice` | invoices, their lines, numbers and PDF |
+| `metrics` | sign in activity and request statistics, the Metrics screen's data |
+| `report` | the profit and loss statement and the dashboard |
+| `signing` | `PdfSigner` and its key |
+| `subscription` | subscription periods and whether an owner's data is writable |
+| `tenant` | tenants of an apartment |
+| `user` | the local user record, its role, the account interceptors |
+
 ### Access control
 
 
