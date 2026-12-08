@@ -66,7 +66,7 @@ dictionaries (`docs/BACKEND_ARCHITECTURE.md`, section 4).
 The end to end script brings the stack up on its own compose project, runs the
 suite and tears it down; stop the development stack first, as both use the same
 ports. It runs before every push through a hook (install it once with
-`scripts/install-hooks.sh` or `.ps1`), and again on every pull request in
+`scripts/enable-git-hooks.sh` or `.ps1`), and again on every pull request in
 GitHub Actions, the gate that always holds.
 
 ## Release
@@ -80,9 +80,12 @@ script.
 
 `docker-compose.prod.yml` serves everything on one domain behind Caddy (HTTPS
 from Let's Encrypt), with nightly backups and no demo accounts, from the
-settings in `.env.production` (copy `.env.production.example`):
+settings in `.env.prod` (copy `.env.prod.example`), always through
+`scripts/prod.sh`, which runs any compose command on it:
 
-    scripts/start-prod.sh            scripts/stop-prod.sh
+    scripts/prod.sh pull && scripts/prod.sh up -d --wait
+    scripts/prod.sh logs -f backend
+    scripts/prod.sh --profile logs down
 
 What to check before the first owner and on every release is in
 `docs/GO_LIVE.md`; backups and the restore in `docs/RESTORE.md`; the pilot plan

@@ -329,7 +329,7 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `frontend/e2e/language.desktop.spec.ts`)
 - **A script is executable in git itself** (`git update-index --chmod=+x`), as
   a Windows checkout does not record a local `chmod`. (BM-3,
-  `scripts/install-hooks.sh`)
+  `scripts/enable-git-hooks.sh`)
 - **Logs are read where Docker keeps them.** The scripts wrap
   `docker compose logs`; the Dozzle viewer sits behind the `logs` profile,
   which the stop scripts name. (BM-28, `scripts/logs.sh`)

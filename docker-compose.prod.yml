@@ -1,8 +1,9 @@
 # Production. Everything sits behind Caddy on one domain with HTTPS from
-# Let's Encrypt, and nothing else listens on the internet. Start it with
-# scripts/start-prod.sh; docs/GO_LIVE.md walks through a first install.
+# Let's Encrypt, and nothing else listens on the internet. Always run through
+# scripts/prod.sh, which adds --env-file .env.prod; docs/GO_LIVE.md walks
+# through a first install.
 #
-# Every secret comes from .env.production, and a missing one stops the start
+# Every secret comes from .env.prod, and a missing one stops the start
 # with its name rather than falling back to a development default.
 
 name: hausbuch
@@ -10,12 +11,12 @@ name: hausbuch
 # Keycloak sends every email (confirming a new owner's address, resetting a
 # password), and both it and the realm sync need the same settings.
 x-smtp: &smtp
-  BMS_SMTP_HOST: ${BMS_SMTP_HOST:?set BMS_SMTP_HOST in .env.production}
+  BMS_SMTP_HOST: ${BMS_SMTP_HOST:?set BMS_SMTP_HOST in .env.prod}
   BMS_SMTP_PORT: ${BMS_SMTP_PORT:-587}
-  BMS_SMTP_FROM: ${BMS_SMTP_FROM:?set BMS_SMTP_FROM in .env.production}
+  BMS_SMTP_FROM: ${BMS_SMTP_FROM:?set BMS_SMTP_FROM in .env.prod}
   BMS_SMTP_AUTH: "true"
-  BMS_SMTP_USER: ${BMS_SMTP_USER:?set BMS_SMTP_USER in .env.production}
-  BMS_SMTP_PASSWORD: ${BMS_SMTP_PASSWORD:?set BMS_SMTP_PASSWORD in .env.production}
+  BMS_SMTP_USER: ${BMS_SMTP_USER:?set BMS_SMTP_USER in .env.prod}
+  BMS_SMTP_PASSWORD: ${BMS_SMTP_PASSWORD:?set BMS_SMTP_PASSWORD in .env.prod}
   BMS_SMTP_STARTTLS: "true"
 
 x-logging: &logging
@@ -30,8 +31,8 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      BMS_DOMAIN: ${BMS_DOMAIN:?set BMS_DOMAIN in .env.production}
-      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.production}
+      BMS_DOMAIN: ${BMS_DOMAIN:?set BMS_DOMAIN in .env.prod}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.prod}
     ports:
       - "80:80"
       - "443:443"
@@ -53,7 +54,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bms}
       POSTGRES_USER: ${POSTGRES_USER:-bms}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./docker/postgres/init-keycloak-db.sql:/docker-entrypoint-initdb.d/init-keycloak-db.sql:ro
@@ -70,12 +71,12 @@ services:
     command: ["start", "--import-realm"]
     environment:
       <<: *smtp
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env.production}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env.production}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env.prod}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env.prod}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ${POSTGRES_USER:-bms}
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
       KC_HEALTH_ENABLED: "true"
       # Plain HTTP inside the network; Caddy terminates TLS in front of it.
       KC_HTTP_ENABLED: "true"
@@ -89,7 +90,7 @@ services:
       # Read by the realm import and the sign in theme.
       BMS_PUBLIC_URL: https://${BMS_DOMAIN}
       API_VERSION: ${API_VERSION:-v1}
-      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
+      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.prod}
       BMS_REGISTER_URL: https://${BMS_DOMAIN}/register
     ports:
       - "127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8081}:8080"
@@ -115,16 +116,16 @@ services:
     environment:
       <<: *smtp
       KEYCLOAK_URL: http://keycloak:8080/auth
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env.production}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env.production}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env.prod}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env.prod}
       KEYCLOAK_USERS_FILE: docker/keycloak/users-prod.json
       # The redirect URI names the API version the backend serves.
       API_VERSION: ${API_VERSION:-v1}
       BMS_PUBLIC_URL: https://${BMS_DOMAIN}
-      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
-      BMS_ADMIN_USERNAME: ${BMS_ADMIN_USERNAME:?set BMS_ADMIN_USERNAME in .env.production}
-      BMS_ADMIN_EMAIL: ${BMS_ADMIN_EMAIL:?set BMS_ADMIN_EMAIL in .env.production}
-      BMS_ADMIN_PASSWORD: ${BMS_ADMIN_PASSWORD:?set BMS_ADMIN_PASSWORD in .env.production}
+      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.prod}
+      BMS_ADMIN_USERNAME: ${BMS_ADMIN_USERNAME:?set BMS_ADMIN_USERNAME in .env.prod}
+      BMS_ADMIN_EMAIL: ${BMS_ADMIN_EMAIL:?set BMS_ADMIN_EMAIL in .env.prod}
+      BMS_ADMIN_PASSWORD: ${BMS_ADMIN_PASSWORD:?set BMS_ADMIN_PASSWORD in .env.prod}
     volumes:
       - ./scripts/sync-realm.mjs:/app/scripts/sync-realm.mjs:ro
       - ./docker/keycloak/realm-bms.json:/app/docker/keycloak/realm-bms.json:ro
@@ -143,16 +144,16 @@ services:
       BMS_API_VERSION: ${API_VERSION:-v1}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-bms}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-bms}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
       BMS_KEYCLOAK_PUBLIC_URL: https://${BMS_DOMAIN}/auth
       BMS_KEYCLOAK_SERVER_URL: http://keycloak:8080/auth
-      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.production}
+      BMS_KEYCLOAK_CLIENT_SECRET: ${BMS_KEYCLOAK_CLIENT_SECRET:?set BMS_KEYCLOAK_CLIENT_SECRET in .env.prod}
       BMS_FRONTEND_BASE_URL: https://${BMS_DOMAIN}
       BMS_CORS_ALLOWED_ORIGINS: https://${BMS_DOMAIN}
       BMS_INVOICE_ISSUER_NAME: ${BMS_INVOICE_ISSUER_NAME:-Hausbuch}
       # Issued invoices are signed with the key in secrets/signing.p12.
       BMS_SIGNING_KEYSTORE_PATH: /run/secrets/signing_keystore
-      BMS_SIGNING_KEYSTORE_PASSWORD: ${BMS_SIGNING_KEYSTORE_PASSWORD:?set BMS_SIGNING_KEYSTORE_PASSWORD in .env.production}
+      BMS_SIGNING_KEYSTORE_PASSWORD: ${BMS_SIGNING_KEYSTORE_PASSWORD:?set BMS_SIGNING_KEYSTORE_PASSWORD in .env.prod}
       # Caddy is the only way in, so its X-Forwarded-Proto is trusted: the
       # request counts as HTTPS and the session cookie is marked Secure.
       SERVER_FORWARD_HEADERS_STRATEGY: framework
@@ -199,7 +200,7 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-bms}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
       APP_DB: ${POSTGRES_DB:-bms}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
     volumes:
@@ -210,7 +211,7 @@ services:
         condition: service_healthy
 
   # A web view of this stack's logs, live. Off unless the "logs" profile is on:
-  # COMPOSE_PROFILES=logs in .env.production, or scripts/logs-prod.sh --viewer.
+  # COMPOSE_PROFILES=logs in .env.prod, or scripts/prod.sh --profile logs up -d logs.
   # Like Keycloak's admin console it answers only on localhost, reached over an
   # SSH tunnel; see docs/GO_LIVE.md. It lists only this project's containers,
   # and its container actions and shell stay off, as they are by default. The

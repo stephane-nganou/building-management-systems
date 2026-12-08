@@ -176,7 +176,8 @@ jobs:
           BMS_SMTP_USER: ci
           BMS_SMTP_PASSWORD: ci
           BMS_SIGNING_KEYSTORE_PASSWORD: ci
-        run: docker compose -f docker-compose.prod.yml --env-file .env.production.example config --quiet
+          BMS_ENV_FILE: .env.prod.example
+        run: scripts/prod.sh config --quiet
 
       # On the image production runs, read from the compose file.
       - name: Caddy accepts its configuration

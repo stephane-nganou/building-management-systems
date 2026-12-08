@@ -43,7 +43,7 @@ it. Stop what writes to the databases, restore both dumps from the same
 moment, and start again:
 
 ```bash
-C="docker compose -f docker-compose.prod.yml --env-file .env.production"
+C="docker compose -f docker-compose.prod.yml --env-file .env.prod"
 $C stop backend keycloak
 $C exec -T postgres pg_restore --clean --if-exists -U bms -d bms      < backups/bms-<stamp>.dump
 $C exec -T postgres pg_restore --clean --if-exists -U bms -d keycloak < backups/keycloak-<stamp>.dump

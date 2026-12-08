@@ -39,7 +39,7 @@ tracking. Each is listed in section 3.4 with the moment it starts to pay off.
 
 ### Step 1: decide the name and the domain (day 1)
 
-- Pick the product name. `.env.production.example` uses "Hausbuch". Search the
+- Pick the product name. `.env.prod.example` uses "Hausbuch". Search the
   German trademark register ([DPMAregister](https://register.dpma.de)) and the
   EU one ([TMview](https://www.tmdn.org/tmview)) for the name in the software
   class (9 and 42) before printing it anywhere.
@@ -50,7 +50,7 @@ tracking. Each is listed in section 3.4 with the moment it starts to pay off.
 Each of these is a small ticket. They are in section 3 with the reasons.
 
 1. **Email from Keycloak.** Configure an SMTP server in the realm (Brevo's SMTP
-   relay), with the credentials in `.env.production`. Without it a pilot user
+   relay), with the credentials in `.env.prod`. Without it a pilot user
    who forgets their password is locked out, and only we can let them back in.
    `resetPasswordAllowed` is already on; the link simply cannot be sent today.
 2. **Brute force protection and a password policy** in `realm-bms.json`:
@@ -226,8 +226,8 @@ Datenschutz-Generator.de should produce the final texts.
   feedback form and the onboarding call. Promise an answer within one working
   day and keep to it; in a pilot, how we respond is part of what is tested.
 - **Someone has to be on call** in an informal way: who looks at an UptimeRobot
-  alert on a Sunday, and who has the SSH key and `.env.production` if that
-  person is away. Keep a copy of `.env.production` in a password manager;
+  alert on a Sunday, and who has the SSH key and `.env.prod` if that
+  person is away. Keep a copy of `.env.prod` in a password manager;
   losing it means losing the client secret and every password.
 - **Rollback** is `git checkout <previous tag>` and `scripts/start-prod.sh`.
   A migration Flyway has already run is not undone by that, so a release with a
@@ -261,7 +261,7 @@ Datenschutz-Generator.de should produce the final texts.
 - [ ] AVV signed with Hetzner and Brevo
 - [ ] Off-site backups running, one restore done and signed in after it
 - [ ] Uptime checks and the backup heartbeat alerting a real inbox
-- [ ] `.env.production` copied to a password manager
+- [ ] `.env.prod` copied to a password manager
 - [ ] Full rehearsal done in English, French and on a phone
 - [ ] Pilot agreement with terms of use and AVV ready to sign
 - [ ] Deletion and export procedure written down

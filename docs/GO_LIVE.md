@@ -61,7 +61,7 @@ from Let's Encrypt. Everything is served from one domain:
 - [ ] An SMTP relay (Brevo's free plan will do); a test mail sent from it
       first, and the domain's SPF and DKIM records checked, or the mails land
       in spam.
-- [ ] `.env.production` from `.env.production.example`, every value filled
+- [ ] `.env.prod` from `.env.prod.example`, every value filled
       in; each password and the client secret from `openssl rand -base64 32`.
 - [ ] The invoice signing keystore in `secrets/signing.p12` (see
       [Signing invoices](#signing-invoices)).
@@ -70,7 +70,7 @@ from Let's Encrypt. Everything is served from one domain:
   ```bash
   git clone https://github.com/stephane-nganou/building-management-systems.git
   cd building-management-systems
-  cp .env.production.example .env.production   # fill it in
+  cp .env.prod.example .env.prod   # fill it in
   scripts/start-prod.sh
   ```
 
@@ -79,7 +79,7 @@ from Let's Encrypt. Everything is served from one domain:
   one is not. Then open
   `https://<BMS_DOMAIN>` and sign in as `BMS_ADMIN_USERNAME` with
   `BMS_ADMIN_PASSWORD`. Keycloak asks for a new password straight away; the
-  one in `.env.production` works only once. From the **Accounts** screen, sign
+  one in `.env.prod` works only once. From the **Accounts** screen, sign
   owners up. A new realm has no other user: the demo accounts of the
   development stack (`docker/keycloak/users-demo.json`) never reach
   production.
@@ -110,7 +110,7 @@ only while no migration ran (Flyway is forward only).
 Every issued invoice is signed as it is downloaded (BM-26), with the key in
 `secrets/signing.p12`: a PKCS12 keystore holding one private key and its
 certificate chain. Its password is `BMS_SIGNING_KEYSTORE_PASSWORD`, unquoted in
-`.env.production` (the `grep` below would keep the quotes). The backend refuses
+`.env.prod` (the `grep` below would keep the quotes). The backend refuses
 to start without either.
 
 For PDF readers to show the signature as trusted, buy a document signing
@@ -119,7 +119,7 @@ export it with its chain as `.p12`. Until then, a certificate of your own works,
 and readers show the signature as valid but its signer as unknown:
 
 ```bash
-BMS_SIGNING_KEYSTORE_PASSWORD=$(grep '^BMS_SIGNING_KEYSTORE_PASSWORD=' .env.production | cut -d= -f2-)
+BMS_SIGNING_KEYSTORE_PASSWORD=$(grep '^BMS_SIGNING_KEYSTORE_PASSWORD=' .env.prod | cut -d= -f2-)
 mkdir -p secrets && chmod 700 secrets
 openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
   -subj "/CN=Hausbuch" -addext "keyUsage=critical,digitalSignature,nonRepudiation" \
@@ -155,7 +155,7 @@ scripts/logs-prod.sh --viewer      # the web viewer; --viewer-off stops it
 ssh -L 9999:localhost:9999 <user>@<server>   # then http://localhost:9999
 ```
 
-`COMPOSE_PROFILES=logs` in `.env.production` starts the viewer with the stack
+`COMPOSE_PROFILES=logs` in `.env.prod` starts the viewer with the stack
 instead. It lists only this stack's containers, and its container actions and
 shell are left off, as they are by default. It holds the Docker socket, though,
 which is as good as root on the server, so keep it on localhost and behind the
