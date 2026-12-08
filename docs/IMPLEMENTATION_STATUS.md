@@ -1860,3 +1860,74 @@ keeping an inline comment in a value (none in the example).
   multi-platform build without `--push`, as HMS's does; Docker Desktop has it.
 - The drill compares Flyway's newest version, not its checksums.
 - Nothing alerts on `backup-age.sh` until its cron line names an alert (E5.5).
+
+### BM-39 Diagrams and public routes kept honest by tests - DONE
+
+`REFACTORING.md` phase 7, with finding #14: the Java versions of HMS's
+`test_diagrams.py` and `test_public_routes.py`. `DIAGRAMS.md` and the public
+routes were kept by hand; two tests now fail when either drifts.
+
+**Built**
+
+- `DiagramsTest` (Testcontainers): the `erDiagram` blocks' tables equal
+  Postgres's tables after Flyway, `flyway_schema_history` left out (#14); their
+  `PARENT ||--o{ CHILD : column` relations equal the foreign keys read from
+  `information_schema`, `|o` matching a nullable column; and the rows of a new
+  package table in section 2 (#14: "the backend section's index") equal the
+  folders under `com.bms`.
+- `config/PublicRoutesTest`: every route of `RequestMappingHandlerMapping`,
+  springdoc's and `/error` included, is called without a session, with a
+  forgery token so that only the session can refuse it, and a UUID for any
+  path variable. Anything but a 401 fails unless the route is in `PUBLIC`:
+  `POST /auth/register`, `/v3/api-docs`, `/v3/api-docs/swagger-config` and
+  `/swagger-ui.html`, the four the first run with an empty list found.
+  `SecurityConfig.publicPaths()` names the list.
+- CONVENTIONS: the diagram rule names `DiagramsTest`; a new Identity rule,
+  a route that answers without a session is declared public twice.
+
+**Decisions** (put to the user first)
+
+- *The package table lists every package but a feature's `dto`*: 19 rows,
+  `common.exception`, `common.i18n` and `common.paging` among them.
+  Alternatives: the 16 top-level packages only, which a new subpackage would
+  pass unnoticed; every package, 29 rows mostly repeating their parent.
+- *Both directions are checked*: a table, key or package the diagram names
+  but the code lacks fails, and so does a `PUBLIC` entry that is no route.
+  Alternative: only the ticket's direction, leaving stale entries silent.
+- *Nullability is checked*: the diagram's `|o` is a claim, so it is tested.
+  Alternative: parent, child and column only.
+
+**Verified**
+
+- Both tests pass on main's schema and routes; the ER diagram needed no
+  change, BM-33 having redrawn it against the eleven migrations.
+- Bite-checks: a `GHOST` table drawn fails the tables test; `APARTMENT |o--o{
+  EXPENSE` drawn `||` fails the relations test; an empty `com/bms/cache`
+  folder fails the package test; `api.path("/buildings/**")` added to
+  `publicPaths()` fails `PublicRoutesTest` with every `/buildings` route
+  listed (GETs answered 500, writes 400); a `GET /gone` in `PUBLIC` fails the
+  second test. Each restored after.
+- Counts: backend 200, frontend unit 144, end to end 35. No screen changed, so
+  there was nothing to walk.
+
+**What bit**
+
+- The package row pattern was `[a-z.]+`, which no digit matches: `common.i18n`
+  went missing from the index the test read, until the pattern allowed digits.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. Taken: the
+stale "nothing checks that yet" in `DIAGRAMS.md`; a package's name built with
+the platform's separator, as `\` would break it on Windows; the blocks and
+matches read with `Matcher.results()`; Flyway's table left out in the query; a
+`Relation` record, so a failure prints its fields. Left: `pg_constraint` for
+the keys (shorter, but the ticket names `information_schema` and it would read
+a key's first column only); two keys on one column collapsing in a set, and a
+path variable with braces in its regex, neither of which exists.
+
+**Known limitations**
+
+- Only the ER diagram and the package table are tested; the flows, states and
+  the client's structure are still kept by hand.
+- Filters are not handler methods: signing in, the callback and signing out
+  are permitted in `SecurityConfig` but not called here, and actuator has its
+  own mapping.

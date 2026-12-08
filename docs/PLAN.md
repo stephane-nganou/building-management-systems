@@ -70,7 +70,7 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E1.4 One error envelope with stable codes** - BM-36, done.
 - **E1.5 The Angular client in HMS's layout** - BM-37.
 - **E1.6 Releases, off-site backups, the restore drill** - BM-38, done.
-- **E1.7 Diagrams and public routes kept honest by tests** - BM-39.
+- **E1.7 Diagrams and public routes kept honest by tests** - BM-39, done.
 - **E1.8 The Flutter phone app** - BM-40. The API already accepts a bearer
   token; the realm needs a public client with PKCE for it.
 

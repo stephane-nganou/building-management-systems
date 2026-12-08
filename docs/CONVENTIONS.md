@@ -39,8 +39,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **The system is drawn in `docs/DIAGRAMS.md`, in Mermaid**, so a change is a
   readable diff and needs no tool. A change to a table, a package, a flow, a
   state or the client's structure updates its diagram in the same pull
-  request; ER relations are written `PARENT ||--o{ CHILD : fk_column`.
-  (BM-6, `docs/DIAGRAMS.md`)
+  request; ER relations are written `PARENT ||--o{ CHILD : fk_column`, `|o`
+  for a nullable key. `DiagramsTest` fails when the ER diagram's tables and
+  keys or section 2's package table disagree with the code. (BM-6, BM-39,
+  `DiagramsTest.java`)
 - **An analysis document records its review's findings in a section of their
   own** rather than correcting its text; where a finding contradicts a step,
   the finding wins. It opens with `## 0. The short version` and ends with an
@@ -144,6 +146,10 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **Only a bearer token excuses the forgery token**: the header must start
   `Bearer `. The one other exemption is `POST /api/auth/register`, which rides
   no session. (BM-24, `config/SecurityConfig.java`)
+- **A route that answers without a session is declared public twice**: in
+  `SecurityConfig.publicPaths()` and in `PublicRoutesTest.PUBLIC`, which calls
+  every handler route without one and fails on anything but a 401. (BM-39,
+  `config/PublicRoutesTest.java`)
 - **The sign in return path is a path, never a URL**, and `ui_locales` is
   checked against the languages there are. (BM-8,
   `config/LoginReturnPath.java`)

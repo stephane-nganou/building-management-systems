@@ -12,6 +12,11 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- Tests keep the documentation honest (BM-39): `DiagramsTest` fails when
+  `DIAGRAMS.md`'s ER diagram or its new package table drifts from the schema
+  or the source, and `PublicRoutesTest` when a route answers without a
+  session without being declared public. No change to the application.
+
 ## v1.1.0 - 2026-12-08
 
 The refactoring into the siblings' shape (BM-32's plan, phases 1 to 6), and

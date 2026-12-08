@@ -67,6 +67,10 @@ public class SecurityConfig {
         this.registerUri = api.path("/auth/register");
     }
 
+    /**
+     * What answers without a session. A path here that reaches a controller is
+     * also named in {@code PublicRoutesTest.PUBLIC}, which fails otherwise.
+     */
     private String[] publicPaths() {
         return new String[] {
                 registerUri,

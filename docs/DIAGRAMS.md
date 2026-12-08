@@ -8,8 +8,9 @@ shape is unusual, the note says why the code is that way.
 
 **Keep this file with the code.** A change to a table, a package, a flow, a
 state or the client's structure updates its diagram in the same pull request
-(`CONVENTIONS.md`, Process). Nothing checks that yet; phase 7 of
-`REFACTORING.md` (BM-39) adds a test for the tables and foreign keys.
+(`CONVENTIONS.md`, Process). `DiagramsTest` fails when the ER diagram or
+section 2's package table drifts from the code (BM-39); the other diagrams
+are kept by hand.
 
 The long forms are `BACKEND_ARCHITECTURE.md` and `CONVENTIONS.md`; the
 reasoning is in `IMPLEMENTATION_STATUS.md` under the ticket id.
@@ -246,6 +247,34 @@ flowchart TB
 `Flyway` owning the schema while Hibernate is set to `validate` is what makes
 the integration tests meaningful: a mapping that drifts from `V1__init.sql`
 fails at startup rather than quietly reshaping a table.
+
+### Packages
+
+Every package under `com.bms`; a feature's `dto` package sits beside it and
+is not listed. `DiagramsTest` fails when this table and the source tree
+disagree (BM-39).
+
+| Package | What it holds |
+|---|---|
+| `access` | `AccessControl`, assistants, their assignments and permissions |
+| `admin` | the administrator's accounts: list, suspend, subscription periods |
+| `announcement` | the service's announcements, read by all, written by the administrator |
+| `apartment` | apartments of a building, their rooms and status |
+| `building` | buildings, their address and currency |
+| `common` | `BaseEntity` and `CurrencyCode`, shared by every feature |
+| `common.exception` | the error envelope, `ErrorCode` and `ApiExceptionHandler` |
+| `common.i18n` | `Messages`, the wording for the request's locale |
+| `common.paging` | `PageQuery`, `Sorting` and `Paged`, the list contract |
+| `config` | security, the Keycloak client, the API version, locales, OpenAPI |
+| `expense` | expenses of a building or an apartment |
+| `identity` | registration and passwords, `KeycloakAdminClient` |
+| `invoice` | invoices, their lines, numbers and PDF |
+| `metrics` | sign in activity and request statistics, the Metrics screen's data |
+| `report` | the profit and loss statement and the dashboard |
+| `signing` | `PdfSigner` and its key |
+| `subscription` | subscription periods and whether an owner's data is writable |
+| `tenant` | tenants of an apartment |
+| `user` | the local user record, its role, the account interceptors |
 
 ### Access control
 
