@@ -134,7 +134,10 @@ services:
       keycloak:
         condition: service_healthy
 
+  # A released image (scripts/release-<os>). `build:` stays so a laptop builds
+  # the same file (scripts/prod.sh build); a server only pulls.
   backend:
+    image: ${BMS_IMAGE_REPOSITORY:?set BMS_IMAGE_REPOSITORY in .env.prod}:${BMS_VERSION:?set BMS_VERSION in .env.prod}-backend
     build:
       context: ./backend
     restart: unless-stopped
@@ -173,6 +176,7 @@ services:
       - signing_keystore
 
   frontend:
+    image: ${BMS_IMAGE_REPOSITORY:?set BMS_IMAGE_REPOSITORY in .env.prod}:${BMS_VERSION:?set BMS_VERSION in .env.prod}-frontend
     build:
       context: ./frontend
       args:
