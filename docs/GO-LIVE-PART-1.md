@@ -249,7 +249,6 @@ Datenschutz-Generator.de should produce the final texts.
 | Online payment (Stripe or similar) | Once the survey says people would pay |
 | Warning before a subscription ends | Together with payment |
 | Staging server | When more than one person deploys, or before the first paying customer |
-| Container registry and image tags | When building on the server becomes the slow or risky part of a release |
 | Error tracking (Sentry, GlitchTip) | When the number of users makes reading logs impractical |
 | Managed or replicated database | When an hour of downtime costs more than the database |
 | Self service account deletion and export | Before opening registration to everyone |

@@ -84,11 +84,12 @@ dropped and loaded with nothing (BM-38).
 ```bash
 (
   set -euo pipefail
-  umask 077
   STAMP=<stamp>  DIR=~/bms-backups  KEY=~/backup-key.txt  APP_DB=bms  # your POSTGRES_DB
+  T="$(mktemp -d)"                   # yours alone; removed however the block ends
+  trap 'rm -rf "$T"' EXIT
   for part in db keycloak; do
-    age -d -i "$KEY" "$DIR/bms-$part-$STAMP.sql.gz.age" | gunzip > "/tmp/bms-$part.sql"
-    grep -q -- '-- PostgreSQL database dump complete' "/tmp/bms-$part.sql"
+    age -d -i "$KEY" "$DIR/bms-$part-$STAMP.sql.gz.age" | gunzip > "$T/$part.sql"
+    grep -q -- '-- PostgreSQL database dump complete' "$T/$part.sql"
   done
   restore() {
     scripts/prod.sh exec -T postgres sh -c \
@@ -96,13 +97,18 @@ dropped and loaded with nothing (BM-38).
        psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$1"' sh "$1" < "$2"
   }
   scripts/prod.sh stop backend keycloak
-  restore "$APP_DB" /tmp/bms-db.sql
-  restore keycloak /tmp/bms-keycloak.sql
-  rm /tmp/bms-db.sql /tmp/bms-keycloak.sql
+  restore "$APP_DB" "$T/db.sql"
+  restore keycloak "$T/keycloak.sql"
   scripts/prod.sh up -d --wait
+  rm "$KEY"
 )
-rm ~/backup-key.txt
 ```
+
+The key is deleted only once the restore succeeded; the decrypted dumps
+always. Run the block as it stands: followed by `&&` or `||`, a subshell no
+longer stops at a failure, since bash ignores `set -e` in a command whose
+status is tested (BM-38). A plain backup (no `BMS_BACKUP_AGE_RECIPIENT`) is read with `cat` in
+place of `age -d -i "$KEY"`, and its name has no `.age`.
 
 If it stops after a database was dropped, fix the cause and run it again: it
 starts from the backup files every time. The backend runs Flyway on start, so

@@ -53,8 +53,9 @@ chmod 700 "${BACKUP_DIR}"
 # A file under a backup's name is always whole: each is written to .partial
 # and renamed only once its whole pipeline has succeeded - pipefail fails it
 # on a failed dump, and `set -e` then stops before the rename. The trap
-# removes what a failure left.
-trap 'rm -f "${BACKUP_DIR}"/*.partial' EXIT
+# removes what a failure left, of this run only: a backup by hand may overlap
+# cron's.
+trap 'rm -f "${APP_OUT}.partial" "${KEYCLOAK_OUT}.partial"' EXIT
 
 encrypt() {
   if [ -n "${AGE_RECIPIENT}" ]; then
@@ -64,13 +65,15 @@ encrypt() {
   fi
 }
 
-# One database, dumped as SQL inside the postgres container, as the user and
-# database it was created with; the password never reaches this script. `-T`:
-# cron has no TTY. Owners and grants left out, so the dump loads into any
-# cluster whatever its roles.
+# One database, dumped as SQL inside the postgres container, as the user it
+# was created with; the password never reaches this script. With no argument,
+# the application's database, as the container names it. `-T`: cron has no
+# TTY. Owners and grants left out, so the dump loads into any cluster
+# whatever its roles.
 dump() {
   # shellcheck disable=SC2016 # expanded by the container's shell
-  "${PROD}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" --no-owner --no-privileges "$1"' sh "$1"
+  "${PROD}" exec -T postgres sh -c \
+    'pg_dump -U "$POSTGRES_USER" --no-owner --no-privileges "${1:-$POSTGRES_DB}"' sh "$@"
 }
 
 # Renames a whole file into place, once its whole pipeline has succeeded.
@@ -99,10 +102,8 @@ if [ -z "${REMOTE}" ]; then
 fi
 
 # Both written before either is sent: a copy that fails must not cost the
-# other its backup. The application's database is named in the container.
-# shellcheck disable=SC2016 # expanded by the container's shell
-APP_DB="$("${PROD}" exec -T postgres sh -c 'echo "$POSTGRES_DB"')"
-dump "${APP_DB}" | gzip -9 | encrypt >"${APP_OUT}.partial"
+# other its backup.
+dump | gzip -9 | encrypt >"${APP_OUT}.partial"
 finish "${APP_OUT}"
 dump keycloak | gzip -9 | encrypt >"${KEYCLOAK_OUT}.partial"
 finish "${KEYCLOAK_OUT}"
