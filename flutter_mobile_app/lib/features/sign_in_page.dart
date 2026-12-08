@@ -53,14 +53,7 @@ class _SignInPageState extends State<SignInPage> {
               onPressed: _busy ? null : _signIn,
               child: Text(t(TranslationKey.homeSignIn)),
             ),
-            if (_error case final error?) ...[
-              const SizedBox(height: Tokens.space16),
-              Text(
-                t(error),
-                key: const ValueKey('error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
+            if (_error case final error?) ...[const SizedBox(height: Tokens.space16), ErrorText(error)],
           ],
         ),
       ),

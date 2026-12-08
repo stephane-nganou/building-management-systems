@@ -43,6 +43,24 @@ void main() {
     );
   });
 
+  test('only Keycloak refusing the token ends the session: a proxy\'s 4xx does not', () async {
+    final limited = FakeBackend((_) async => http.Response('slow down', 429));
+
+    await expectLater(
+      keycloakFor(limited).refresh(signedIn),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 429)),
+    );
+  });
+
+  test('a success that is no JSON is no answer', () async {
+    final portal = FakeBackend((_) async => http.Response('<html>sign in to the wifi</html>', 200));
+
+    await expectLater(
+      keycloakFor(portal).refresh(signedIn),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 0)),
+    );
+  });
+
   test('a sign-out ends the offline session by its refresh token', () async {
     final backend = FakeBackend((_) async => http.Response('', 204));
 

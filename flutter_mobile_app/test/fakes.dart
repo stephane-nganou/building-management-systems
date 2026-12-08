@@ -71,7 +71,8 @@ class FakeAuthenticator implements Authenticator {
   /// exception to throw.
   Object? signInAnswer;
 
-  /// What the refresh gives: a session, null for a refusal, or an exception.
+  /// What the refresh gives: a session, null for a refusal, an exception, or
+  /// a future of one, to hold the refresh in flight.
   Object? refreshAnswer;
 
   int refreshes = 0;
@@ -83,7 +84,8 @@ class FakeAuthenticator implements Authenticator {
   @override
   Future<Session?> refresh(Session session) async {
     refreshes++;
-    return _answer(refreshAnswer);
+    final answer = refreshAnswer;
+    return _answer(answer is Future ? await answer : answer);
   }
 
   @override

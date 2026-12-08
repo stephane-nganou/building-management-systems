@@ -23,3 +23,18 @@ AppBar rail({List<Widget> actions = const []}) => AppBar(
     ),
   ],
 );
+
+/// A failure on screen, in the theme's error colour, worded from its key so
+/// it follows a language switch.
+class ErrorText extends StatelessWidget {
+  const ErrorText(this.error, {super.key});
+
+  final TranslationKey error;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    t(error),
+    key: const ValueKey('error'),
+    style: TextStyle(color: Theme.of(context).colorScheme.error),
+  );
+}

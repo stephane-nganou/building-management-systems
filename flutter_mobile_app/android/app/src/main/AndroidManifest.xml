@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter's template asks for the network in debug and profile only.
+         AppAuth's own manifest adds it to a release today; the app asks for
+         itself rather than through a library, as HMS's does. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Hausbuch"
         android:name="${applicationName}"

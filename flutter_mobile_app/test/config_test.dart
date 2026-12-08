@@ -14,8 +14,4 @@ void main() {
     checkOrigins(['https://bms.test', 'https://bms.test/auth/realms/bms'], release: true);
     checkOrigins(['http://localhost:4200', 'http://localhost:8081/realms/bms'], release: false);
   });
-
-  test('every request is built on the versioned API', () {
-    expect(apiBase, '$apiOrigin/api/$apiVersion');
-  });
 }

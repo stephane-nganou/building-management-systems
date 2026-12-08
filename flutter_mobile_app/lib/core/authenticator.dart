@@ -1,10 +1,7 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:http/http.dart' as http;
 
-import 'api_client.dart';
+import 'api_exception.dart';
 import 'config.dart';
 import 'session.dart';
 
@@ -26,8 +23,9 @@ abstract interface class Authenticator {
   /// it. Throws [SignInFailed] otherwise.
   Future<Session?> signIn();
 
-  /// A fresh pair for `session`'s refresh token; null when Keycloak refused it,
-  /// which ends the session. Throws [ApiException] when Keycloak did not answer.
+  /// A fresh pair for `session`'s refresh token; null when Keycloak refused it
+  /// (400 or 401), which ends the session. Throws [ApiException] on any other
+  /// answer, a proxy's included, or none.
   Future<Session?> refresh(Session session);
 
   /// Ends the offline session at Keycloak, so its refresh token is dead.
@@ -40,8 +38,6 @@ abstract interface class Authenticator {
 /// sign-out are plain form posts to Keycloak's endpoints.
 class KeycloakAuthenticator implements Authenticator {
   KeycloakAuthenticator(this._http, {this.issuer = keycloakIssuer});
-
-  static const timeout = Duration(seconds: 15);
 
   final http.Client _http;
   final String issuer;
@@ -82,26 +78,18 @@ class KeycloakAuthenticator implements Authenticator {
       'client_id': clientId,
       'refresh_token': session.refreshToken,
     });
-    if (response.statusCode >= 500) {
-      throw ApiException(response.statusCode, '');
-    }
-    if (response.statusCode != 200) {
-      return null;
-    }
-    return Session.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return switch (response.statusCode) {
+      200 => Session.fromJson(jsonOf(response) as Map<String, dynamic>),
+      // invalid_grant: the token expired, or its session was ended.
+      400 || 401 => null,
+      final status => throw ApiException(status, ''),
+    };
   }
 
   @override
   Future<void> signOut(Session session) =>
       _post('/logout', {'client_id': clientId, 'refresh_token': session.refreshToken});
 
-  Future<http.Response> _post(String path, Map<String, String> form) async {
-    try {
-      return await _http.post(Uri.parse('$_endpoints$path'), body: form).timeout(timeout);
-    } on http.ClientException {
-      throw const ApiException(0, '');
-    } on TimeoutException {
-      throw const ApiException(0, '');
-    }
-  }
+  Future<http.Response> _post(String path, Map<String, String> form) =>
+      answered(_http.post(Uri.parse('$_endpoints$path'), body: form));
 }

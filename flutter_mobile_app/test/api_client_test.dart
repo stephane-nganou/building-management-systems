@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:bms_mobile/core/api_client.dart';
+import 'package:bms_mobile/core/session.dart';
 import 'package:bms_mobile/core/store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import 'fakes.dart';
 
@@ -120,5 +124,30 @@ void main() {
 
     expect(store.value, isNull);
     expect(keycloak.signedOut.single.refreshToken, 'r1');
+  });
+
+  test('a refresh that lands after sign-out does not bring the session back', () async {
+    final store = MemoryStore();
+    final pending = Completer<Session?>();
+    final client = clientFor(lapsed(), FakeAuthenticator(refreshAnswer: pending.future), store);
+    await client.start(signedIn);
+
+    final request = client.get('/me');
+    await pumpEventQueue();
+    await client.signOut();
+    pending.complete(refreshed);
+
+    await expectLater(request, throwsA(isA<ApiException>()));
+    expect(client.session, isNull);
+    expect(store.value, isNull);
+  });
+
+  test('a success that is no JSON, a captive portal say, is no answer', () async {
+    final client = clientFor(
+      FakeBackend((_) async => http.Response('<html>sign in to the wifi</html>', 200)),
+      FakeAuthenticator(),
+    );
+
+    await expectLater(client.get('/me'), throwsA(isA<ApiException>().having((e) => e.unanswered, 'unanswered', true)));
   });
 }

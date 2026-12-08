@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'api_client.dart';
+import 'api_exception.dart';
 import 'dictionaries.g.dart';
 
 export 'dictionaries.g.dart' show Language, TranslationKey;

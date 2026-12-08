@@ -39,8 +39,11 @@ const redirectUri = 'app.bms.mobile:/oauth2redirect';
 /// a token would travel in clear, or nowhere. Called first in `main`, so such
 /// a build fails at start.
 void checkOrigins(List<String> origins, {required bool release}) {
+  if (!release) {
+    return;
+  }
   for (final origin in origins) {
-    if (release && !origin.startsWith('https://')) {
+    if (!origin.startsWith('https://')) {
       throw StateError(
         'A release build needs --dart-define=API_ORIGIN=https://<host> and '
         'KEYCLOAK_ISSUER=https://<host>/auth/realms/bms, got "$origin".',

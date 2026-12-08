@@ -116,11 +116,7 @@ class _BuildingsPageState extends State<BuildingsPage> {
       if (body != null) Text(t(body)),
     ],
     _Failed(:final error) => [
-      Text(
-        t(error),
-        key: const ValueKey('error'),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
-      ),
+      ErrorText(error),
       const SizedBox(height: Tokens.space8),
       OutlinedButton(onPressed: _retry, child: Text(t(TranslationKey.mobileRetry))),
     ],
