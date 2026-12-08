@@ -196,24 +196,6 @@ services:
       timeout: 5s
       retries: 10
 
-  backup:
-    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
-    restart: unless-stopped
-    logging: *logging
-    entrypoint: ["sh", "/backup.sh"]
-    environment:
-      PGHOST: postgres
-      PGUSER: ${POSTGRES_USER:-bms}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
-      APP_DB: ${POSTGRES_DB:-bms}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
-    volumes:
-      - ./docker/backup/backup.sh:/backup.sh:ro
-      - ./backups:/backups
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   # A web view of this stack's logs, live. Off unless the "logs" profile is on:
   # COMPOSE_PROFILES=logs in .env.prod, or scripts/prod.sh --profile logs up -d logs.
   # Like Keycloak's admin console it answers only on localhost, reached over an
