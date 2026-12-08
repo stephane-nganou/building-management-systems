@@ -8,17 +8,13 @@
 #   scripts/logs.sh --viewer         start the web viewer
 #   scripts/logs.sh --viewer-off     stop it
 #
-# scripts/logs-prod.sh runs this against the production stack.
+# On the server, scripts/prod.sh logs -f reads the production stack's.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Left unquoted where used, so it splits into separate arguments.
-COMPOSE_ARGS=${LOGS_COMPOSE_ARGS:-}
-
 compose() {
-  # shellcheck disable=SC2086
-  docker compose $COMPOSE_ARGS "$@"
+  docker compose "$@"
 }
 
 mode=follow

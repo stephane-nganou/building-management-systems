@@ -373,10 +373,11 @@ refusal there leaves the record as it was). `/admin/metrics` is section 7.
 - The `bms-backend` client secret defaults to `bms-backend-secret` in the realm
   export and `application.yml`, for development; production refuses it, but a
   deployment put together some other way would inherit it.
-- Production builds its images on the server; there is no registry and no tag
-  to roll back to (phase 6, BM-38).
-- No alerting: nothing reports a failed backup, a certificate Caddy could not
-  renew or a service that keeps restarting.
+- Going back to the previous release (`BMS_VERSION`) is safe only while no
+  migration ran: Flyway is forward only (BM-38).
+- No alerting: `backup-age.sh` detects a stale or plain backup, but nothing
+  alerts on it until its cron line is given an alert; nor on a certificate
+  Caddy could not renew or a service that keeps restarting.
 - A subscription runs out at midnight UTC, not the owner's midnight. The
   administrator's list counts one owner at a time, a handful of queries each.
 - A role change in the middle of a day keeps the day's first role in

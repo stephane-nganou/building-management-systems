@@ -25,12 +25,13 @@ Thumbs.db
 
 # Environment
 .env
-.env.production
+.env.prod
 
 # The production invoice signing keystore
 /secrets/
 
-# Production database dumps
+# Dumps of the compose backup service before BM-38; scripts/backup.sh writes
+# outside the checkout (BMS_BACKUP_DIR)
 /backups/
 
 # Logs

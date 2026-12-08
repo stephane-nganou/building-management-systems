@@ -69,7 +69,7 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E1.3 The API versioned by URL** (`/api/v1`) - BM-35, done.
 - **E1.4 One error envelope with stable codes** - BM-36, done.
 - **E1.5 The Angular client in HMS's layout** - BM-37.
-- **E1.6 Releases, off-site backups, the restore drill** - BM-38.
+- **E1.6 Releases, off-site backups, the restore drill** - BM-38, done.
 - **E1.7 Diagrams and public routes kept honest by tests** - BM-39.
 - **E1.8 The Flutter phone app** - BM-40. The API already accepts a bearer
   token; the realm needs a public client with PKCE for it.
@@ -117,7 +117,8 @@ Process). Decisions with more than one defensible answer go to the user first.
   coverage of the invoice screens and the profit and loss report
   (`invoice-signature.spec.ts` drives the invoice API only).
 - **E5.5 Alerting** on a failed backup, a certificate not renewed, a service
-  restarting (phase 6 brings `backup-age.sh`).
+  restarting (`backup-age.sh` exists since BM-38; its cron line needs an
+  alert).
 
 ## 6. Decisions open (put to the user when the ticket is picked up)
 

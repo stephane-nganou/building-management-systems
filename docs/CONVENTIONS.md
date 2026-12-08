@@ -48,7 +48,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **A security review fixes nothing itself**: each finding becomes a ticket,
   named in the review's Status column. (BM-18, `docs/ADVERSARY_REVIEW.md`)
 - **A release section is written before the release** in `RELEASE_NOTES.md`,
-  under `## Unreleased` as changes land. (BM-33, `docs/RELEASE_NOTES.md`)
+  under `## Unreleased` as changes land; the release script refuses a version
+  without one. (BM-33, BM-38, `docs/RELEASE_NOTES.md`)
 
 ## Backend
 
@@ -309,7 +310,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `lint:layers` and the production build), End-to-end and Docker stack, the
   four checks branch protection requires. The Docker job starts and stops the
   development stack and checks the production files as written: shellcheck,
-  the compose file resolved on the example settings, `caddy validate`. Nothing
+  the compose file resolved on the example settings, `check-proxy-pins.sh`,
+  `caddy validate`. Nothing
   is path-filtered, as a skipped required job never resolves. (BM-34, `.github/workflows/ci.yml`)
 - **nginx sends a strict Content-Security-Policy** with `index.html`; critical
   CSS inlining is off, and `csp.desktop.spec.ts` fails on any violation.
@@ -329,12 +331,30 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `frontend/e2e/language.desktop.spec.ts`)
 - **A script is executable in git itself** (`git update-index --chmod=+x`), as
   a Windows checkout does not record a local `chmod`. (BM-3,
-  `scripts/install-hooks.sh`)
+  `scripts/enable-git-hooks.sh`)
 - **Logs are read where Docker keeps them.** The scripts wrap
   `docker compose logs`; the Dozzle viewer sits behind the `logs` profile,
   which the stop scripts name. (BM-28, `scripts/logs.sh`)
-- **In production Caddy sends `/api` straight to the backend**, which trusts
-  the forwarded headers, and refuses Keycloak's admin paths. (BM-16,
-  `docker/caddy/Caddyfile`)
+- **In production Caddy sends `/api` straight to the backend**, and refuses
+  Keycloak's admin paths. (BM-16, `docker/caddy/Caddyfile`)
+- **Only Caddy names the client.** Its address is pinned on the production
+  subnet, below Docker's dynamic `ip_range` (Caddy starts last, and its
+  address would be taken), and the backend (Tomcat's `internal-proxies`) and
+  Keycloak (`KC_PROXY_TRUSTED_ADDRESSES`) believe forwarded headers from it
+  alone; `check-proxy-pins.sh` fails in CI when the three disagree. (BM-38,
+  `scripts/check-proxy-pins.sh`)
 - **Every secret in the production compose file is guarded with `:?`.**
   (BM-24, `docker-compose.prod.yml`)
+- **Every production container drops every capability** and gains no
+  privilege after it starts; a capability is added back only once the service
+  was seen to fail without it, and the comment says why. (BM-38,
+  `docker-compose.prod.yml`)
+- **Production is run through `scripts/prod.sh`**, any compose command on
+  `docker-compose.prod.yml` with `.env.prod`, and **runs released images**:
+  the server builds nothing. `scripts/release-<os>` refuses a dirty tree, a
+  version with no `RELEASE_NOTES.md` section and one already published, and
+  pushes only once both images are built. (BM-38, `scripts/release-mac.sh`)
+- **A plain backup never leaves the server.** `backup.sh` refuses a remote
+  with no `age` recipient, writes each file as `.partial`, prunes nothing
+  when a copy failed, and the backup scripts read only the `BMS_*` settings
+  (`env.sh`), so `rclone` sees no password. (BM-38, `scripts/backup.sh`)

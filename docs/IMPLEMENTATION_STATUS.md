@@ -1693,3 +1693,170 @@ rather than corrected.
   it into fewer moves pixels, which is design work.
 - On Metrics at 390 wide the page is wider than the screen (the route tables);
   so it was before.
+
+### BM-38 Releases, off-site backups, the restore drill - DONE
+
+`REFACTORING.md` phase 6, with finding #12: production run the HMS way. One
+`prod.sh`; released images, pushed by a script that refuses a version with no
+release notes; encrypted backups of both databases, copied off the server; a
+restore drill, run and logged. Also only Caddy names the client, and every
+production container drops its capabilities.
+
+**Decisions** (put to the user first)
+
+- *Docker Hub*, `greatness/bms`, as HMS (`greatness/h_m_s`); this machine was
+  logged in. Alternative: GitHub's registry beside the code.
+- *The off-site target is chosen on deploy day.* The scripts take any `rclone`
+  remote, proven here with a folder remote, as HMS was; `GO-LIVE-PART-1.md`
+  plans a Hetzner Storage Box. Alternatives: Backblaze B2 or the Storage Box
+  named now.
+- *Host cron, as HMS*: the compose `backup` service is gone, and `age` and
+  `rclone` live on the host, so the remote's credentials sit in no container.
+  Alternative: the service kept as the scheduler, with an image carrying both.
+- *v1.1.0 published from this branch, before its merge*, and deployed on the
+  production stack on this laptop, since the ticket wants a release deployed
+  before the build-on-server path goes and merging removes it. The server
+  deploy stays a Deploy day item of `GO_LIVE.md`; there is no server yet.
+  Alternatives: publish after the merge; wait for the server.
+
+Mine, each from a measurement: `DAC_READ_SEARCH` for Postgres where HMS adds
+`DAC_OVERRIDE` (reading its data directory is all it needs); no capability for
+Caddy, which runs as root here, where HMS's runs as a user of its own and
+keeps `NET_BIND_SERVICE`; Keycloak pinned to Caddy too
+(`KC_PROXY_TRUSTED_ADDRESSES`), as it believed `X-Forwarded-For` from anyone;
+`build:` kept in the compose file, so a laptop builds it; `logs.sh` loses
+`LOGS_COMPOSE_ARGS`, as `prod.sh logs` replaces `logs-prod.sh`; `/backups/`
+stays ignored, since an upgraded server still has the old plain dumps.
+
+**Built**
+
+- `scripts/prod.sh`: any compose command on `docker-compose.prod.yml` with
+  `.env.prod` (`BMS_ENV_FILE`). `.env.production.example` is
+  `.env.prod.example`; `start-prod.sh`, `stop-prod.sh` and `logs-prod.sh` are
+  gone, and `ci.yml`, `.gitignore`, the README, `GO_LIVE.md`, `RESTORE.md`,
+  `GO-LIVE-PART-1.md` and the pre-push hook follow (finding #12).
+  `install-hooks.*` is `enable-git-hooks.*`.
+- `release-mac.sh` and `release-windows.ps1`, HMS's with BMS's names: a dirty
+  tree, a version with no `## vX.Y.Z` section and a published tag refused;
+  amd64 and arm64 built with version and revision labels, both pushed only
+  once both are built. The backend and frontend run
+  `${BMS_IMAGE_REPOSITORY}:${BMS_VERSION}-backend` and `-frontend`.
+- `env.sh` (only `BMS_*`), `backup.sh` and `backup-age.sh`: both databases
+  dumped as SQL inside the postgres container, as its own user and database,
+  so the script never holds the database password; gzip, `age`, `.partial`
+  then renamed, `rclone`, pruned locally. Plain to a remote is refused before
+  anything is written; a failed copy prunes nothing and exits 1.
+- `restore-drill.sh`: the newest application dump and Keycloak's of the same
+  stamp into production's Postgres image, on no network; each loaded in one
+  transaction; users, buildings, apartments, tenants, invoices, expenses and
+  the realm's people (not service accounts) counted; Flyway's newest applied
+  version compared with the newest `V<n>__` in the image's jar.
+- Proxy pin: a fixed subnet `172.29.38.0/24` whose dynamic `ip_range` is the
+  top half, Caddy at `172.29.38.5`; Tomcat's `native` strategy with
+  `internal-proxies` `172.29.38.5/32` (was `framework`, which trusts every
+  peer), Keycloak's `KC_PROXY_TRUSTED_ADDRESSES`; `check-proxy-pins.sh` in
+  CI's Docker job, on the resolved file.
+- `cap_drop: [ALL]` and `no-new-privileges` on all seven services through one
+  `x-hardened` anchor; Postgres adds `CHOWN, DAC_READ_SEARCH, FOWNER, SETUID,
+  SETGID`, nginx `CHOWN, SETUID, SETGID`, the rest nothing.
+- Docs: `GO_LIVE.md` (Releases and the BM-38 items proven, Deploy day with
+  `age`, `rclone` and cron, Every release by `BMS_VERSION`), `RESTORE.md`
+  (rewritten, the first drill logged), `RELEASE_NOTES.md` `## v1.1.0`,
+  `DIAGRAMS.md` 1, `CONVENTIONS.md`, the README, `PLAN.md` E1.6,
+  `BACKEND_ARCHITECTURE.md`'s limitations.
+
+**Measured** (capabilities, each seen failing without, on fresh volumes and
+on existing ones)
+
+| Service | Added back | What failed without it |
+|---|---|---|
+| postgres | `CHOWN` | `chown /var/lib/postgresql/18/docker` on a fresh volume |
+| | `FOWNER` | `chmod /run/postgresql`, a directory `postgres` owns |
+| | `SETUID`, `SETGID` | `failed switching to 'postgres'`, each alone |
+| | `DAC_READ_SEARCH` | `find: /var/lib/postgresql/18/docker: Permission denied` on restart |
+| frontend | `CHOWN` | `chown("/var/cache/nginx/client_temp")` |
+| | `SETUID`, `SETGID` | `setuid(101)`, `setgid(101)` in the workers, each alone |
+| caddy, backend, keycloak, keycloak-sync, logs | none | HTTPS, the redirect, `/auth` and `/api`, Dozzle's "Connected to Docker" |
+
+**Verified**
+
+- The upgrade, as the release notes tell it: `main`'s stack started with its
+  own `start-prod.sh` (built on the "server", a worktree), an owner signed up
+  by the administrator in a Playwright Chromium walk, with a building, an
+  apartment, a tenant, an expense and a sent invoice; then the worktree moved
+  to the release, `.env.production` to `.env.prod` with the new settings, the
+  local images deleted, and `greatness/bms:v1.1.0` pulled from Docker Hub.
+  The walk then found every record, downloaded the invoice signed
+  (`/ByteRange`), wrote an expense, saw Secure cookies, and the administrator
+  saw the owner; Flyway stayed at V11.
+- The release: `release-mac.sh v1.1.0` pushed both images for amd64 and arm64,
+  labelled `v1.1.0` and `a3db2b6`; then refused it as already published, as
+  it refused a dirty tree, `v9.9.9` with no section, and HMS's published
+  `v1.0.0`.
+- Backups on the upgraded stack: encrypted, sent to the folder remote,
+  `backup-age.sh` green; the drill logged in `RESTORE.md` (2 users, 1
+  building, 1 apartment, 1 tenant, 1 invoice, 3 expenses, 2 accounts, V11).
+  Earlier: a plain backup flagged by `backup-age.sh`, plain to a remote
+  refused, a failed dump leaving no file, a failed copy exiting 1 and keeping
+  everything, an old file pruned and another kept, another run's `.partial`
+  kept.
+- The drill bites: an empty backup, a missing Keycloak half, a broken dump,
+  only a `.partial`, and history at V10 against an image at V11, each fail.
+- `RESTORE.md`'s real restore, run as written over data changed after the
+  backup: two deleted expenses back, and the owner signed in with the
+  password from before it. A wrong path and a truncated dump stopped it with
+  both databases' OIDs unchanged and the key kept.
+- The pin, by behaviour: a container on the network forging
+  `X-Forwarded-For` was limited at the sixth sign up (all seven passed
+  before). Through Caddy, a container got a bucket of its own while the
+  host's was full; with the pin moved to `.6`, it shared Caddy's and was
+  refused at once. `check-proxy-pins.sh` fails on a moved backend pin, a
+  wrong Keycloak list, and Caddy inside the `ip_range`.
+- `shellcheck scripts/*.sh`; the production file resolved through `prod.sh`
+  on the example. Suites: backend 195, frontend unit 144, end to end 35; the
+  production build has no budget warning; `lint:styles`, `lint:layers`.
+
+**Bugs found**
+
+- *Any container could name the client.* `framework` believes
+  `X-Forwarded-For` from every peer, so the registration limit counted
+  whatever a container on the network claimed; Tomcat's default
+  `internal-proxies` would have trusted all of `172.16.0.0/12` too.
+- *The pinned address was taken.* Caddy starts last, and Docker had handed
+  `.5` to an earlier container ("Address already in use"): hence `ip_range`.
+- *The upgrade's `up --remove-orphans` fails*: the network moves to its
+  subnet, and the old `backup` container still holds it. The notes now say
+  `down --remove-orphans` first.
+- *The first restore procedure dropped both databases on a wrong path*, and
+  loaded empty files without complaint. It is now a subshell that stops at
+  the first failure and checks each file is a whole dump
+  (`-- PostgreSQL database dump complete`) before anything is stopped.
+- *The review's fix for the key broke that*: `( ... ) && rm key` makes bash
+  ignore `set -e` inside the subshell, and a wrong path dropped both
+  databases again, caught by re-running the block. The key is removed as its
+  last command now, and `RESTORE.md` says why.
+
+**Review**: three reviewers, for bugs, conventions and simplicity. Taken: the
+restore block's key removed only on success and its dumps in a `mktemp`
+directory; `backup.sh`'s trap removes only its own `.partial` files and the
+container names the application's database; the drill says why it stops on
+only a `.partial` and catches a failed count; `load()` beside `plain()` and
+`sql()`; `check-proxy-pins.sh` simpler; stale registry and alerting notes in
+`BACKEND_ARCHITECTURE.md` and `GO-LIVE-PART-1.md`; `check-proxy-pins.sh` in
+the CI rule. Left: one variable for Caddy's address instead of three literals
+(HMS writes them out, and the subnet would still need the check); `env.sh`
+keeping an inline comment in a value (none in the example).
+
+**Known limitations**
+
+- v1.1.0 was built from `a3db2b6`, this branch before its merge, not from
+  `main`; the next release is cut from `main` as `GO_LIVE.md` says.
+- No server yet: the release was deployed on the laptop, and the server
+  deploy, the cron lines and the drill on the server are Deploy day items.
+- The walk ran in Playwright's Chromium, as the Chrome extension was not
+  connected; `release-windows.ps1` was not run, as this machine has no
+  `pwsh`.
+- The release script needs Docker's containerd image store for a
+  multi-platform build without `--push`, as HMS's does; Docker Desktop has it.
+- The drill compares Flyway's newest version, not its checksums.
+- Nothing alerts on `backup-age.sh` until its cron line names an alert (E5.5).

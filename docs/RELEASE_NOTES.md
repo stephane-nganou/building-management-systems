@@ -2,15 +2,22 @@
 
 One `## vX.Y.Z - date` section per release, written before it is published.
 Add changes under `## Unreleased` as they land, and rename it when releasing.
-From phase 6 of `REFACTORING.md` (BM-38) the release script refuses a version
-with no section here.
+The release script (`scripts/release-<os>`, BM-38) refuses a version with no
+section here.
 
-There are no published images yet: the production stack builds them on the
-server from a checkout (`GO_LIVE.md`, Every release). The backend runs Flyway
-on start, so a release needs no manual migration step; a migration is forward
-only, so going back is safe only when the release ran none.
+A release is two images on Docker Hub, `<repository>:<version>-backend` and
+`-frontend`, which the server pulls (`GO_LIVE.md`, Every release). The backend
+runs Flyway on start, so a release needs no manual migration step; a migration
+is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
+
+## v1.1.0 - 2026-12-08
+
+The refactoring into the siblings' shape (BM-32's plan, phases 1 to 6), and
+the first release published as images. Still 11 migrations: none was added
+since v1.0.0. **The operator must**: the steps of the BM-38 entry below, which
+move a server from building on itself to pulling this release.
 
 - The documentation in A-Shop's and HMS's format (BM-33): `CONVENTIONS.md`,
   `BACKEND_ARCHITECTURE.md`, `DIAGRAMS.md` (was `ARCHITECTURE_DIAGRAMS.md`),
@@ -32,7 +39,7 @@ only, so going back is safe only when the release ran none.
   the frontend's build and the realm's redirect URI. The old paths answer 404;
   Swagger stays at `/swagger-ui.html`. The Metrics screen's signed PDF count
   includes the days before. **The operator must**: rebuild the frontend with
-  the backend (`scripts/start-prod.sh` does both); `keycloak-sync` moves the
+  the backend (this release's two images go together); `keycloak-sync` moves the
   redirect URI on start. A phone client calling `/api/...` must add `/v1`.
 - Every refusal is one envelope with a stable code (BM-36):
   `{"error": {"code", "message", ...}}` replaces `ProblemDetail`, and the
@@ -41,7 +48,7 @@ only, so going back is safe only when the release ran none.
   (was 400 with `fieldErrors`); a request with nobody signed in gets a body,
   401 `not_signed_in`; a rate limited sign up sends `Retry-After`. The
   backend no longer translates refusals. **The operator must**: rebuild the
-  frontend with the backend (`scripts/start-prod.sh` does both). A phone
+  frontend with the backend (this release's two images go together). A phone
   client reads `error.code` instead of `detail`.
 - Every list is a page (BM-41): `{items, total, limit, offset}` replaces the
   bare arrays of buildings, apartments, tenants, assistants, accounts, periods
@@ -52,7 +59,7 @@ only, so going back is safe only when the release ran none.
   `invalid_sort` otherwise (was ignored). Every list screen pages its table;
   the selects and the dashboard still read every row. No migration.
   **The operator must**: rebuild the frontend with the backend
-  (`scripts/start-prod.sh` does both). A phone client reads `items` and asks
+  (this release's two images go together). A phone client reads `items` and asks
   `limit` and `offset` instead of `page` and `size`.
 - The Angular client in HMS's layout (BM-37): SCSS partials on tokens with
   `npm run lint:styles`, `core/` and one folder per page, page tests,
@@ -60,7 +67,34 @@ only, so going back is safe only when the release ran none.
   allows no inline script now), and Playwright `desktop` and `mobile`
   projects; `npm run e2e` is `npm run e2e:compose`. Nothing looks different,
   but a list that fails to load now says so instead of showing nothing.
-  **The operator must**: rebuild the frontend (`scripts/start-prod.sh` does).
+  **The operator must**: nothing beyond deploying this release.
+
+- Releases, off-site backups and the restore drill (BM-38). Production runs
+  released images: `scripts/release-mac.sh` (`release-windows.ps1`) builds
+  the backend and frontend for amd64 and arm64 and pushes them to Docker Hub,
+  refusing a dirty tree, a version with no section here and one already
+  published. `scripts/prod.sh` runs any compose command on
+  `docker-compose.prod.yml` with `.env.prod`, and replaces `start-prod.sh`,
+  `stop-prod.sh` and `logs-prod.sh`. The compose `backup` service is gone:
+  `scripts/backup.sh`, from host cron, dumps both databases, encrypts them
+  with `age` and copies them off the server with `rclone`;
+  `scripts/backup-age.sh` fails on a stale or plain one, and
+  `scripts/restore-drill.sh` proves the newest loads. Only Caddy names the
+  client: its address is pinned, and the backend and Keycloak believe
+  `X-Forwarded-For` from it alone (a container on the network could pass the
+  registration limit before). Every container drops every capability but
+  those measured to be needed. `install-hooks.*` is `enable-git-hooks.*`.
+  **The operator must**, on the server: `mv .env.production .env.prod`;
+  add `BMS_IMAGE_REPOSITORY=greatness/bms`, `BMS_VERSION=v1.1.0` and the
+  `BMS_BACKUP_*` settings of `.env.prod.example`;
+  `apt install age rclone`, make the key and the remote and install both cron
+  lines (`GO_LIVE.md`, Deploy day); `git pull`; then
+  `scripts/prod.sh down --remove-orphans` (data and certificates kept: the
+  network moves to its fixed subnet, and the old `backup` container would
+  hold it, so `up` alone fails) and
+  `scripts/prod.sh pull && scripts/prod.sh up -d --wait`. The old dumps in
+  `backups/` are kept, and are plain: delete them once the first encrypted
+  backup is off the server.
 
 ## v1.0.0 - 2026-10-07
 

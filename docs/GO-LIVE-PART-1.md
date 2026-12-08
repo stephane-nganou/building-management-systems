@@ -39,7 +39,7 @@ tracking. Each is listed in section 3.4 with the moment it starts to pay off.
 
 ### Step 1: decide the name and the domain (day 1)
 
-- Pick the product name. `.env.production.example` uses "Hausbuch". Search the
+- Pick the product name. `.env.prod.example` uses "Hausbuch". Search the
   German trademark register ([DPMAregister](https://register.dpma.de)) and the
   EU one ([TMview](https://www.tmdn.org/tmview)) for the name in the software
   class (9 and 42) before printing it anywhere.
@@ -50,7 +50,7 @@ tracking. Each is listed in section 3.4 with the moment it starts to pay off.
 Each of these is a small ticket. They are in section 3 with the reasons.
 
 1. **Email from Keycloak.** Configure an SMTP server in the realm (Brevo's SMTP
-   relay), with the credentials in `.env.production`. Without it a pilot user
+   relay), with the credentials in `.env.prod`. Without it a pilot user
    who forgets their password is locked out, and only we can let them back in.
    `resetPasswordAllowed` is already on; the link simply cannot be sent today.
 2. **Brute force protection and a password policy** in `realm-bms.json`:
@@ -79,14 +79,17 @@ Each of these is a small ticket. They are in section 3 with the reasons.
 
 ### Step 4: backups we have actually restored (week 1)
 
-The stack writes dumps to `backups/` on the same disk, which is no backup
+`scripts/backup.sh` (BM-38) encrypts both databases with `age` and copies
+them with `rclone` to any remote; a dump on the server's own disk is no backup
 against losing the server.
 
-1. Copy `backups/` to the Storage Box every night (`rsync` over SSH from a cron
-   job on the server, or `rclone`).
-2. **Restore once, for real**, on a throwaway server or locally, with the steps
-   in [RESTORE.md](RESTORE.md). Sign in afterwards and open a building. A backup that was
-   never restored is a hope, not a backup.
+1. Make the Storage Box an `rclone` remote (`sftp`), name it in
+   `BMS_BACKUP_REMOTE`, and install the two cron lines of
+   [GO_LIVE.md](GO_LIVE.md), Deploy day.
+2. **Restore once, for real**: `scripts/restore-drill.sh` on the server, then
+   the steps of [RESTORE.md](RESTORE.md) on a throwaway server or locally. Sign in
+   afterwards and open a building. A backup that was never restored is a
+   hope, not a backup.
 3. Put a reminder in the calendar to repeat it every month of the pilot.
 
 ### Step 5: monitoring (week 1, an hour)
@@ -98,7 +101,8 @@ checks are enough:
   `https://<domain>/auth/realms/bms/.well-known/openid-configuration`, alerting
   by email.
 - A heartbeat on [Healthchecks.io](https://healthchecks.io) (free plan): the
-  nightly copy to the Storage Box pings it when it succeeds, and it emails us
+  cron line `scripts/backup-age.sh && curl -fsS <ping URL>` pings it when the
+  newest backup is fresh and encrypted, and it emails us
   when a night passes without a ping. That catches backups that silently
   stopped, which the monthly restore would only find weeks later.
 - Let's Encrypt writes to `ACME_EMAIL` about certificates that are close to
@@ -150,9 +154,10 @@ On the live server, before inviting anyone:
   building, an apartment, a tenant, an invoice? When did they last sign in?
   That is enough without an analytics tool.
 
-Release fixes during the pilot as described in [GO_LIVE.md](GO_LIVE.md), "Every release" (`git pull`,
-`scripts/start-prod.sh`), tagging the commit first (`git tag live-YYYY-MM-DD`)
-so there is something to go back to. Deploy in the evening and tell users in
+Release fixes during the pilot as described in [GO_LIVE.md](GO_LIVE.md), "Every
+release" (`scripts/release-<os>`, then `BMS_VERSION` moved and
+`scripts/prod.sh pull && scripts/prod.sh up -d --wait`); each release is an
+image to go back to. Deploy in the evening and tell users in
 advance if a change is visible.
 
 ### Step 10: decide (end of week 10)
@@ -226,10 +231,10 @@ Datenschutz-Generator.de should produce the final texts.
   feedback form and the onboarding call. Promise an answer within one working
   day and keep to it; in a pilot, how we respond is part of what is tested.
 - **Someone has to be on call** in an informal way: who looks at an UptimeRobot
-  alert on a Sunday, and who has the SSH key and `.env.production` if that
-  person is away. Keep a copy of `.env.production` in a password manager;
+  alert on a Sunday, and who has the SSH key and `.env.prod` if that
+  person is away. Keep a copy of `.env.prod` in a password manager;
   losing it means losing the client secret and every password.
-- **Rollback** is `git checkout <previous tag>` and `scripts/start-prod.sh`.
+- **Rollback** is the previous `BMS_VERSION` and `scripts/prod.sh up -d --wait`.
   A migration Flyway has already run is not undone by that, so a release with a
   migration needs a fresh backup taken just before it.
 - **Incident note.** If data is ever exposed, GDPR gives 72 hours to report it
@@ -244,7 +249,6 @@ Datenschutz-Generator.de should produce the final texts.
 | Online payment (Stripe or similar) | Once the survey says people would pay |
 | Warning before a subscription ends | Together with payment |
 | Staging server | When more than one person deploys, or before the first paying customer |
-| Container registry and image tags | When building on the server becomes the slow or risky part of a release |
 | Error tracking (Sentry, GlitchTip) | When the number of users makes reading logs impractical |
 | Managed or replicated database | When an hour of downtime costs more than the database |
 | Self service account deletion and export | Before opening registration to everyone |
@@ -261,7 +265,7 @@ Datenschutz-Generator.de should produce the final texts.
 - [ ] AVV signed with Hetzner and Brevo
 - [ ] Off-site backups running, one restore done and signed in after it
 - [ ] Uptime checks and the backup heartbeat alerting a real inbox
-- [ ] `.env.production` copied to a password manager
+- [ ] `.env.prod` copied to a password manager
 - [ ] Full rehearsal done in English, French and on a phone
 - [ ] Pilot agreement with terms of use and AVV ready to sign
 - [ ] Deletion and export procedure written down
