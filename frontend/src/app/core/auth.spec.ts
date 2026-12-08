@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { API, MeApi } from './api';
+import { API } from './api';
+import { MeApi } from './me';
 import { AuthService, authInterceptor } from './auth';
 
 const signIn = vi.fn();

@@ -1,0 +1,114 @@
+<section class="band">
+  <div class="band-head metrics-head">
+    <div>
+      <h1>{{ 'metrics.title' | t }}</h1>
+      <p>{{ 'metrics.subtitle' | t }}</p>
+    </div>
+    <div class="languages" role="group" [attr.aria-label]="'metrics.range' | t">
+      @for (days of ranges; track days) {
+        <button
+          type="button"
+          class="language"
+          [class.on]="range() === days"
+          [attr.aria-pressed]="range() === days"
+          (click)="range.set(days)"
+        >
+          {{ 'metrics.days' | t: { days } }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (metrics.error()) {
+    <p class="notice" role="alert">
+      <bms-icon name="alert" [size]="16" />
+      {{ 'metrics.failed' | t }}
+    </p>
+  } @else if (!metrics.hasValue()) {
+    <p class="loading">{{ 'metrics.loading' | t }}</p>
+  } @else {
+    @let m = metrics.value()!;
+    <div class="metrics-kpis" [attr.aria-busy]="metrics.isLoading()">
+      @for (kpi of activity(); track kpi.label) {
+        <div class="figure">
+          <span class="caption">{{ kpi.label | t }}</span>
+          <span class="amount">{{ number(kpi.split.owners + kpi.split.assistants) }}</span>
+          <span class="split">
+            {{
+              'metrics.ownersAssistants'
+                | t
+                  : {
+                      owners: number(kpi.split.owners),
+                      assistants: number(kpi.split.assistants),
+                    }
+            }}
+          </span>
+        </div>
+      }
+      <div class="figure">
+        <span class="caption">{{ 'metrics.kpi.newOwners' | t }}</span>
+        <span class="amount">{{ number(newOwners()) }}</span>
+      </div>
+      <div class="figure">
+        <span class="caption">{{ 'metrics.kpi.conversion' | t }}</span>
+        <span class="amount">{{ percent(conversion()) }}</span>
+        <span class="split">
+          {{
+            'metrics.trials'
+              | t
+                : {
+                    converted: number(m.customers.trialsConverted),
+                    started: number(m.customers.trialsStarted),
+                  }
+          }}
+        </span>
+      </div>
+      <div class="figure">
+        <span class="caption">{{ 'metrics.kpi.requests' | t }}</span>
+        <span class="amount">{{ number(m.traffic.requests) }}</span>
+        <span class="split">{{ 'metrics.errorRate' | t: { rate: percent(errors()) } }}</span>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      @for (panel of panels(); track panel.title) {
+        <section class="metrics-panel">
+          <h2>{{ panel.title | t }}</h2>
+          <bms-chart [spec]="panel.spec" [label]="panel.title | t" />
+          <details class="chart-data">
+            <summary>{{ 'metrics.showNumbers' | t }}</summary>
+            <div class="sheet-frame">
+              <table class="sheet">
+                <thead>
+                  <tr>
+                    <th>
+                      <span class="visually-hidden">{{ panel.title | t }}</span>
+                    </th>
+                    @for (series of panel.spec.series; track series.label) {
+                      <th class="right">{{ series.label }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (label of panel.spec.labels; track $index; let row = $index) {
+                    <tr>
+                      <td>{{ label }}</td>
+                      @for (series of panel.spec.series; track series.label) {
+                        <td class="right">{{ number(series.data[row]) }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      }
+    </div>
+
+    <div class="metrics-tables">
+      <bms-metrics-endpoints [title]="'metrics.busiest' | t" [endpoints]="m.traffic.busiest" />
+      <bms-metrics-endpoints [title]="'metrics.slowest' | t" [endpoints]="m.traffic.slowest" />
+    </div>
+  }
+</section>

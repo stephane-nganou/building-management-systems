@@ -1,0 +1,148 @@
+<section class="band">
+  <div class="band-head">
+    <div>
+      <h1>{{ 'assistants.title' | t }}</h1>
+      <p>{{ 'assistants.subtitle' | t }}</p>
+    </div>
+    <button class="primary" type="button" (click)="startGrant()">
+      <bms-icon name="plus" />
+      {{ 'assistants.add' | t }}
+    </button>
+  </div>
+
+  @if (assistants.isLoading()) {
+    <p class="loading">{{ 'assistants.loading' | t }}</p>
+  } @else if (assistants.error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ 'assistants.loadFailed' | t }}</p>
+  } @else if (assistants.hasValue() && assistants.value()!.total === 0) {
+    <div class="empty">
+      <bms-facade [units]="[]" [scale]="2" />
+      <div>
+        <h3>{{ 'assistants.emptyTitle' | t }}</h3>
+        <p>{{ 'assistants.emptyBody' | t }}</p>
+        <button class="primary" type="button" (click)="startGrant()">
+          <bms-icon name="plus" />
+          {{ 'assistants.add' | t }}
+        </button>
+      </div>
+    </div>
+  } @else if (assistants.hasValue()) {
+    <div class="sheet-frame">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th>{{ 'common.name' | t }}</th>
+            <th>{{ 'common.email' | t }}</th>
+            <th>{{ 'assistants.canDo' | t }}</th>
+            <th><span class="visually-hidden">{{ 'common.actions' | t }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (assistant of assistants.value()!.items; track assistant.id) {
+            <tr>
+              <td class="strong">{{ assistant.name }}</td>
+              <td class="muted">{{ assistant.email }}</td>
+              <td>
+                <span class="tags">
+                  @for (permission of assistant.permissions; track permission) {
+                    <span class="tag">{{ permission | label: 'permission' }}</span>
+                  }
+                </span>
+                @if (assistant.permissions.length === 0) {
+                  <span class="muted">{{ 'assistants.nothingYet' | t }}</span>
+                }
+              </td>
+              <td class="actions-cell">
+                <span class="row-actions">
+                  <button class="quiet" type="button" (click)="resetPassword(assistant)">
+                    <bms-icon name="key" [size]="16" />
+                    {{ 'assistants.newPassword' | t }}
+                  </button>
+                  <button bmsIconButton icon="edit" [label]="'assistants.change' | t" (click)="startEdit(assistant)"></button>
+                  <button bmsIconButton class="danger" icon="trash" [label]="'assistants.remove' | t" (click)="revoke(assistant)"></button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <bms-pager [page]="assistants.value()!" [(offset)]="offset" />
+  }
+
+  @if (error()) {
+    <p class="notice" role="alert"><bms-icon name="alert" />{{ error() | refusal }}</p>
+  }
+</section>
+
+@if (issued(); as credentials) {
+  <bms-dialog [heading]="'assistants.handOver' | t" (closed)="dismissCredentials()">
+    <p>{{ 'assistants.handOverBody' | t: { name: credentials.name } }}</p>
+    <div class="field">
+      <label for="issuedEmail">{{ 'common.email' | t }}</label>
+      <input id="issuedEmail" [value]="credentials.email" readonly />
+    </div>
+    <div class="field">
+      <label for="issuedPassword">{{ 'assistants.temporaryPassword' | t }}</label>
+      <div class="handover">
+        <input id="issuedPassword" [value]="credentials.temporaryPassword" readonly />
+        <button type="button" (click)="copy(credentials.temporaryPassword!)">
+          <bms-icon name="copy" [size]="16" />
+          {{ 'assistants.copy' | t }}
+        </button>
+      </div>
+    </div>
+    <ng-container actions>
+      <button class="primary" type="button" (click)="dismissCredentials()">
+        {{ 'common.done' | t }}
+      </button>
+    </ng-container>
+  </bms-dialog>
+}
+
+@if (editing()) {
+  <bms-dialog [heading]="(editingId() ? 'assistants.editTitle' : 'assistants.add') | t" [error]="error() | refusal" (closed)="cancel()">
+    @if (!editingId()) {
+      <div class="field">
+        <label for="firstName">{{ 'common.firstName' | t }}</label>
+        <input id="firstName" [(ngModel)]="firstName" />
+      </div>
+
+      <div class="field">
+        <label for="lastName">{{ 'common.lastName' | t }}</label>
+        <input id="lastName" [(ngModel)]="lastName" />
+      </div>
+
+      <div class="field">
+        <label for="email">{{ 'assistants.theirEmail' | t }}</label>
+        <input id="email" type="email" [(ngModel)]="email" placeholder="assistant@example.com" />
+        <p class="hint">
+          {{ 'assistants.emailHint' | t }}
+        </p>
+      </div>
+    }
+
+    <div class="field">
+      <label>{{ 'assistants.mayDo' | t }}</label>
+      <div class="checks">
+        @for (permission of available.value(); track permission) {
+          <div class="check">
+            <input
+              type="checkbox"
+              [id]="permission"
+              [checked]="selected().has(permission)"
+              (change)="toggle(permission)"
+            />
+            <label [for]="permission">{{ permission | label: 'permission' }}</label>
+          </div>
+        }
+      </div>
+    </div>
+    <ng-container actions>
+      <button type="button" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+      <button class="primary" type="button" [disabled]="!complete()" (click)="save()">
+        {{ (editingId() ? 'common.saveChanges' : 'assistants.create') | t }}
+      </button>
+    </ng-container>
+  </bms-dialog>
+}

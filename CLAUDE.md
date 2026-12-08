@@ -24,7 +24,7 @@ When instructed to build a feature:
 - **Backend** `backend/` - Spring Boot 4.1, Java 25, Maven. Flyway owns the
   schema; tests run on Postgres through Testcontainers.
 - **Frontend** `frontend/` - Angular, standalone, zoneless, signals; themes
-  as design tokens (`tokens.css`, `themes.css`); English, French, German.
+  as design tokens (`_tokens.scss`, `_theme-<name>.scss`); English, French, German.
 - **Identity** - Keycloak behind the backend: a session cookie for the
   browser, a bearer token for a phone.
 - **Docker** - compose for development and production, Caddy and nginx,

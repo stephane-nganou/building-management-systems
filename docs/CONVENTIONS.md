@@ -84,7 +84,7 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **Currency belongs to the building**, and an invoice keeps the one it was
   issued in. Every amount travels with its currency; totals are per currency
   and never added across. The list is closed and kept twice, in
-  `CurrencyCode` and in `core/models.ts::CURRENCIES`. (BM-5,
+  `CurrencyCode` and in `core/buildings.ts::CURRENCIES`. (BM-5,
   `common/CurrencyCode.java`)
 - **Generated invoice lines are stored as text**, in the language they were
   written in, like a typed line; only the wording around them follows the
@@ -223,10 +223,23 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 
 - **Zoneless, standalone, signals.** A screen is a lazy route; server state is
   read into signals. (BM-1, `app.routes.ts`)
+- **`core/` holds what pages share, `features/` the pages, and core never
+  imports a page.** A page is `features/<name>/<name>-page.ts`, its template
+  `<name>-page.html` and its spec beside it, with no stylesheet of its own;
+  helpers only it uses sit in its folder. `npm run lint:layers` fails on an
+  import from `features/` in core. HMS's layout. (BM-37,
+  `frontend/scripts/check-layers.mjs`)
+- **One data module per domain**: `core/<domain>.ts` holds its types and its
+  `*Api`, as the backend's packages divide them; `core/api.ts` holds only
+  `API`, `core/paging.ts` the list contract. (BM-37, `core/buildings.ts`)
+- **Every page that reads data has a spec for its three states**, loading,
+  failed and ready, rendered through `testing/page.ts::renderPage` with a mock
+  backend; a list that fails to load says so. (BM-37,
+  `frontend/src/testing/page.ts`)
 - **The app knows one host, its own.** Every URL is relative, nginx proxies
   `/api`, and the source names no identity provider and holds no token;
-  `origins.spec.ts` fails on a request leaving the origin. (BM-8,
-  `frontend/e2e/origins.spec.ts`)
+  `origins.desktop.spec.ts` fails on a request leaving the origin. (BM-8,
+  `frontend/e2e/origins.desktop.spec.ts`)
 - **Every request is built on `API`**, `/api/{version}` from the build's
   `API_VERSION` (`scripts/ng.mjs` makes it a define); a spec names it too,
   `e2e/support.ts::API` in Playwright. (BM-35, `core/api.ts::API`)
@@ -251,27 +264,32 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   delete; its `list()` reads every page of 200 through `readAll`, for a select,
   the dashboard or a facade. A filter resets the offset (`linkedSignal`).
   `MAX_LIMIT` is kept twice, here and in `PageQuery`. (BM-41,
-  `core/api.ts::readAll`)
+  `core/paging.ts::readAll`)
 - **An enum label is looked up per family**, never humanised from its value.
-  (BM-4, `shared/money.pipe.ts::LabelPipe`)
+  (BM-4, `core/money.pipe.ts::LabelPipe`)
 - **A bare date is a calendar day**, read as local midnight. (BM-14,
-  `shared/money.pipe.ts::DayPipe`)
+  `core/money.pipe.ts::DayPipe`)
 - **An amount is shown with its own currency**, given to the `money` pipe.
-  (BM-5, `shared/money.pipe.ts::MoneyPipe`)
-- **No colour outside the tokens.** A theme only restates tokens under
-  `:root[data-theme]` in `themes.css`; Classic's dark blocks in `tokens.css`
-  and `metrics.css` name the other themes, so a new theme is added there too.
-  (BM-12, `frontend/src/styles/tokens.css`)
-- **The theme is set before the first paint** by the script in `index.html`,
-  allowed by its hash in the CSP: change one, change both. (BM-12, BM-24,
-  `frontend/nginx.conf.template`)
+  (BM-5, `core/money.pipe.ts::MoneyPipe`)
+- **No colour, space or size outside the tokens.** Every one is a custom
+  property in `_tokens.scss` (a breakpoint a Sass variable in
+  `_breakpoints.scss`, as a media query cannot read `var()`); the partials
+  read them, and `npm run lint:styles` refuses a literal anywhere else and
+  checks WCAG AA contrast in every theme. A theme only restates tokens under
+  `:root[data-theme]` in its `_theme-<name>.scss`; Classic's dark block in
+  `_tokens.scss` names the other themes, so a new theme is added there too.
+  (BM-12, BM-37, `frontend/scripts/check-styles.mjs`)
+- **The theme and language are set before the first paint** by
+  `public/preboot.js`, a file, so the CSP allows no inline script. Its keys and
+  values mirror `core/theme.ts` and `core/i18n.ts`. (BM-12, BM-37,
+  `frontend/public/preboot.js`)
 - **Amber is the lit window and the focus ring, nothing else.** (BM-13,
-  `shared/facade.ts`)
+  `core/facade.ts`)
 - **A dialog is the native `<dialog>`**, opened with `showModal`; a failed save
-  shows inside it. (BM-13, `shared/dialog.ts::Dialog`)
+  shows inside it. (BM-13, `core/dialog.ts::Dialog`)
 - **Chart.js is loaded only with the Metrics screen**, registering only the
   parts drawn; a chart reads the theme's tokens and has a table of its
-  numbers. (BM-31, `shared/chart.ts`)
+  numbers. (BM-31, `core/chart.ts`)
 
 ## Tooling
 
@@ -287,24 +305,28 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   counts as ready the moment it runs. nginx answers `GET /health`, asked at
   `127.0.0.1`, since busybox `wget` tries IPv6 first. (BM-34,
   `docker-compose.yml`)
-- **`ci.yml` is the gate**: Backend, Frontend (with the production build),
-  End-to-end and Docker stack, the four checks branch protection requires.
-  The Docker job starts and stops the development stack and checks the
-  production files as written: shellcheck, the compose file resolved on the
-  example settings, `caddy validate`. Nothing is path-filtered, as a skipped
-  required job never resolves. (BM-34, `.github/workflows/ci.yml`)
+- **`ci.yml` is the gate**: Backend, Frontend (unit tests, `lint:styles`,
+  `lint:layers` and the production build), End-to-end and Docker stack, the
+  four checks branch protection requires. The Docker job starts and stops the
+  development stack and checks the production files as written: shellcheck,
+  the compose file resolved on the example settings, `caddy validate`. Nothing
+  is path-filtered, as a skipped required job never resolves. (BM-34, `.github/workflows/ci.yml`)
 - **nginx sends a strict Content-Security-Policy** with `index.html`; critical
-  CSS inlining is off, and `csp.spec.ts` fails on any violation. (BM-24,
-  `frontend/e2e/csp.spec.ts`)
+  CSS inlining is off, and `csp.desktop.spec.ts` fails on any violation.
+  (BM-24, `frontend/e2e/csp.desktop.spec.ts`)
 - **The end to end suite runs against the whole stack**, on its own compose
   project, before every push (`.githooks/pre-push`) and on every pull request.
-  It uses the development ports, so the two stacks never run at once. (BM-3,
+  It uses the development ports, so the two stacks never run at once; the
+  script starts the stack and calls `npm run e2e:compose`. (BM-3, BM-37,
   `scripts/e2e.sh`)
+- **A Playwright spec says by its name what it runs on**: `*.desktop.spec.ts`
+  in Desktop Chrome, `*.mobile.spec.ts` on a Pixel 5. No tablet project, as
+  no screen is used on a desk tablet. (BM-37, `frontend/playwright.config.ts`)
 - **Playwright pins the browser's locale** to `en-GB`. (BM-4,
   `frontend/playwright.config.ts`)
 - **A spec asserts with a retrying matcher** (`toHaveText`), never a read into
   an array: zoneless change detection lands a tick later. (BM-4,
-  `frontend/e2e/language.spec.ts`)
+  `frontend/e2e/language.desktop.spec.ts`)
 - **A script is executable in git itself** (`git update-index --chmod=+x`), as
   a Windows checkout does not record a local `chmod`. (BM-3,
   `scripts/install-hooks.sh`)

@@ -56,7 +56,7 @@ try {
     Set-Location frontend
     if (-not (Test-Path 'node_modules')) { npm ci }
     npx playwright install chromium | Out-Null
-    npx playwright test @args
+    npm run e2e:compose -- @args
     if ($LASTEXITCODE -ne 0) { throw 'The end to end suite failed.' }
 } finally {
     Set-Location (Join-Path $PSScriptRoot '..')

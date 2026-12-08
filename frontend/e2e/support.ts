@@ -93,6 +93,12 @@ export async function signIn(page: Page, username: string, password: string): Pr
   await page.waitForURL(/localhost:4200/);
 }
 
+/** The demo owner signs in from the landing page. */
+export async function signInAsOwner(page: Page): Promise<void> {
+  await openSignIn(page);
+  await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+}
+
 /**
  * An assistant signs in holding a password their owner read out to them, and the
  * application shows them nothing else until they have replaced it. The screen is
@@ -160,4 +166,53 @@ export async function callApi(
   });
   expect(response.ok(), `${method} ${path} answered ${response.status()}`).toBeTruthy();
   return response;
+}
+
+/**
+ * Asserts the page does not scroll sideways: on a phone a wide table scrolls
+ * inside its own frame, and a dialog fits the screen.
+ */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const width = page.viewportSize()!.width;
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(width);
+}
+
+/** On a phone the rail is a drawer: opens it and follows one of its links. */
+export async function openFromMenu(page: Page, label: string): Promise<void> {
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('aside.spine').getByRole('link', { name: label }).click();
+}
+
+/**
+ * A building, an apartment in it and a tenant renting it, through the API as
+ * the signed in owner, each named uniquely. Returns the tenant's last name.
+ */
+export async function seedTenant(page: Page): Promise<string> {
+  const stamp = Date.now();
+  const building = await (
+    await callApi(page, 'POST', `${API}/buildings`, { name: `Phone ${stamp}`, currency: 'EUR' })
+  ).json();
+  const apartment = await (
+    await callApi(page, 'POST', `${API}/buildings/${building.id}/apartments`, {
+      label: `P-${stamp}`,
+      rooms: 2,
+      bedrooms: 1,
+      bathrooms: 1,
+      kitchens: 1,
+      toilets: 1,
+      baseRent: 700,
+      utilitiesAdvance: 120,
+      status: 'OCCUPIED',
+    })
+  ).json();
+  const lastName = `Handy${stamp}`;
+  await callApi(page, 'POST', `${API}/apartments/${apartment.id}/tenants`, {
+    firstName: 'Pia',
+    lastName,
+    leaseStart: '2026-01-01',
+    active: true,
+  });
+  return lastName;
 }

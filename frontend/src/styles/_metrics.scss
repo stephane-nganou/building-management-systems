@@ -1,0 +1,90 @@
+@use 'breakpoints' as *;
+
+/* ---------- the administrator's metrics ---------- */
+
+.metrics-head {
+  align-items: flex-end;
+}
+
+.metrics-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--kpi-min), 1fr));
+  gap: var(--space-12);
+  margin-bottom: var(--space-20);
+}
+
+.metrics-kpis .figure {
+  padding: var(--space-14) var(--space-16);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.metrics-kpis .amount {
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-kpis .split {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin-bottom: var(--space-20);
+}
+
+.metrics-panel {
+  min-width: 0;
+  padding: var(--space-16) var(--space-18);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.metrics-panel h2 {
+  margin-bottom: var(--space-12);
+}
+
+/* Chart.js sizes the canvas to this box, so it needs a height of its own. */
+.chart-box {
+  position: relative;
+  height: var(--chart-height);
+}
+
+.chart-data {
+  margin-top: var(--space-10);
+  font-size: var(--step--1);
+}
+
+.chart-data summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.chart-data .sheet {
+  margin-top: var(--space-8);
+}
+
+/* One above the other: side by side, five columns of routes do not fit. */
+.metrics-tables {
+  display: grid;
+  gap: var(--space-16);
+}
+
+/* A route reads whole or not at all; the table scrolls instead. */
+.metrics-tables code {
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+@media (max-width: $metrics-narrow) {
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -25,5 +25,21 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // A spec says by its name what it runs on, as in HMS: `*.desktop.spec.ts` on a
+  // desk, `*.mobile.spec.ts` on a phone. No tablet project: nobody runs a
+  // building from a desk tablet.
+  projects: [
+    {
+      name: 'desktop',
+      testMatch: /\.desktop\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // A real phone descriptor, not just a narrow window: it carries `hasTouch`
+      // and `isMobile`, as the 390 pixel walk does by hand.
+      name: 'mobile',
+      testMatch: /\.mobile\.spec\.ts$/,
+      use: { ...devices['Pixel 5'] },
+    },
+  ],
 });

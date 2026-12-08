@@ -54,6 +54,13 @@ only, so going back is safe only when the release ran none.
   **The operator must**: rebuild the frontend with the backend
   (`scripts/start-prod.sh` does both). A phone client reads `items` and asks
   `limit` and `offset` instead of `page` and `size`.
+- The Angular client in HMS's layout (BM-37): SCSS partials on tokens with
+  `npm run lint:styles`, `core/` and one folder per page, page tests,
+  `preboot.js` for the theme and language before the first paint (the CSP
+  allows no inline script now), and Playwright `desktop` and `mobile`
+  projects; `npm run e2e` is `npm run e2e:compose`. Nothing looks different,
+  but a list that fails to load now says so instead of showing nothing.
+  **The operator must**: rebuild the frontend (`scripts/start-prod.sh` does).
 
 ## v1.0.0 - 2026-10-07
 

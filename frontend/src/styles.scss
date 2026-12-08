@@ -1,0 +1,10 @@
+// The global stylesheet: every partial, in the order the cascade needs.
+// Themes come right after the tokens they restate; the areas last.
+@use 'styles/tokens';
+@use 'styles/theme-magic';
+@use 'styles/theme-ocean';
+@use 'styles/base';
+@use 'styles/shell';
+@use 'styles/components';
+@use 'styles/home';
+@use 'styles/metrics';

@@ -1,0 +1,276 @@
+/*
+  Lights on. A landlord's portfolio seen as it is from the street at dusk:
+  night sky around the buildings, and a lamp in every window that is let.
+  Lamplight is reserved for exactly that meaning, and for where focus is.
+*/
+
+@font-face {
+  font-family: 'Mona Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  src: url('/fonts/mona-sans-latin-standard-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Mona Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  src: url('/fonts/mona-sans-latin-ext-standard-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* the palette */
+  --night: #1c1f3a;
+  --night-raised: #272b4d;
+  --lamplight: #f0b43c;
+  --limestone: #f4f5f7;
+  --plaster: #ffffff;
+  --ledger: #18794e;
+  --brick: #b93a2e;
+
+  /* derived roles */
+  --ground: var(--limestone);
+  --surface: var(--plaster);
+  --surface-sunk: #f8f9fb;
+  --ink: #1c1f3a;
+  --ink-2: #4a4f6a;
+  --ink-3: #656a87;
+  --line: #e3e5ec;
+  --line-strong: #cfd2dc;
+  --primary: var(--night);
+  --primary-ink: #ffffff;
+  --primary-hover: var(--night-raised);
+  --pos: var(--ledger);
+  --neg: var(--brick);
+  --window-dark: #d5d8e3;
+  --window-frame: #1c1f3a;
+  --wash: rgb(28 31 58 / 0.5);
+  --focus-edge: var(--night);
+  --toast: var(--night);
+  --toast-ink: #ffffff;
+  --toast-icon: var(--lamplight);
+  --on-brick: #ffffff;
+
+  /* the rail and the street: at dusk whatever the page around them */
+  --rail-texture: none;
+  --dusk: radial-gradient(120% 90% at 85% 0%, #2d3262 0%, transparent 60%),
+    linear-gradient(180deg, #1c1f3a 0%, #232748 100%);
+  --dusk-ink: #eceef8;
+  --dusk-bright: #ffffff;
+  --dusk-pos: #6fd6a3;
+  --dusk-neg: #ff9a8c;
+  --dusk-edge: none;
+  --pavement: #3b4166;
+  --dusk-body: #272b4d;
+  --dusk-frame: #4a5080;
+  --dusk-trim: #8b90ad;
+  --dusk-window: #171a33;
+  --dusk-unlit: #3b4166;
+  /* daylight laid on the dusk, from a hover's hint to a swatch's rim */
+  --dusk-tint-1: rgb(255 255 255 / 0.05);
+  --dusk-tint-2: rgb(255 255 255 / 0.08);
+  --dusk-tint-3: rgb(255 255 255 / 0.1);
+  --dusk-tint-4: rgb(255 255 255 / 0.16);
+  --dusk-tint-5: rgb(255 255 255 / 0.24);
+
+  /* each theme's swatch shows that theme, whichever one is on */
+  --swatch-classic: linear-gradient(135deg, #1c1f3a 0 55%, #f4f5f7 55% 78%, #f0b43c 78%);
+  --swatch-magic: linear-gradient(135deg, #1b1233 0 55%, #a98bff 55% 78%, #ffd27a 78%);
+  --swatch-ocean: linear-gradient(135deg, #0b5673 0 55%, #eaf4f3 55% 78%, #ffc933 78%);
+
+  /*
+    Chart colours. A canvas cannot read var(), so the chart reads these off the
+    root and hands Chart.js the values. The four series hues are a validated
+    categorical palette, used in this order and never cycled: each mode has its
+    own steps, checked for colour blind separation against the light and dark
+    surfaces of every theme. The two status hues are kept for 4xx and 5xx alone.
+  */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
+
+  --font: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --wide: 118%;
+  --wider: 125%;
+
+  /* a modular scale on 1.25 from 15px */
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: 2rem;
+  --step--2: 0.75rem;
+  --text-brand: 1.125rem;
+  /* display type grows with the window between a floor and a ceiling */
+  --display-figure: clamp(1.5rem, 2.4vw, 2rem);
+  --display-section: clamp(1.5rem, 3vw, 2.25rem);
+  --display-hero: clamp(2.25rem, 5.6vw, 4.25rem);
+
+  --tracking-tightest: -0.03em;
+  --tracking-tighter: -0.02em;
+  --tracking-tight: -0.015em;
+  --tracking-snug: -0.01em;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.04em;
+
+  /*
+    Space, named by its size in pixels: the steps the layout was drawn on, kept
+    exact, so moving them here changed nothing on screen.
+  */
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-11: 11px;
+  --space-12: 12px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  /* space that grows with the window */
+  --page-gutter: clamp(20px, 4vw, 56px);
+  --home-gap: clamp(16px, 4vw, 56px);
+  --hero-pad: clamp(40px, 8vw, 96px);
+  --section-pad: clamp(56px, 9vw, 112px);
+  --trial-pad: clamp(48px, 7vw, 80px);
+
+  /* lines: a rule, an icon's stroke, a heavier rule, the pavement's kerb */
+  --hairline: 1px;
+  --stroke: 1.5px;
+  --rule: 2px;
+  --ledge: 3px;
+  --ledge-deep: 4px;
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+  --focus-glow: 0 0 0 3px color-mix(in srgb, var(--lamplight) 45%, transparent);
+  --underline-offset: 3px;
+
+  /* lamplight: the rail's lamp, a lit window */
+  --lamp-width: 7px;
+  --lamp-height: 9px;
+  --lamp-glow: 0 0 10px color-mix(in srgb, var(--lamplight) 60%, transparent);
+  --window-glow: drop-shadow(0 0 5px color-mix(in srgb, var(--lamplight) 55%, transparent));
+  --hatch: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 4px);
+  --wash-blur: blur(2px);
+
+  /* the window, and what is measured against it */
+  --viewport-w: 100vw;
+  --viewport-h: 100vh;
+  --viewport-dh: 100dvh;
+  --page-max: 1240px;
+  --home-max: 1180px;
+  --home-narrow: 760px;
+  --drawer: min(300px, 86vw);
+  --dialog: 640px;
+  --dialog-narrow: 440px;
+  --gate-card: 420px;
+  --gate-art-min: 320px;
+
+  /* the narrowest a column of a grid gets */
+  --column-min: 190px;
+  --check-column: 220px;
+  --kpi-min: 160px;
+  --tally-min: 130px;
+  --toolbar-field: 180px;
+  --contact-label: 9rem;
+
+  /* what a line of text is kept to */
+  --measure: 62ch;
+  --measure-lead: 60ch;
+  --measure-trial: 56ch;
+  --measure-hero-lead: 54ch;
+  --measure-empty: 52ch;
+  --measure-step: 34ch;
+  --measure-pitch: 24ch;
+  --measure-lot: 22ch;
+  --measure-hero: 17ch;
+
+  /* things of a fixed size */
+  --icon: 20px;
+  --check: 16px;
+  --swatch: 22px;
+  --avatar: 34px;
+  --loader-width: 8px;
+  --loader-height: 10px;
+  --faq-row: 56px;
+  --street-small: 64px;
+  --chart-height: 240px;
+
+  --radius-xs: 1px;
+  --radius-s: 6px;
+  --radius: 10px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+  --rail: 256px;
+  --shadow: 0 1px 2px rgb(28 31 58 / 0.06), 0 8px 24px rgb(28 31 58 / 0.06);
+  --shadow-lift: 0 24px 64px rgb(28 31 58 / 0.28);
+
+  color-scheme: light;
+}
+
+/* Classic alone follows the system; every other theme is one fixed look. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='magic'], [data-theme='ocean']) {
+    --night: #111327;
+    --night-raised: #1d2140;
+    --ledger: #4cc38a;
+    --brick: #f07b6d;
+
+    --ground: #161a2e;
+    --surface: #1e2238;
+    --surface-sunk: #1a1e33;
+    --ink: #eceef8;
+    --ink-2: #b8bcd4;
+    --ink-3: #8b90ad;
+    --line: #2c3150;
+    --line-strong: #3b4166;
+    --primary: #e6e8f7;
+    --primary-ink: #1c1f3a;
+    --primary-hover: #ffffff;
+    --window-dark: #33385a;
+    --window-frame: #8b90ad;
+    --wash: rgb(5 6 16 / 0.66);
+    --focus-edge: var(--lamplight);
+    --toast: #eceef8;
+    --toast-ink: #1c1f3a;
+    --toast-icon: var(--night);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --dusk-edge: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.2);
+    --shadow-lift: 0 24px 64px rgb(0 0 0 / 0.55);
+
+    color-scheme: dark;
+  }
+}

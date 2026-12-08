@@ -1,6 +1,6 @@
 import { MessageKey } from '../i18n/en';
-import { IconName } from '../shared/icon';
-import { Permission } from './models';
+import { IconName } from './icon';
+import { Permission } from './me';
 
 /**
  * The screens the app has, and what a user must hold to be shown one. The

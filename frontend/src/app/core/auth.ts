@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpClient, HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { Observable, catchError, throwError } from 'rxjs';
 
 import { API } from './api';
 import { TranslationService } from './i18n';
@@ -80,3 +80,25 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+export interface Registration {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthApi {
+  private http = inject(HttpClient);
+
+  /** The only call made without a session. */
+  register(body: Registration): Observable<unknown> {
+    return this.http.post(`${API}/auth/register`, body);
+  }
+
+  /** Replaces the caller's own password. Signing in is a navigation, not a call. */
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${API}/auth/password`, { currentPassword, newPassword });
+  }
+}

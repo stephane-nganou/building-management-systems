@@ -1,0 +1,76 @@
+/*
+  The other two looks. Each keeps the one thing that carries meaning, a lit
+  window for a let apartment, and changes the world around it. Neither follows
+  the system's light or dark setting: each is one fixed look.
+*/
+
+/* ---------- Magic: the same street, after the spell ---------- */
+
+:root[data-theme='magic'] {
+  /* starlight, in two tiles of different sizes so the repeat does not show */
+  --stars:
+    radial-gradient(1.2px 1.2px at 18px 24px, rgb(255 255 255 / 0.9) 50%, transparent 100%) 0 0 /
+      140px 110px,
+    radial-gradient(1px 1px at 76px 58px, rgb(255 236 200 / 0.7) 50%, transparent 100%) 0 0 / 140px
+      110px,
+    radial-gradient(1.4px 1.4px at 112px 16px, rgb(214 196 255 / 0.85) 50%, transparent 100%) 0 0 /
+      140px 110px,
+    radial-gradient(1px 1px at 40px 132px, rgb(255 255 255 / 0.55) 50%, transparent 100%) 0 0 /
+      190px 150px,
+    radial-gradient(1.2px 1.2px at 150px 84px, rgb(214 196 255 / 0.6) 50%, transparent 100%) 0 0 /
+      190px 150px;
+
+  --night: #120b24;
+  --night-raised: #1f1540;
+  --lamplight: #ffd27a;
+  --ledger: #72e2b4;
+  --brick: #cf3f64;
+
+  --ground: #1b1233;
+  --surface: #251a45;
+  --surface-sunk: #20163c;
+  --ink: #f1eaff;
+  --ink-2: #c7bce8;
+  --ink-3: #a093c9;
+  --line: #34285c;
+  --line-strong: #473a7a;
+  --primary: #a98bff;
+  --primary-ink: #120b24;
+  --primary-hover: #c1aaff;
+  --neg: #ff9db2;
+  --window-dark: #3a2d66;
+  --window-frame: #a093c9;
+  --wash: rgb(8 4 20 / 0.7);
+  --focus-edge: var(--lamplight);
+  --toast: #f1eaff;
+  --toast-ink: #1b1233;
+  --toast-icon: #7a5cf0;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+
+  --rail-texture: var(--stars);
+  --dusk:
+    var(--stars), radial-gradient(80% 90% at 82% 0%, #4a2f8f 0%, transparent 60%),
+    radial-gradient(60% 60% at 8% 100%, #2c1b60 0%, transparent 70%),
+    linear-gradient(180deg, #160e2e 0%, #221647 100%);
+  --dusk-ink: #efe7ff;
+  --dusk-pos: #7ff0c0;
+  --dusk-neg: #ffa6ba;
+  --dusk-edge: inset 0 0 0 1px rgb(169 139 255 / 0.2);
+  --pavement: #5b45a0;
+  --dusk-body: #2c1f55;
+  --dusk-frame: #6a54b8;
+  --dusk-trim: #a98bff;
+  --dusk-window: #140c2a;
+  --dusk-unlit: #3d2d78;
+
+  --radius-s: 8px;
+  --radius: 14px;
+  --radius-l: 22px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 30px rgb(80 40 170 / 0.22);
+  --shadow-lift: 0 24px 70px rgb(60 20 140 / 0.55);
+
+  color-scheme: dark;
+}

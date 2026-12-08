@@ -487,26 +487,24 @@ flowchart TB
         routes["app.routes.ts<br/>canMatch on every screen"]
     end
 
-    subgraph core["core/"]
+    subgraph core["core/, never imports features/"]
         session["SessionService<br/>signal Me, signedIn(), can(),<br/>visibleEntries(), landingRoute()"]
-        auth["auth.ts<br/>AuthService signIn() / signOut()<br/>authInterceptor: 401 means sign in"]
+        auth["auth.ts<br/>AuthService signIn() / signOut()<br/>authInterceptor: 401 means sign in<br/>AuthApi: register, change password"]
         guards["guards.ts<br/>authGuard, permissionGuard,<br/>ownerGuard, passwordChangeGuard"]
-        api["api.ts<br/>BuildingsApi, ApartmentsApi, TenantsApi,<br/>ExpensesApi, InvoicesApi, ReportsApi,<br/>AssistantsApi, AdminApi, AnnouncementsApi,<br/>AuthApi, MeApi<br/>page() for a table, list() every row (readAll)"]
+        api["api.ts<br/>API, the one version"]
+        paging["paging.ts<br/>Page, PageQuery, getPage,<br/>readAll: every row of a list"]
+        data["one data module per domain:<br/>buildings, apartments, tenants, expenses,<br/>invoices, reports, assistants, me,<br/>accounts, announcements, metrics<br/>each its types and its Api: page() for a table,<br/>list() every row"]
         i18n["TranslationService<br/>language signal, translate()<br/>acceptLanguageInterceptor"]
         theme["ThemeService<br/>theme signal, data-theme on html"]
         nav["navigation.ts<br/>NAV_ENTRIES"]
-        models["models.ts"]
-    end
-
-    subgraph features["features/, lazy loaded"]
-        pages["DashboardPage, BuildingsPage, ApartmentsPage,<br/>TenantsPage, ExpensesPage, InvoicesPage,<br/>ReportsPage, AssistantsPage, AccountsPage,<br/>MetricsPage, AnnouncementsPage, RegisterPage,<br/>PasswordPage, LandingPage, NoAccessPage"]
-    end
-
-    subgraph sharedui["shared/"]
         pipes["TranslatePipe (t), MoneyPipe (money: currency),<br/>DayPipe (day), WhenPipe (when), LabelPipe (label)<br/>impure on purpose"]
         lang["LanguageSwitcher, ThemeSwitcher"]
-        ui["Dialog (native dialog), ConfirmService,<br/>ToastService, IconButton, Icon, Pager (a page of a list),<br/>AnnouncementsFeed (asks every 5 minutes)<br/>and the Announcements banner"]
-        look["Facade (floorsOf), Brand, Gate"]
+        ui["Dialog (native dialog), ConfirmService,<br/>ToastService, IconButton, Icon, Pager (a page of a list),<br/>announcement-banner.ts: AnnouncementsFeed<br/>(asks every 5 minutes) and the banner"]
+        look["Facade (floorsOf), Brand, Gate, ChartView"]
+    end
+
+    subgraph features["features/name/name-page.ts, .html, .spec.ts, lazy loaded"]
+        pages["DashboardPage, BuildingsPage, ApartmentsPage,<br/>TenantsPage, ExpensesPage, InvoicesPage,<br/>ReportsPage, AssistantsPage, AccountsPage,<br/>MetricsPage, AnnouncementsPage, HomePage,<br/>RegisterPage, PasswordPage, SuspendedPage,<br/>LandingPage, NoAccessPage"]
     end
 
     main --> appcfg
@@ -516,21 +514,22 @@ flowchart TB
     guards --> session
     guards --> auth
     auth --> i18n
+    auth --> api
     app --> auth
     app --> session
     app --> nav
-    session --> api
+    session --> data
     session --> nav
-    pages --> api
+    pages --> data
     pages --> pipes
     pages --> ui
     pages --> look
     app --> ui
+    data --> api
+    data --> paging
     pipes --> i18n
     lang --> i18n
     lang --> theme
-    api --> models
-    session --> models
 ```
 
 The pipes are impure, which normally deserves an argument. A pure pipe caches
@@ -539,10 +538,15 @@ change when the language does; the old wording would stay on screen. An impure
 pipe reads the language signal on every run, which both registers the
 dependency with the view and recomputes once it is marked dirty.
 
-The look lives in `src/styles/`: `tokens.css` holds the palette, the type
-scale and the self hosted Mona Sans, and the other three sheets style the shell
-and the shared pieces by class, so a screen's template carries no styles of
-its own. `Facade` is the one drawing: a building as its floors, a lit window
+The look lives in `src/styles/`, SCSS partials under one `styles.scss`:
+`_tokens.scss` holds every colour, space and size, the type scale and the self
+hosted Mona Sans; `_theme-magic.scss` and `_theme-ocean.scss` restate tokens;
+`_breakpoints.scss` holds the widths a media query names; `_base`, `_shell`,
+`_components`, `_home` and `_metrics` style by class, on tokens alone, so a
+screen's template carries no styles of its own. `npm run lint:styles` refuses
+a literal outside the tokens and checks WCAG AA contrast in every theme.
+
+`Facade` is the one drawing: a building as its floors, a lit window
 per let apartment. The dashboard, the building list, empty states and the
 register page all use it.
 

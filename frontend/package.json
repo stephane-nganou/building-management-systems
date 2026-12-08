@@ -7,7 +7,9 @@
     "build": "node scripts/ng.mjs build",
     "watch": "node scripts/ng.mjs build --watch --configuration development",
     "test": "ng test",
-    "e2e": "playwright test"
+    "lint:styles": "node scripts/check-styles.mjs && node scripts/check-contrast.mjs",
+    "lint:layers": "node scripts/check-layers.mjs",
+    "e2e:compose": "playwright test"
   },
   "private": true,
   "packageManager": "npm@11.19.0",

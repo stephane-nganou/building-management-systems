@@ -142,6 +142,7 @@ export const de: Messages = {
   'buildings.add': 'Gebäude anlegen',
   'buildings.editTitle': 'Gebäude bearbeiten',
   'buildings.loading': 'Gebäude werden geladen.',
+  'buildings.loadFailed': 'Die Gebäude konnten nicht geladen werden.',
   'buildings.emptyTitle': 'Noch keine Gebäude',
   'buildings.emptyBody':
     'Legen Sie das erste Objekt an, um seine Wohnungen, Kosten und Mieten zu verfolgen.',
@@ -162,6 +163,7 @@ export const de: Messages = {
   'apartments.add': 'Wohnung anlegen',
   'apartments.editTitle': 'Wohnung bearbeiten',
   'apartments.loading': 'Wohnungen werden geladen.',
+  'apartments.loadFailed': 'Die Wohnungen konnten nicht geladen werden.',
   'apartments.needBuildingTitle': 'Zuerst ein Gebäude anlegen',
   'apartments.needBuildingBody':
     'Wohnungen gehören zu einem Gebäude. Legen Sie eines an, bevor Sie Wohnungen hinzufügen.',
@@ -190,6 +192,7 @@ export const de: Messages = {
   'tenants.add': 'Mieter anlegen',
   'tenants.editTitle': 'Mieter bearbeiten',
   'tenants.loading': 'Mieter werden geladen.',
+  'tenants.loadFailed': 'Die Mieter konnten nicht geladen werden.',
   'tenants.needApartmentTitle': 'Zuerst eine Wohnung anlegen',
   'tenants.needApartmentBody':
     'Ein Mieter gehört immer zu einer Wohnung. Legen Sie eine an, bevor Sie Personen hinzufügen.',
@@ -216,6 +219,7 @@ export const de: Messages = {
   'expenses.pageTotal': 'Summe dieser Seite',
   'expenses.editTitle': 'Ausgabe bearbeiten',
   'expenses.loading': 'Ausgaben werden geladen.',
+  'expenses.loadFailed': 'Die Ausgaben konnten nicht geladen werden.',
   'expenses.needBuildingTitle': 'Zuerst ein Gebäude anlegen',
   'expenses.needBuildingBody': 'Ausgaben werden immer einem Gebäude zugeordnet.',
   'expenses.emptyTitle': 'Keine Ausgaben in diesem Zeitraum',
@@ -235,6 +239,7 @@ export const de: Messages = {
     'Miete und Kaltwasser, Ihren Mietern in Rechnung gestellt. Jede lässt sich als PDF herunterladen.',
   'invoices.add': 'Rechnung erstellen',
   'invoices.loading': 'Rechnungen werden geladen.',
+  'invoices.loadFailed': 'Die Rechnungen konnten nicht geladen werden.',
   'invoices.anyStatus': 'Jeder Status',
   'invoices.needTenantTitle': 'Zuerst einen Mieter anlegen',
   'invoices.needTenantBody':
@@ -297,6 +302,7 @@ export const de: Messages = {
   'assistants.create': 'Assistenz anlegen',
   'assistants.editTitle': 'Rechte ändern',
   'assistants.loading': 'Assistenz wird geladen.',
+  'assistants.loadFailed': 'Die Assistenz konnte nicht geladen werden.',
   'assistants.emptyTitle': 'Sie arbeiten gerade allein',
   'assistants.emptyBody':
     'Legen Sie ein Konto für jemanden an, der Ihnen hilft, und wählen Sie genau, was die Person sehen und ändern darf.',
@@ -325,6 +331,7 @@ export const de: Messages = {
   'accounts.create': 'Eigentümer anlegen',
   'accounts.anyStatus': 'Jeder Status',
   'accounts.loading': 'Konten werden geladen.',
+  'accounts.loadFailed': 'Die Konten konnten nicht geladen werden.',
   'accounts.empty': 'Kein Konto passt.',
   'accounts.since': 'Seit',
   'accounts.endsOn': 'Läuft bis',
@@ -352,6 +359,7 @@ export const de: Messages = {
   'announcements.edit': 'Ankündigung bearbeiten',
   'announcements.publish': 'Veröffentlichen',
   'announcements.loading': 'Ankündigungen werden geladen.',
+  'announcements.loadFailed': 'Die Ankündigungen konnten nicht geladen werden.',
   'announcements.empty': 'Noch keine Ankündigung.',
   'announcements.kind': 'Art',
   'announcements.kind.INFO': 'Information',
