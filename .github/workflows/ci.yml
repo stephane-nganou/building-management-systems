@@ -166,6 +166,7 @@ jobs:
 
       # The example leaves every secret blank, which `:?` refuses; any value
       # will do to resolve the file.
+      # And the backend and Keycloak trust only Caddy's pinned address.
       - name: The production compose file resolves on the example settings
         env:
           POSTGRES_PASSWORD: ci
@@ -177,7 +178,9 @@ jobs:
           BMS_SMTP_PASSWORD: ci
           BMS_SIGNING_KEYSTORE_PASSWORD: ci
           BMS_ENV_FILE: .env.prod.example
-        run: scripts/prod.sh config --quiet
+        run: |
+          scripts/prod.sh config --quiet
+          scripts/check-proxy-pins.sh
 
       # On the image production runs, read from the compose file.
       - name: Caddy accepts its configuration

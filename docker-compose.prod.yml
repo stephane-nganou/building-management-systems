@@ -30,6 +30,12 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     logging: *logging
+    networks:
+      default:
+        # Pinned: the one peer the backend and Keycloak let name the client
+        # (their trusted proxy below). scripts/check-proxy-pins.sh, in CI,
+        # fails when they disagree.
+        ipv4_address: 172.29.38.5
     environment:
       BMS_DOMAIN: ${BMS_DOMAIN:?set BMS_DOMAIN in .env.prod}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env.prod}
@@ -81,6 +87,8 @@ services:
       # Plain HTTP inside the network; Caddy terminates TLS in front of it.
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      # From any other peer the X-Forwarded-* headers are ignored.
+      KC_PROXY_TRUSTED_ADDRESSES: 172.29.38.5
       # Served under /auth on the application's own domain, and the issuer of
       # every token is that public address.
       KC_HTTP_RELATIVE_PATH: /auth
@@ -157,9 +165,12 @@ services:
       # Issued invoices are signed with the key in secrets/signing.p12.
       BMS_SIGNING_KEYSTORE_PATH: /run/secrets/signing_keystore
       BMS_SIGNING_KEYSTORE_PASSWORD: ${BMS_SIGNING_KEYSTORE_PASSWORD:?set BMS_SIGNING_KEYSTORE_PASSWORD in .env.prod}
-      # Caddy is the only way in, so its X-Forwarded-Proto is trusted: the
-      # request counts as HTTPS and the session cookie is marked Secure.
-      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      # Tomcat believes X-Forwarded-For and -Proto from Caddy's pinned address
+      # only: the request counts as HTTPS, and the client is the one Caddy
+      # names, whom the registration limit counts. Any other peer on this
+      # network is itself, whatever headers it sends.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: 172.29.38.5/32
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
     depends_on:
       postgres:
@@ -214,6 +225,17 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "127.0.0.1:${LOGS_PORT:-9999}:8080"
+
+# A fixed subnet, so Caddy's address can be pinned. Docker hands the other
+# containers addresses from ip_range only: Caddy starts last, and its address
+# would otherwise already be given away. Pick another subnet if it is taken
+# on the host, and move Caddy's address and both trusted proxies with it.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.38.0/24
+          ip_range: 172.29.38.128/25
 
 volumes:
   postgres-data:
