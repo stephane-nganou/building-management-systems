@@ -143,6 +143,11 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **An unauthenticated request gets 401 `not_signed_in`, never a redirect**,
   and a Keycloak failure is a 502, never a 401. (BM-8, BM-3, BM-36,
   `common/exception/ApiExceptionHandler.java`)
+- **A bearer token must name the API as its audience** (`bms-backend`), so a
+  token Keycloak gave any other realm client is refused with 401. Only
+  `bms-mobile` adds it, through an audience mapper; the browser's session is
+  no token and is not asked. `mobile-token.desktop.spec.ts` proves both ways.
+  (BM-40, `backend/src/main/resources/application.yml`)
 - **Only a bearer token excuses the forgery token**: the header must start
   `Bearer `. The one other exemption is `POST /api/auth/register`, which rides
   no session. (BM-24, `config/SecurityConfig.java`)
@@ -175,7 +180,12 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **One realm file; the people are per environment.** Secrets and redirect URIs
   are `${NAME:default}` placeholders; demo users are `users-demo.json`,
   production's administrator `users-prod.json`. Realm roles reach the ID token
-  through a mapper, and the `basic` scope is required for `sub`. (BM-16, BM-8,
+  through a mapper, and the `basic` scope is required for `sub`. A seeded user
+  lists `default-roles-bms` beside its role, as an account created through
+  the API holds it: without it, no offline token. (BM-16, BM-8, BM-40,
+  `docker/keycloak/realm-bms.json`)
+- **A Keycloak client's description is at most 255 characters**, its column's
+  size: a longer one fails the realm sync with a 500. (BM-40,
   `docker/keycloak/realm-bms.json`)
 - **The sign in page is Keycloak's, themed**, and Keycloak's own registration
   stays off: only the backend assigns the owner role. (BM-3, BM-13,
@@ -261,7 +271,8 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **Every word is a key of the English dictionary**; French and German are
   typed `Record<MessageKey, string>`, so a missing key fails the build. The
   lookup is at runtime and the pipes are impure, so switching language needs
-  no reload. (BM-4, `i18n/en.ts::MessageKey`)
+  no reload. A dictionary imports only types, with `import type`, so Node
+  can read it as data for the phone's. (BM-4, BM-40, `i18n/en.ts::MessageKey`)
 - **A refusal is stored as its key**, not its wording:
   `refusal(failure, fallback)` picks `errors.<code>` or the screen's fallback,
   and the `refusal` pipe words it, so it follows a language switch. (BM-36,
@@ -298,6 +309,41 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   parts drawn; a chart reads the theme's tokens and has a table of its
   numbers. (BM-31, `core/chart.ts`)
 
+## Mobile (Flutter)
+
+Paths here are under `flutter_mobile_app/`. The long form is
+`docs/MOBILE_APP_ARCHITECTURE.md`.
+
+- **HMS's layout, with no state library**: `http`, `flutter_secure_storage`,
+  a `ChangeNotifier`, handed down by constructor. `flutter_appauth` is the
+  one package HMS has not, as nothing else runs PKCE through the system
+  browser. (BM-40, `lib/core/services.dart`)
+- **The phone signs in on Keycloak's own page**, as the public client
+  `bms-mobile`: the code flow with PKCE in the system browser,
+  `prompt=login` so a phone that changes hands asks again, and an offline
+  token for 30 days unused. The password never reaches the app. (BM-40,
+  `lib/core/authenticator.dart`)
+- **`MainActivity` has no `taskAffinity=""`**, which Flutter's template sets:
+  with it, Keycloak's redirect opens in a task of its own and AppAuth drops
+  the code ("No stored state"). (BM-40,
+  `android/app/src/main/AndroidManifest.xml`)
+- **`api_client.dart` is the only place that refreshes**: a 401 spends the
+  refresh token once, one refresh in flight; only Keycloak's refusal
+  (400 or 401) ends the session, any other answer or none keeps it, and a
+  refresh that lands after sign-out is dropped. Sign-out forgets the session
+  first, then ends it at Keycloak. (BM-40, `lib/core/api_client.dart`)
+- **Every request is built on `config.dart::apiBase`**, and a release build
+  starts only with `API_ORIGIN` and `KEYCLOAK_ISSUER` on `https`. A debug
+  build uses the development stack through `adb reverse`, so its issuer is
+  Keycloak's own. (BM-40, `lib/core/config.dart::checkOrigins`)
+- **The dictionaries are generated from the Angular ones**
+  (`node tool/generate_dictionaries.mjs`): a word the phone needs goes into
+  `en.ts` first, and CI fails on a stale `dictionaries.g.dart`. A refusal is
+  worded `errors.<code>`, as the web's `refusal`. (BM-40,
+  `lib/core/i18n.dart::refusal`)
+- **`tokens.dart` mirrors Classic's light tokens by hand**; `tokens_test.dart`
+  reads `_tokens.scss` and fails on a drift. (BM-40, `lib/core/tokens.dart`)
+
 ## Tooling
 
 - **Every build input is pinned**: actions by commit with the release as a
@@ -313,8 +359,9 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `127.0.0.1`, since busybox `wget` tries IPv6 first. (BM-34,
   `docker-compose.yml`)
 - **`ci.yml` is the gate**: Backend, Frontend (unit tests, `lint:styles`,
-  `lint:layers` and the production build), End-to-end and Docker stack, the
-  four checks branch protection requires. The Docker job starts and stops the
+  `lint:layers` and the production build), Mobile (the dictionaries,
+  `flutter analyze`, `flutter test`), End-to-end and Docker stack, the five
+  checks branch protection requires. The Docker job starts and stops the
   development stack and checks the production files as written: shellcheck,
   the compose file resolved on the example settings, `check-proxy-pins.sh`,
   `caddy validate`. Nothing

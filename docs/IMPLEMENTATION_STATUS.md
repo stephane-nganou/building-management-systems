@@ -1931,3 +1931,119 @@ path variable with braces in its regex, neither of which exists.
 - Filters are not handler methods: signing in, the callback and signing out
   are permitted in `SecurityConfig` but not called here, and actuator has its
   own mapping.
+
+### BM-40 The Flutter phone app - DONE
+
+`REFACTORING.md` phase 8, `PLAN.md` E1.8: `flutter_mobile_app/` in HMS's
+layout with no state library, its first slice (E6.1: an owner signs in on a
+phone and sees their buildings), and the rest of the app as epic E6's
+stories. The long form is `MOBILE_APP_ARCHITECTURE.md`, the diagrams part 4
+of `DIAGRAMS.md`.
+
+**Built**
+
+- The realm: a public client `bms-mobile` (code flow, PKCE S256, one redirect
+  `app.bms.mobile:/oauth2redirect`, direct grants off), an audience mapper
+  adding `bms-backend` to its access tokens, `offline_access` as an optional
+  scope, and `offlineSessionIdleTimeout` 30 days. Seeded users list
+  `default-roles-bms` (`users-demo.json`, `users-prod.json`).
+- The backend: `spring.security.oauth2.resourceserver.jwt.audiences`, so a
+  bearer token must name `bms-backend`. `mobile-token.desktop.spec.ts` drives
+  the phone's PKCE flow on Keycloak's page and calls `/me` with its token
+  (200), refreshes it (200), and calls `/me` with a token Keycloak gave
+  `bms-password-check` (401 `not_signed_in`).
+- The app: `KeycloakAuthenticator` (`flutter_appauth` for the browser and the
+  code exchange; the refresh and `/logout` as plain posts), `ApiClient` (the
+  bearer, one single-flight refresh on a 401), `Auth` as a `ChangeNotifier`,
+  the session in secure storage, a sign-in page and a buildings page (`/me`,
+  then `/buildings?limit=200`; an administrator is sent to the web, an
+  assistant without `BUILDING_READ` gets the web's "nothing to show").
+- Words: `tool/generate_dictionaries.mjs` writes `dictionaries.g.dart` from
+  `frontend/src/app/i18n/*.ts` (512 keys); four `mobile.*` keys added there
+  first. `fr.ts` and `de.ts` now `import type`, so Node can import them.
+- `tokens.dart`, Classic's light tokens, with `tokens_test.dart` reading
+  `_tokens.scss`.
+- CI: a `mobile` job (the dictionaries regenerated and diffed, `dart format`,
+  `flutter analyze`, `flutter test`) on `FLUTTER_VERSION` 3.47.9, HMS's
+  action pins; Dependabot's `pub` ecosystem.
+- Docs: `MOBILE_APP_ARCHITECTURE.md`; `DIAGRAMS.md` part 4 (structure, the
+  phone's sign-in), the phone in the deployment diagram, the Mobile job in
+  the CI one; CONVENTIONS' Mobile section and three Identity rules; `PLAN.md`
+  E6.
+
+**Decisions** (put to the user first)
+
+- *Sign-in through Keycloak's page with PKCE (`flutter_appauth`)*.
+  Alternatives: a password form in the app posting a direct grant, which puts
+  the password in the app and needs direct grants on a public client; a
+  WebView, which RFC 8252 rules out.
+- *A client and the audience check now*. Alternative: the client alone,
+  leaving any realm client's token accepted by the API.
+- *Sign-in and the buildings as the first slice*. Alternative: sign-in only,
+  or the apartments too.
+- *Owners and assistants*; an administrator sees a line pointing to the web.
+  Alternative: owners only.
+- *An offline token, 30 days unused*. Alternative: the SSO session's hour,
+  signing in again daily.
+
+**Verified**
+
+- Counts: backend 200, frontend unit 144, end to end 37 (the two new tests on
+  a fresh realm, which also proves the seeded `default-roles-bms`), phone 38
+  (`flutter test`), `flutter analyze` clean. Production build without a
+  budget warning; `lint:styles` and `lint:layers` pass.
+- On an Android emulator (Pixel 4, API 37) against the development stack
+  through `adb reverse`: Keycloak's themed page in a Custom Tab, the owner's
+  Lindenhof, a cold restart still signed in, German switched in place, and
+  sign-out ending the offline session at Keycloak (the owner's `bms-mobile`
+  offline sessions in the admin API went from 3 to 2). Walked again after the
+  review's fixes.
+- A release APK built with `https` origins asks for `INTERNET`.
+- Bite-checks: without `audiences`, the foreign token's `/me` was 200 and the
+  spec failed; without the single-flight guard, two refused requests spent
+  the refresh token twice; a token read from the last definition in
+  `_tokens.scss` (a theme's) failed the tokens test; a word changed in
+  `en.ts` made the dictionary diff exit 1; without the check that the session
+  is still the one sent, a refresh landing after sign-out wrote the session
+  back and its test failed. Each restored after.
+
+**What bit**
+
+- A URI scheme allows no `_`: `app.bms.bms_mobile:/oauth2redirect` failed the
+  realm sync with "A redirect URI is not a valid URI". The scheme is
+  `app.bms.mobile`; the application id stays `app.bms.bms_mobile`.
+- A client description over 255 characters, its column's size, failed the
+  realm sync with a 500.
+- "Offline tokens not allowed for the user or client": seeded users lacked
+  `default-roles-bms`, which an account created through the API holds. The
+  sync adds users but never changes one, so the running development realm got
+  the role through the admin API.
+- AppAuth's "No stored state - unable to handle response": Flutter's template
+  sets `android:taskAffinity=""`, so the redirect opened in a task of its
+  own. Removing it was not enough on the same install, as a task keeps the
+  affinity it was created with; an uninstall was.
+- The emulator's Chrome drew no web content (the DOM loaded, devtools could
+  not capture a frame); started with `-gpu swiftshader_indirect`, it did.
+- curl normalised the redirect to `app.bms.mobile://`, so the spec matches
+  the `location` by its scheme only.
+
+**Review**: three reviewers, for bugs, simplicity and conventions. Taken: a
+refresh landing after sign-out is dropped; only Keycloak's 400 or 401 to a
+refresh ends the session, a proxy's 429 does not; a success that is no JSON
+is no answer rather than an uncaught `FormatException` leaving the page on
+Loading; `ApiException` and the no-answer wrapper in `api_exception.dart`,
+ending the import cycle between the client and the authenticator; one
+`ErrorText`; `checkOrigins` returning early in debug; a test that restated
+`apiBase` deleted; the CI diagram's fifth job and `pub`; the architecture
+doc's file listing cut to a paragraph. The release manifest's missing
+`INTERNET` was disproved: AppAuth's manifest adds it, so the app's own line
+is kept for itself, as HMS's. Left: the generated dictionaries holding every
+web key (HMS's choice, and parity is the point); the sealed view classes of
+the buildings page; `Services.start`.
+
+**Known limitations**
+
+- iOS is scaffolded, not run; nothing is in a store (E6.8).
+- No emulator end to end test (E6.6); the sign-in is walked by hand.
+- More than 200 buildings are not paged (E6.9).
+- Branch protection must name the new Mobile check for it to gate.

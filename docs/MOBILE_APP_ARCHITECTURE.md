@@ -1,0 +1,115 @@
+# Mobile app architecture
+
+The long form behind the Mobile section of `CONVENTIONS.md`: how
+`flutter_mobile_app/` is put together and why. HMS's app (`HMS-23`) with
+Keycloak in place of a password posted to the API (BM-40). Its diagrams are
+part 4 of `DIAGRAMS.md`; the decisions and what bit are in
+`IMPLEMENTATION_STATUS.md` under BM-40.
+
+## 1. Layout
+
+HMS's: `lib/core/` holds what the screens share (the configuration, Keycloak,
+the API client and its `ApiException`, the session and where it is kept, the
+words and the tokens), `lib/features/` the screens, `test/` the unit and
+widget tests on a fake backend and a fake Keycloak, and
+`tool/generate_dictionaries.mjs` the words. Part 4 of `DIAGRAMS.md` draws
+how `lib/` fits together. Android and iOS are scaffolded; only Android is run
+so far.
+
+## 2. No state library
+
+`http`, `flutter_secure_storage` and `flutter_appauth` are the packages,
+`flutter_lints` the dev one. `flutter_appauth` is the one HMS has not: it
+wraps the native AppAuth libraries, which run the browser, PKCE and the code
+exchange the way RFC 8252 asks of a native app. State is a `ChangeNotifier`
+(`Auth`) and a `ValueNotifier` (`language`) the root listens to; `Services`
+is handed down by constructor. A state library is due when a screen needs one,
+with a measured reason.
+
+## 3. Signing in
+
+- **Keycloak's own page, in the system browser** (a Custom Tab on Android).
+  The app is the public client `bms-mobile`: the authorization code flow with
+  PKCE S256, no secret, the redirect `app.bms.mobile:/oauth2redirect`. A URI
+  scheme allows no `_`, so the scheme is not the application id
+  `app.bms.bms_mobile`. The password is typed on Keycloak's page and never
+  reaches the app; a required action (a password to change, an address to
+  verify) is Keycloak's page too.
+- **`prompt=login`**: the browser may still hold a Keycloak session, perhaps
+  someone else's, and a phone changes hands. Every sign-in asks.
+- **An offline token** (`scope=offline_access`): the refresh token lives 30
+  days unused (`offlineSessionIdleTimeout`), where the realm's SSO session
+  idles out in an hour. Every account holds the `offline_access` role through
+  `default-roles-bms`; seeded users list it (`users-*.json`).
+- **The access token names `bms-backend`** as its audience, through an
+  audience mapper on `bms-mobile`; the API refuses a bearer token without it
+  (`spring.security.oauth2.resourceserver.jwt.audiences`).
+- **AppAuth must get the redirect back in the app's own task.** Flutter's
+  template gives `MainActivity` `android:taskAffinity=""`; with it, the
+  redirect opens a task of its own, AppAuth there holds no request, logs "No
+  stored state" and the code is dropped. The attribute is removed.
+- **A debug build reaches Keycloak over `http`**: AppAuth is told
+  `allowInsecureConnections` for an `http` issuer, and the debug manifest
+  allows cleartext, since AppAuth exchanges the code through Android's own
+  HTTP stack, which `dart:io` is not.
+
+## 4. The API and the session
+
+- **Every request is built on `config.dart::apiBase`**, whose version is the
+  `API_VERSION` the backend and the Angular build read, passed as a
+  `--dart-define`. A debug build's defaults are the development stack,
+  `http://localhost:4200` and `http://localhost:8081/realms/bms`, reached
+  through `adb reverse`: the issuer must be the one the backend expects,
+  Keycloak's fixed `KC_HOSTNAME`, which `10.0.2.2` would not be. **A release
+  build has no default and starts only on `https`**, for both.
+- **A refusal is an `ApiException(status, code)`**. Status 0 is no answer at
+  all, none in time or a success that is no JSON (a captive portal's page),
+  and `unanswered` adds a proxy's 502 to 504; those read
+  `mobile.unreachable`. A code is worded `errors.<code>` from the web's
+  dictionary, else the screen's own words (`i18n.dart::refusal`).
+- **The session is the token pair**, kept as JSON in secure storage
+  (`bms.session`) and read once at start without the network.
+- **Nothing refreshes on a timer.** A 401 spends the refresh token once at
+  Keycloak's `/token`, one refresh in flight at a time, and retries once. A
+  refresh Keycloak refuses (400 or 401, `invalid_grant`), or a 401 on the
+  fresh token, ends the session and the root shows the sign-in; any other
+  answer, a proxy's 429 say, or none fails the request and keeps the session.
+  A refresh that lands after a sign-out is dropped.
+- **Sign-out forgets the session on the phone first**, then posts the
+  refresh token to Keycloak's `/logout`, which ends the offline session. A
+  phone can always sign out; offline, the offline session idles out instead.
+
+## 5. The buildings
+
+- **`GET /me` first**: an administrator owns nothing and is pointed to the
+  web; an assistant without `BUILDING_READ` sees the web's "nothing to show
+  yet". Otherwise `GET /buildings?limit=200`, by name: one page, more than an
+  owner runs (`PLAN.md`, E6, for paging).
+- **Loading, failed with a retry, empty, ready**, as a web page's three
+  states; pulled down, both are read again.
+
+## 6. Words and look
+
+- **The dictionaries are the Angular ones.** `tool/generate_dictionaries.mjs`
+  imports `frontend/src/app/i18n/<language>.ts` and writes
+  `dictionaries.g.dart`; CI regenerates it and fails on a difference. A word
+  the phone needs is added to the web's English dictionary first (`mobile.*`
+  for the phone's own). `fr.ts` and `de.ts` use `import type`, so Node can
+  import them.
+- A language switch rebuilds in place; an error on screen is stored as its
+  key, so it follows the language.
+- The brand is written `Hausbuch` in no language, as the web's `brand.ts`.
+- `tokens.dart` mirrors Classic's light tokens by hand; `tokens_test.dart`
+  reads `_tokens.scss` and fails on a drifted colour or size. The other
+  themes and dark mode are a story of their own.
+
+## 7. Tests
+
+- The sign-in itself opens the system browser, so it is walked on an Android
+  emulator before a pull request, against the development stack (the
+  `README.md` of the app). CI has no emulator. The realm client and the
+  audience check are proved by `frontend/e2e/mobile-token.desktop.spec.ts`,
+  which drives the same PKCE flow in Playwright's browser.
+- An emulator that draws no web content in Chrome (a black or white page with
+  the DOM loaded) is the emulator's GPU, not the app: start it with
+  `-gpu swiftshader_indirect`.
