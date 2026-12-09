@@ -2282,8 +2282,8 @@ development stack stopped)
 - `flutter analyze`, `dart format`, `flutter test` (38), `shellcheck
   scripts/phone.sh`. `phone.ps1` was not run, as there is no Windows machine
   here. The backend and frontend unit suites were not run: the change is a
-  test, two scripts and documentation, nothing they cover; CI runs them, and
-  the Playwright suite runs in the pre-push hook.
+  test, two scripts and documentation, nothing they cover; CI runs them. The
+  Playwright suite passed in the pre-push hook, 37 of 37.
 
 **What bit**
 
