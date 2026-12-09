@@ -2200,8 +2200,9 @@ address that cannot work.
 - `shellcheck scripts/phone.sh`. `phone.ps1` parsed with no error and its
   refusal ran in the `mcr.microsoft.com/powershell` image; its adb and stack
   steps were not walked, as there is no Windows machine here.
-- The backend, frontend and end to end suites were not run: the change is two
-  scripts and documentation, no code they cover.
+- The end to end suite passed in the pre-push hook. The backend and frontend
+  unit suites were not run: the change is two scripts and documentation, no
+  code they cover; CI runs them.
 
 **What bit**
 
