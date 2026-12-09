@@ -31,6 +31,9 @@ env:
   JAVA_VERSION: '25'
   # What `frontend/Dockerfile` builds on (`node:24.x-alpine`).
   NODE_VERSION: '24'
+  # What the phone app is built with (BM-40). Moved by hand: Dependabot moves
+  # the app's packages, not Flutter itself.
+  FLUTTER_VERSION: '3.47.9'
 
 # Every job stops after 20 minutes: a hung download once held a job for hours,
 # GitHub's default limit being six.
@@ -79,6 +82,41 @@ jobs:
       # The production build, budgets included: a bundle over its error budget
       # fails here, as it does in the Docker image.
       - run: npm run build
+
+  mobile:
+    name: Mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flutter_mobile_app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The dictionary generator is a Node script that imports the Angular
+      # dictionaries.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: The dictionaries are the Angular ones
+        run: |
+          node tool/generate_dictionaries.mjs
+          git diff --exit-code lib/core/dictionaries.g.dart
+
+      - run: dart format --set-exit-if-changed lib test integration_test
+      - run: flutter analyze
+      - run: flutter test
+      # The sign-in through the system browser is walked on an emulator
+      # before a pull request, as the web is in a browser: no emulator here.
 
   e2e:
     name: End-to-end

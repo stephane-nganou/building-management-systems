@@ -18,6 +18,13 @@ export const en = {
   'app.navigation': 'Main',
   'gate.pitch': 'Rent, costs and invoices for every building you own, in one place.',
 
+  // Only the phone app says these (BM-40); flutter_mobile_app generates its
+  // dictionaries from this file.
+  'mobile.signInFailed': 'Signing in did not finish. Try again.',
+  'mobile.unreachable': 'The service could not be reached. Check the connection and try again.',
+  'mobile.retry': 'Try again',
+  'mobile.adminElsewhere': 'The phone app is for owners and assistants. Administrators work in the web app.',
+
   'nav.dashboard': 'Overview',
   'nav.buildings': 'Buildings',
   'nav.apartments': 'Apartments',

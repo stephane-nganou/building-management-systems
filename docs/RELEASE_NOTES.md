@@ -16,6 +16,17 @@ is forward only, so going back is safe only when the release ran none.
   `DIAGRAMS.md`'s ER diagram or its new package table drifts from the schema
   or the source, and `PublicRoutesTest` when a route answers without a
   session without being declared public. No change to the application.
+- The phone app (BM-40): `flutter_mobile_app/`, for owners and assistants.
+  It signs in on Keycloak's own page through the phone's browser (the code
+  flow with PKCE, the new public client `bms-mobile`, an offline token good
+  for 30 days unused) and lists the buildings, in three languages. Not yet in
+  a store (`PLAN.md`, E6.8).
+- **The API refuses a bearer token that does not name it** (`aud`
+  `bms-backend`, BM-40). No client sent one before the phone; the browser's
+  session is unchanged. The realm sync adds `bms-mobile` on start. **The
+  operator need do nothing**: seeded users now hold `default-roles-bms`, but
+  the sync leaves existing users as they are, and production's administrator
+  does not use the phone.
 
 ## v1.1.0 - 2026-12-08
 

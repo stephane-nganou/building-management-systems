@@ -1,10 +1,11 @@
 # Diagrams
 
-The system drawn: where it runs, how the backend and the Angular client are put
-together, every table, the major flows and the states a row goes through. Every
-diagram is Mermaid, which GitHub renders in place, so a change shows up as a
-readable diff. Each carries a short note on what it is meant to answer; where a
-shape is unusual, the note says why the code is that way.
+The system drawn: where it runs, how the backend, the Angular client and the
+phone app are put together, every table, the major flows and the states a row
+goes through. Every diagram is Mermaid, which GitHub renders in place, so a
+change shows up as a readable diff. Each carries a short note on what it is
+meant to answer; where a shape is unusual, the note says why the code is that
+way.
 
 **Keep this file with the code.** A change to a table, a package, a flow, a
 state or the client's structure updates its diagram in the same pull request
@@ -20,7 +21,7 @@ reasoning is in `IMPLEMENTATION_STATUS.md` under the ticket id.
    slice, how a failure becomes a status code
 3. [Angular client](#3-angular-client): structure, which screens exist, which
    language answers
-4. [Phone app](#4-phone-app): not built yet
+4. [Phone app](#4-phone-app): structure, signing in on a phone
 5. [Entity relationships](#5-entity-relationships): the domain model and every
    table
 6. [Sequences](#6-sequences): signing in, registering, an authorized request,
@@ -59,13 +60,14 @@ flowchart TB
         db[("postgres :5432<br/>bms + keycloak databases<br/>volume postgres-data")]
     end
 
-    other["Other clients<br/>a mobile app, say"]
+    phone["Phone app (BM-40)<br/>Flutter, public client bms-mobile"]
 
     spa -->|"static bundle"| fe
     spa -->|"/api/v1/**, session cookie,<br/>XSRF header, Accept-Language"| fe
     fe -->|"proxy_pass /api"| be
     nav -.->|"sign in page, sign out"| kc
-    other -->|"/api/v1/**, Bearer token"| be
+    phone -->|"/api/v1/**, Bearer token"| fe
+    phone -.->|"sign in in the system browser,<br/>/token, /logout"| kc
     be -->|"authorization code exchange,<br/>userinfo, JWKS"| kc
     be -->|"admin REST API,<br/>client credentials"| kc
     be -->|"JDBC, Flyway on start"| db
@@ -155,7 +157,7 @@ flowchart TB
 #### CI
 
 `.github/workflows/ci.yml`, named "CI", runs on every pull request and on a
-push to `main`, four jobs side by side. A newer push to a pull request cancels
+push to `main`, five jobs side by side. A newer push to a pull request cancels
 its older run; on `main` every push keeps its own. The token is read only, and
 every action is pinned by commit. The same end to end suite runs before every
 push through `.githooks/pre-push`; CI is the gate that holds when a hook is
@@ -166,11 +168,12 @@ skipped. Dependabot proposes every pin's next version weekly
 flowchart LR
     pr["pull request,<br/>push to main"]
     hook["pre-push hook<br/>scripts/e2e.sh"]
-    bot["Dependabot, weekly<br/>maven, npm, actions,<br/>Dockerfiles, compose"]
+    bot["Dependabot, weekly<br/>maven, npm, pub, actions,<br/>Dockerfiles, compose"]
 
     subgraph ci["ci.yml: CI"]
         backend["Backend<br/>mvn test, Postgres 18<br/>through Testcontainers"]
         frontend["Frontend<br/>npm test (Vitest),<br/>npm run build, budgets"]
+        mobile["Mobile<br/>dictionaries regenerated and diffed,<br/>dart format, flutter analyze,<br/>flutter test"]
         e2e["End-to-end<br/>scripts/e2e.sh: the whole stack<br/>on its own compose project,<br/>Playwright, Chromium"]
         docker["Docker stack<br/>start-linux.sh --wait, health URLs,<br/>stop-linux.sh, nothing left,<br/>shellcheck, prod compose config,<br/>check-proxy-pins.sh, caddy validate"]
     end
@@ -178,6 +181,7 @@ flowchart LR
     bot --> pr
     pr --> backend
     pr --> frontend
+    pr --> mobile
     pr --> e2e
     pr --> docker
     e2e -->|"on failure"| report[("playwright-report<br/>kept 7 days")]
@@ -687,8 +691,117 @@ screen. On the backend, `MessageBundleParityTest` holds every
 
 ## 4. Phone app
 
-None yet: it is phase 8 of `REFACTORING.md` (BM-40). The API already accepts
-a bearer token, so the phone app will reach the same endpoints as the browser.
+### Structure
+
+`flutter_mobile_app/lib` (BM-40), HMS's layout with no state library.
+`Services` builds one `ApiClient` and hands it to `Auth`; `BmsApp` rebuilds on
+`Auth` and the language. Keycloak sits behind `Authenticator`, so the tests
+sign in with a fake. The long form is `MOBILE_APP_ARCHITECTURE.md`.
+
+```mermaid
+classDiagram
+    direction LR
+    class Services {
+        <<core/services.dart>>
+        +ApiClient client
+        +Auth auth
+        +start()
+    }
+    class ApiClient {
+        <<core/api_client.dart>>
+        -Session _session
+        +onSessionEnded
+        +restore() start() signOut()
+        +get()
+        single-flight refresh, one retry
+    }
+    class Authenticator {
+        <<core/authenticator.dart, interface>>
+        +signIn() Session?
+        +refresh(session) Session?
+        +signOut(session)
+    }
+    class KeycloakAuthenticator {
+        flutter_appauth: code + PKCE
+        http: refresh, logout
+    }
+    class Store {
+        <<core/store.dart, interface>>
+        +read() write() clear()
+    }
+    class SecureStore
+    class MemoryStore
+    class Auth {
+        <<core/auth.dart, ChangeNotifier>>
+        +bool signedIn
+        +restore() signIn() signOut()
+    }
+    class Session {
+        <<core/session.dart>>
+        +accessToken
+        +refreshToken offline
+    }
+    class BmsApp {
+        <<app.dart>>
+        signed in ? BuildingsPage : SignInPage
+    }
+    class SignInPage {
+        <<features/sign_in_page.dart>>
+    }
+    class BuildingsPage {
+        <<features/buildings_page.dart>>
+        readMe() then readBuildings()
+    }
+
+    Services --> ApiClient
+    Services --> Auth
+    ApiClient --> Authenticator : refresh, sign-out
+    ApiClient --> Store
+    ApiClient --> Session
+    Auth --> ApiClient
+    Auth --> Authenticator : sign-in
+    Authenticator <|.. KeycloakAuthenticator
+    Store <|.. SecureStore
+    Store <|.. MemoryStore
+    BmsApp --> Auth : listens
+    BmsApp --> SignInPage
+    BmsApp --> BuildingsPage
+```
+
+### Signing in on a phone
+
+The authorization code flow with PKCE, run by the app itself as the public
+client `bms-mobile`, where the browser's is run by the backend (section 6).
+The password is typed on Keycloak's page in the system browser, never in the
+app. The access token names `bms-backend` as its audience, which the API
+requires of every bearer token; the refresh token is an offline one, good for
+30 days unused.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Owner
+    participant P as Phone app
+    participant C as System browser
+    participant K as Keycloak
+    participant A as Backend
+
+    U->>P: Sign in
+    P->>C: /protocol/openid-connect/auth<br/>bms-mobile, code + PKCE S256,<br/>scope openid offline_access, prompt=login
+    C->>K: GET the sign in page
+    K-->>C: bms theme
+    U->>C: credentials
+    C->>K: POST
+    K-->>C: 302 app.bms.mobile:/oauth2redirect?code=...
+    C->>P: the redirect, to AppAuth in the app's own task
+    P->>K: POST /token, code + verifier, no secret
+    K-->>P: access token (aud bms-backend), offline refresh token
+    P->>P: SecureStore keeps the pair
+    P->>A: GET /api/v1/me, Bearer
+    A->>A: issuer, signature, audience
+    A-->>P: 200, then GET /buildings
+    Note over P,K: A 401 later spends the refresh token once at<br/>/token; refused, the session ends. Sign-out<br/>forgets the pair, then POSTs /logout with it.
+```
 
 ## 5. Entity relationships
 

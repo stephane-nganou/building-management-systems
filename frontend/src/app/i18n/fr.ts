@@ -1,4 +1,4 @@
-import { Messages } from './en';
+import type { Messages } from './en';
 
 /** French. Typed against the English keys, so nothing can be left out. */
 export const fr: Messages = {
@@ -15,6 +15,12 @@ export const fr: Messages = {
   'app.openMenu': 'Ouvrir le menu',
   'app.navigation': 'Principale',
   'gate.pitch': 'Loyers, dépenses et factures de tous vos immeubles, au même endroit.',
+
+  'mobile.signInFailed': 'La connexion n’a pas abouti. Réessayez.',
+  'mobile.unreachable': 'Le service est injoignable. Vérifiez la connexion et réessayez.',
+  'mobile.retry': 'Réessayer',
+  'mobile.adminElsewhere':
+    'L’application mobile est destinée aux propriétaires et aux assistants. Les administrateurs travaillent dans l’application web.',
 
   'nav.dashboard': "Vue d'ensemble",
   'nav.buildings': 'Immeubles',

@@ -15,7 +15,8 @@
         }
       ],
       "realmRoles": [
-        "owner"
+        "owner",
+        "default-roles-bms"
       ]
     },
     {
@@ -33,7 +34,8 @@
         }
       ],
       "realmRoles": [
-        "assistant"
+        "assistant",
+        "default-roles-bms"
       ]
     },
     {
@@ -51,7 +53,8 @@
         }
       ],
       "realmRoles": [
-        "admin"
+        "admin",
+        "default-roles-bms"
       ]
     }
   ]
