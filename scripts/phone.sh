@@ -8,12 +8,19 @@
 # the host's; 10.0.2.2 or a network address breaks the sign-in. A real phone is
 # plugged in by USB. A reverse is lost when the device restarts: run this again.
 #
-# Arguments go to flutter run.
+# Arguments go to flutter run. With --setup first, it stops before it and prints
+# the device's serial as its last line (flutter_mobile_app/tool/e2e.mjs).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 ISSUER=http://localhost:8081/realms/bms
+
+SETUP=0
+if [ "${1:-}" = --setup ]; then
+  SETUP=1
+  shift
+fi
 
 fail() {
   echo "$*" >&2
@@ -73,6 +80,10 @@ fi
 adb -s "$serial" reverse tcp:4200 tcp:4200 >/dev/null
 adb -s "$serial" reverse tcp:8081 tcp:8081 >/dev/null
 echo "On $serial, localhost:4200 and localhost:8081 now reach this machine."
+if [ "$SETUP" = 1 ]; then
+  echo "$serial"
+  exit 0
+fi
 echo "Sign in as owner / owner-demo-pass."
 
 cd flutter_mobile_app

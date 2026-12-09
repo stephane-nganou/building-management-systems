@@ -28,3 +28,13 @@ A release build needs both origins on `https`:
 Tests: `flutter analyze && flutter test`. The same tests on an emulator,
 drawn on its screen: `flutter test integration_test -d emulator-5554`. After a change to the web's
 dictionaries: `node tool/generate_dictionaries.mjs`.
+
+Before a pull request, the end to end test on a booted emulator, with the
+development stack stopped (it uses the same ports, as `scripts/e2e.sh`):
+
+    node tool/e2e.mjs
+
+It starts the `bms-e2e` stack, signs the demo users in, runs
+`integration_test/` with their tokens, and tears the stack down
+(`E2E_KEEP_STACK=1` keeps it). Keycloak's page in the phone's browser is
+still walked by hand.

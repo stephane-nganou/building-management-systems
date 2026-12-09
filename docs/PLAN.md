@@ -136,9 +136,10 @@ dictionaries, and ends with a walk on an emulator.
   marking one paid.
 - **E6.5 Profit and loss** per building over a period, the web report's
   figures.
-- **E6.6 An emulator end to end test**, HMS's `tool/e2e.mjs`: the sign-in
-  through the browser, against the stack, started with `scripts/phone.sh`
-  (BM-67).
+- **E6.6 An emulator end to end test** - BM-68, done: `tool/e2e.mjs` starts
+  the `bms-e2e` stack, signs the demo users in with the phone's PKCE flow and
+  runs `integration_test/` on the emulator signed in. The browser step stays
+  a walk by hand.
 - **E6.7 The themes and dark mode**, Classic's light tokens being the only
   ones today.
 - **E6.8 Releases to the stores**: signing, the iOS build and its redirect

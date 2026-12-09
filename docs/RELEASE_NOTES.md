@@ -12,6 +12,12 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- The phone app is tested end to end on an emulator against the whole stack
+  (BM-68): `node flutter_mobile_app/tool/e2e.mjs` signs the demo users in
+  with the phone's PKCE flow and runs the app signed in, through a refresh
+  at Keycloak and a sign-out. `scripts/phone.sh --setup` (`phone.ps1`)
+  applies the reverses without running the app. No change to the
+  application.
 - The phone app runs against a compose stack in one command (BM-67):
   `scripts/phone.sh` (`phone.ps1` on Windows) checks the stack, applies
   `adb reverse` and runs the debug build; it refuses `10.0.2.2`, where the
