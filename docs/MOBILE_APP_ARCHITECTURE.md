@@ -105,6 +105,11 @@ with a measured reason.
 
 ## 7. Tests
 
+- The app's widget tests also run on an emulator, drawn on its screen,
+  through `integration_test/app_test.dart`
+  (`flutter test integration_test -d <device>`), still on fakes. `flutter run`
+  on a test file fails every test there: the live test binding trips a
+  semantics assertion on its first frame.
 - The sign-in itself opens the system browser, so it is walked on an Android
   emulator before a pull request, against the development stack (the
   `README.md` of the app). CI has no emulator. The realm client and the

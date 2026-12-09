@@ -112,7 +112,7 @@ jobs:
           node tool/generate_dictionaries.mjs
           git diff --exit-code lib/core/dictionaries.g.dart
 
-      - run: dart format --set-exit-if-changed lib test
+      - run: dart format --set-exit-if-changed lib test integration_test
       - run: flutter analyze
       - run: flutter test
       # The sign-in through the system browser is walked on an emulator

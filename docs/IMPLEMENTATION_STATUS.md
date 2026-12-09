@@ -1966,6 +1966,8 @@ of `DIAGRAMS.md`.
 - CI: a `mobile` job (the dictionaries regenerated and diffed, `dart format`,
   `flutter analyze`, `flutter test`) on `FLUTTER_VERSION` 3.47.9, HMS's
   action pins; Dependabot's `pub` ecosystem.
+- `integration_test/app_test.dart` runs the same widget tests on an emulator
+  (`flutter test integration_test -d <device>`); 13 of 13 pass there.
 - Docs: `MOBILE_APP_ARCHITECTURE.md`; `DIAGRAMS.md` part 4 (structure, the
   phone's sign-in), the phone in the deployment diagram, the Mobile job in
   the CI one; CONVENTIONS' Mobile section and three Identity rules; `PLAN.md`

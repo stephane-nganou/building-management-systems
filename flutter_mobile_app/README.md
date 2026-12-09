@@ -14,5 +14,6 @@ A release build needs both origins on `https`:
     flutter build apk --dart-define=API_ORIGIN=https://<host> \
       --dart-define=KEYCLOAK_ISSUER=https://<host>/auth/realms/bms
 
-Tests: `flutter analyze && flutter test`. After a change to the web's
+Tests: `flutter analyze && flutter test`. The same tests on an emulator,
+drawn on its screen: `flutter test integration_test -d emulator-5554`. After a change to the web's
 dictionaries: `node tool/generate_dictionaries.mjs`.
