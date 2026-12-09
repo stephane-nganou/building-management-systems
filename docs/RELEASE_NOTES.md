@@ -12,6 +12,10 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- The phone app runs against a compose stack in one command (BM-67):
+  `scripts/phone.sh` (`phone.ps1` on Windows) checks the stack, applies
+  `adb reverse` and runs the debug build; it refuses `10.0.2.2`, where the
+  sign-in cannot finish. No change to the application.
 - Tests keep the documentation honest (BM-39): `DiagramsTest` fails when
   `DIAGRAMS.md`'s ER diagram or its new package table drifts from the schema
   or the source, and `PublicRoutesTest` when a route answers without a

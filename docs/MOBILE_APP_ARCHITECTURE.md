@@ -62,6 +62,15 @@ with a measured reason.
   through `adb reverse`: the issuer must be the one the backend expects,
   Keycloak's fixed `KC_HOSTNAME`, which `10.0.2.2` would not be. **A release
   build has no default and starts only on `https`**, for both.
+- **A compose stack is reached only through `adb reverse`**, which
+  `scripts/phone.sh` (`phone.ps1`) applies before `flutter run`, after
+  checking the stack answers and Keycloak's issuer is the one above. A
+  reverse is lost when the device restarts; the script is run again. It
+  refuses `10.0.2.2` and an `API_ORIGIN` or `KEYCLOAK_ISSUER` of its own:
+  Keycloak would serve its page there but post the password to
+  `localhost:8081`, the phone itself. A real phone is plugged in by USB;
+  a Keycloak hostname on the network, or a backend taking two issuers, was
+  turned down (BM-67).
 - **A refusal is an `ApiException(status, code)`**. Status 0 is no answer at
   all, none in time or a success that is no JSON (a captive portal's page),
   and `unanswered` adds a proxy's 502 to 504; those read
@@ -111,10 +120,15 @@ with a measured reason.
   on a test file fails every test there: the live test binding trips a
   semantics assertion on its first frame.
 - The sign-in itself opens the system browser, so it is walked on an Android
-  emulator before a pull request, against the development stack (the
-  `README.md` of the app). CI has no emulator. The realm client and the
+  emulator before a pull request, against the development stack, with
+  `scripts/phone.sh` (the `README.md` of the app). CI has no emulator. The realm client and the
   audience check are proved by `frontend/e2e/mobile-token.desktop.spec.ts`,
   which drives the same PKCE flow in Playwright's browser.
 - An emulator that draws no web content in Chrome (a black or white page with
   the DOM loaded) is the emulator's GPU, not the app: start it with
   `-gpu swiftshader_indirect`.
+- The emulator's system image has Google APIs, which bring Chrome for the
+  Custom Tab. A phone holding a build from before BM-40's `taskAffinity`
+  fix is uninstalled first, as a task keeps its affinity. Typed with
+  `adb shell input text`, a password may lose characters: reveal it with
+  Keycloak's eye button before submitting.
