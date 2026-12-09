@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   confirmationLink,
   expectNavLabels,
+  inApp,
   openSignIn,
   signIn,
   submitSignIn,
@@ -39,7 +40,7 @@ test.describe('registration', () => {
     await submitSignIn(page, email, 'a-good-secret');
     await expect(page.getByRole('heading', { name: /email verification/i })).toBeVisible();
     await page.goto(await confirmationLink(page, email));
-    await page.waitForURL(/localhost:4200/);
+    await page.waitForURL(inApp);
 
     // A registered user is an owner, so every screen is theirs.
     await expect(page.locator('.spine-foot .role')).toHaveText(/owner/i);

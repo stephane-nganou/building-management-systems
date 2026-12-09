@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { Page, expect, test } from '@playwright/test';
 
-import { API, DEMO_OWNER, submitSignIn } from './support';
+import { API, DEMO_OWNER, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_URL, submitSignIn } from './support';
 
 /**
  * The phone app's sign in (BM-40), as the app does it: the authorization code
@@ -10,7 +10,7 @@ import { API, DEMO_OWNER, submitSignIn } from './support';
  * the API with the bearer token it got. The browser stands in for the phone's
  * system browser; the redirect to the app's scheme is read off Keycloak's answer.
  */
-const OIDC = 'http://localhost:8081/realms/bms/protocol/openid-connect';
+const OIDC = `${KEYCLOAK_URL}realms/bms/protocol/openid-connect`;
 const REDIRECT = 'app.bms.mobile:/oauth2redirect';
 
 function base64url(bytes: Buffer): string {
@@ -61,7 +61,11 @@ test('a phone signs in with PKCE, and its token is accepted by the API', async (
   expect(me.status()).toBe(200);
 
   const refreshed = await page.request.post(`${OIDC}/token`, {
-    form: { grant_type: 'refresh_token', client_id: 'bms-mobile', refresh_token: tokens.refresh_token },
+    form: {
+      grant_type: 'refresh_token',
+      client_id: 'bms-mobile',
+      refresh_token: tokens.refresh_token,
+    },
   });
   expect(refreshed.status()).toBe(200);
 });
@@ -74,7 +78,7 @@ test('a token issued to another client is refused: it does not name the API', as
       form: {
         grant_type: 'password',
         client_id: 'bms-password-check',
-        client_secret: 'bms-backend-secret',
+        client_secret: KEYCLOAK_CLIENT_SECRET,
         username: DEMO_OWNER.username,
         password: DEMO_OWNER.password,
       },

@@ -1,10 +1,35 @@
-import { APIResponse, Page, Response, expect } from '@playwright/test';
+import { APIResponse, Page, Response, expect, test } from '@playwright/test';
 
 /**
  * Where the stack under test serves its API: the same API_VERSION the stack was
  * built with, v1 when none was named.
  */
 export const API = `/api/${process.env['API_VERSION'] ?? 'v1'}`;
+
+/*
+ * The stack's other addresses, the development stack's by default. The app's own
+ * is Playwright's baseURL (E2E_BASE_URL, in playwright.config.ts). In production
+ * Keycloak sits on the app's origin under /auth/; a URL here ends with a slash.
+ */
+export const KEYCLOAK_URL = process.env['E2E_KEYCLOAK_URL'] ?? 'http://localhost:8081/';
+const MAILPIT_URL = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025/api/v1';
+
+/** The realm's client secret, which production sets to one of its own. */
+export const KEYCLOAK_CLIENT_SECRET =
+  process.env['E2E_KEYCLOAK_CLIENT_SECRET'] ?? 'bms-backend-secret';
+
+/** The origin of the app under test, from the baseURL fixture. */
+export function appOrigin(): string {
+  return new URL(test.info().project.use.baseURL!).origin;
+}
+
+/**
+ * A page of the app itself: on its origin, and not one of Keycloak's pages,
+ * which in production share that origin under /auth/realms/.
+ */
+export function inApp(url: URL): boolean {
+  return url.origin === appOrigin() && !url.pathname.includes('/realms/');
+}
 
 /** The demo owner seeded by the realm export. */
 export const DEMO_OWNER = { username: 'owner', password: 'owner-demo-pass' };
@@ -42,8 +67,6 @@ export async function submitSignIn(page: Page, username: string, password: strin
   await page.getByRole('button', { name: /sign in/i }).click();
 }
 
-const MAILPIT = 'http://localhost:8025/api/v1';
-
 /**
  * The link in the email Keycloak sends a new owner to confirm their address.
  * Mailpit catches every email; its API is how the suite opens the inbox.
@@ -53,12 +76,14 @@ export async function confirmationLink(page: Page, email: string): Promise<strin
   await expect
     .poll(
       async () => {
-        const found = await (await page.request.get(`${MAILPIT}/search?query=to:${email}`)).json();
+        const found = await (
+          await page.request.get(`${MAILPIT_URL}/search?query=to:${email}`)
+        ).json();
         if (found.messages.length === 0) {
           return undefined;
         }
         const message = await (
-          await page.request.get(`${MAILPIT}/message/${found.messages[0].ID}`)
+          await page.request.get(`${MAILPIT_URL}/message/${found.messages[0].ID}`)
         ).json();
         link = /https?:\/\/\S+\/login-actions\/action-token\?[^\s"<]+/.exec(message.Text)?.[0];
         return link;
@@ -90,7 +115,7 @@ export async function registerOwner(page: Page, prefix: string): Promise<void> {
 /** Signs in an account that is ready to use, and waits for the app to take over. */
 export async function signIn(page: Page, username: string, password: string): Promise<void> {
   await submitSignIn(page, username, password);
-  await page.waitForURL(/localhost:4200/);
+  await page.waitForURL(inApp);
 }
 
 /** The demo owner signs in from the landing page. */

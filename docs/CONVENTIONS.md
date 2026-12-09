@@ -374,6 +374,13 @@ Paths here are under `flutter_mobile_app/`. The long form is
   It uses the development ports, so the two stacks never run at once; the
   script starts the stack and calls `npm run e2e:compose`. (BM-3, BM-37,
   `scripts/e2e.sh`)
+- **A spec names no address.** The app is Playwright's `baseURL`
+  (`E2E_BASE_URL`); Keycloak, Mailpit and the client secret are
+  `E2E_KEYCLOAK_URL`, `E2E_MAILPIT_URL` and `E2E_KEYCLOAK_CLIENT_SECRET`,
+  their development defaults in `support.ts` alone. A signed in page is
+  `inApp`: on the app's origin and off Keycloak's `/realms/`, which production
+  serves on that origin. So one suite runs on both stacks. (BM-42,
+  `frontend/e2e/support.ts`)
 - **A Playwright spec says by its name what it runs on**: `*.desktop.spec.ts`
   in Desktop Chrome, `*.mobile.spec.ts` on a Pixel 5. No tablet project, as
   no screen is used on a desk tablet. (BM-37, `frontend/playwright.config.ts`)

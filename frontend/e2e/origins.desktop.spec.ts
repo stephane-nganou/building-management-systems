@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { DEMO_OWNER, openSignIn, signIn } from './support';
-
-const APP_ORIGIN = 'http://localhost:4200/';
-const KEYCLOAK_ORIGIN = 'http://localhost:8081/';
+import { DEMO_OWNER, KEYCLOAK_URL, appOrigin, openSignIn, signIn } from './support';
 
 /**
  * The rule this application is built to: it knows one host, and it is its own.
@@ -22,14 +19,15 @@ test('the application never calls anything but its own backend', async ({ page }
   await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
   await expect(page.locator('aside.spine')).toBeVisible();
 
+  const app = `${appOrigin()}/`;
   const foreignRequests: string[] = [];
   const keycloakRequests: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
-    if (!url.startsWith(APP_ORIGIN)) {
+    if (!url.startsWith(app)) {
       foreignRequests.push(`${request.resourceType()} ${url}`);
     }
-    if (url.startsWith(KEYCLOAK_ORIGIN)) {
+    if (url.startsWith(KEYCLOAK_URL)) {
       keycloakRequests.push(`${request.resourceType()} ${url}`);
     }
   });
