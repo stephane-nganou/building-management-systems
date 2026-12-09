@@ -3,11 +3,22 @@
 The owner's and the assistant's phone (BM-40): Keycloak sign-in, their
 buildings. How it is built: `docs/MOBILE_APP_ARCHITECTURE.md`.
 
-Run against the development stack on an Android emulator:
+Run against a compose stack, the development one or the end to end one
+(`docker compose -p bms-e2e up -d --build --wait`), from the repository's root:
 
     scripts/start-mac.sh
-    adb reverse tcp:4200 tcp:4200 && adb reverse tcp:8081 tcp:8081
-    cd flutter_mobile_app && flutter run
+    emulator -avd Pixel_4 -gpu swiftshader_indirect    # or a phone on USB
+    scripts/phone.sh                                    # scripts/phone.ps1 on Windows
+
+`phone.sh` checks the stack, applies `adb reverse` for ports 4200 and 8081,
+and runs `flutter run`; sign in as `owner` / `owner-demo-pass`. Run it again
+after the device restarts, which drops the reverses. It refuses
+`10.0.2.2` and a network address: Keycloak names itself `localhost:8081`
+(`KC_HOSTNAME`), so a real phone is plugged in by USB.
+
+The emulator needs a system image with Google APIs (it brings Chrome) and
+`-gpu swiftshader_indirect`: with the default GPU Chrome draws a blank page.
+A phone holding a build from before BM-40 is uninstalled first.
 
 A release build needs both origins on `https`:
 

@@ -327,6 +327,11 @@ Paths here are under `flutter_mobile_app/`. The long form is
   with it, Keycloak's redirect opens in a task of its own and AppAuth drops
   the code ("No stored state"). (BM-40,
   `android/app/src/main/AndroidManifest.xml`)
+- **The phone reaches a compose stack only through `adb reverse`**, applied
+  by `scripts/phone.sh` (`phone.ps1`), run again after a device restart.
+  Keycloak names itself `localhost:8081` to every client, so `10.0.2.2` or a
+  network address breaks the sign-in, and the script refuses them; a real
+  phone is plugged in by USB. (BM-67, `scripts/phone.sh`)
 - **`api_client.dart` is the only place that refreshes**: a 401 spends the
   refresh token once, one refresh in flight; only Keycloak's refusal
   (400 or 401) ends the session, any other answer or none keeps it, and a

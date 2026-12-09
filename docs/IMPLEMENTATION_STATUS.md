@@ -2150,3 +2150,68 @@ to fix.
   appended to it.
 - The production run is by hand; a committed overlay or script is out of
   scope (a ticket of its own if wanted).
+
+### BM-67 The phone signs in against the compose stacks in one command - DONE
+
+Testing the phone against a compose stack failed in ways that looked like "no
+internet": `10.0.2.2` broke the sign-in, and the `adb reverse` that works was
+lost on every emulator restart. One script now does the setup, and refuses the
+address that cannot work.
+
+**Decisions** (put to the user)
+
+- A real phone: **plugged in by USB, through `adb reverse`**, as the emulator.
+  Turned down: a compose override giving Keycloak and the backend's issuer the
+  host's network name (the web on `localhost` and the realm's redirect URIs
+  would need it too), and a backend that accepts two issuers (a change to the
+  security config for a development convenience).
+- **Bash and PowerShell**, `scripts/phone.sh` and `phone.ps1`, as the start and
+  stop scripts.
+- **No device: refuse** and print the emulator command, naming the first AVD,
+  rather than boot one.
+- **The stack is checked, never started**: the message names the command for
+  each stack.
+
+**Built**
+
+- `scripts/phone.sh [flutter run args]`: finds `adb` (`PATH`, `ANDROID_HOME`,
+  the SDK's usual folder); refuses `API_ORIGIN`, `KEYCLOAK_ISSUER` and
+  `10.0.2.2`, saying why; checks the frontend's `/health`, the backend's
+  `/actuator/health` and that Keycloak's discovery names the issuer
+  `http://localhost:8081/realms/bms`, else names the running compose project
+  and how to start one; picks the one device, or `ANDROID_SERIAL`; applies
+  both reverses; `flutter run -d <serial>`. `phone.ps1` is the same.
+- Docs: the app's `README.md`, `MOBILE_APP_ARCHITECTURE.md` §4 and §7 (the
+  emulator settings: Google APIs image, `-gpu swiftshader_indirect`, uninstall
+  a pre-BM-40 build), a Mobile rule in CONVENTIONS, `PLAN.md`'s E6.6.
+
+**Verified** (Pixel 4 AVD, Android API 37, cold booted with
+`-no-snapshot-load -gpu swiftshader_indirect`)
+
+- Development stack, fresh emulator with no reverse: `scripts/phone.sh`
+  installed and launched the app; the sign-in as `owner` on Keycloak's page
+  at `localhost:8081` landed on the buildings page (Lindenhof, 2 apartments).
+- Emulator killed and booted again (`adb reverse --list` empty), the `bms-e2e`
+  stack in place of the development one: the script alone restored both
+  reverses, and the sign-in landed on the buildings page, empty, as that stack
+  seeds none.
+- Refusals: a `KEYCLOAK_ISSUER` on `10.0.2.2`, no stack up, no device (it
+  named `Pixel_4`).
+- `shellcheck scripts/phone.sh`. `phone.ps1` parsed with no error and its
+  refusal ran in the `mcr.microsoft.com/powershell` image; its adb and stack
+  steps were not walked, as there is no Windows machine here.
+- The end to end suite passed in the pre-push hook. The backend and frontend
+  unit suites were not run: the change is two scripts and documentation, no
+  code they cover; CI runs them.
+
+**What bit**
+
+- `adb shell input text -- owner` typed the `--` too: the password read
+  `-------`. Revealing it with Keycloak's eye button before submitting showed
+  it; typed again in one piece, it was right.
+
+**Known limitations**
+
+- A phone on Wi-Fi alone cannot sign in against a compose stack.
+- The app's stack ports are fixed at 4200 and 8081, as the debug build's
+  defaults; a stack on other `FRONTEND_PORT` or `KEYCLOAK_PORT` is not served.
