@@ -18,7 +18,10 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
+    // The stack's other addresses are E2E_* settings too, in e2e/support.ts.
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:4200',
+    // A local production stack serves Caddy's own certificate, which nothing trusts.
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === 'true',
     // The app reads the browser's language on a first visit, so pinning it is
     // what keeps the specs asserting English wherever they run.
     locale: 'en-GB',

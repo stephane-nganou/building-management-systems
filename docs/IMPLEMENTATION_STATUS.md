@@ -2049,3 +2049,104 @@ the buildings page; `Services.start`.
 - No emulator end to end test (E6.6); the sign-in is walked by hand.
 - More than 200 buildings are not paged (E6.9).
 - Branch protection must name the new Mobile check for it to gate.
+
+### BM-42 The end to end specs read the stack's address from the base URL - DONE
+
+The specs wrote the development stack's addresses into their code, so against
+the production stack nearly every test timed out in `signIn`. One suite now
+runs on both, set by environment variables alone.
+
+**Built**
+
+- `e2e/support.ts` holds the stack's other addresses and their development
+  defaults, the one place `grep -rn "4200\|8081\|8025" frontend/e2e` finds:
+  `KEYCLOAK_URL` (`E2E_KEYCLOAK_URL`, `http://localhost:8081/`), Mailpit's API
+  (`E2E_MAILPIT_URL`, `http://localhost:8025/api/v1`) and
+  `KEYCLOAK_CLIENT_SECRET` (`E2E_KEYCLOAK_CLIENT_SECRET`,
+  `bms-backend-secret`). The app's own address stays Playwright's `baseURL`
+  (`E2E_BASE_URL`), read by `appOrigin()` from `test.info()`.
+- `inApp(url)`: on the app's origin and off Keycloak's `/realms/`. `signIn`
+  and the registration spec wait on it; the landing spec expects `'/'`,
+  resolved against `baseURL`; the origins spec compares with `appOrigin()`
+  and `KEYCLOAK_URL`; the mobile token spec builds its OIDC endpoints and
+  secret from the settings.
+- `playwright.config.ts`: `E2E_IGNORE_HTTPS_ERRORS=true` accepts Caddy's local
+  certificate. Off by default.
+- CONVENTIONS: a new Tooling rule, a spec names no address.
+
+**Decisions** (put to the user first)
+
+- *The client secret is a setting*, `E2E_KEYCLOAK_CLIENT_SECRET`: the mobile
+  token spec (BM-40, after the ticket was written) sends the realm's secret,
+  which production refuses to start with. Alternative: skip that test when no
+  secret is given, leaving it unproven on production.
+- *The production steps are written here*, not in `GO_LIVE.md`: the overlay is
+  not committed, and the run is a verification, not a step of going live.
+- *HTTPS errors are ignored through a setting* rather than a config edit, so
+  the run needs only environment variables, as the ticket asks.
+
+**Verified**
+
+- `scripts/e2e.sh` on the development stack: 37 of 37, no new variable set.
+- The same 37 of 37 on the production stack, run on this machine as below.
+- Bite-check of `inApp`: with `/realms/` no longer excluded, a throwaway spec
+  signing in with a wrong password passed, `signIn` returning on Keycloak's
+  form at `https://localhost/auth/realms/bms/login-actions/...`; with it, the
+  spec failed in `signIn`. Restored after.
+- Backend 200, frontend unit 144. No screen changed, so nothing to walk.
+
+**Running the suite on the production stack** (on a laptop; nothing here is
+committed). Use the overlay `prod-test.yml`:
+
+```yaml
+services:
+  mailpit:
+    image: axllent/mailpit:<the pin in docker-compose.yml>
+    ports: ["127.0.0.1:8025:8025"]
+  keycloak:
+    environment: &mail
+      BMS_SMTP_HOST: mailpit
+      BMS_SMTP_PORT: "1025"
+      BMS_SMTP_AUTH: "false"
+      BMS_SMTP_STARTTLS: "false"
+  keycloak-sync:
+    environment:
+      <<: *mail
+      KEYCLOAK_USERS_FILE: docker/keycloak/users-demo.json
+    volumes:
+      - ./docker/keycloak/users-demo.json:/app/docker/keycloak/users-demo.json:ro
+  backend:
+    environment:
+      BMS_REGISTRATION_MAX_PER_HOUR: "1000"
+```
+
+1. Write a `prod-test.env` from `.env.prod.example` with `BMS_DOMAIN=localhost`,
+   a local `BMS_IMAGE_REPOSITORY` and `BMS_VERSION`, random secrets, and
+   placeholder SMTP user and password. Put a keystore of its own at
+   `secrets/signing.p12` (`keytool -genkeypair ... -storetype PKCS12`).
+2. Stop the development stack, as both publish 8081 and 8025, then
+   `docker compose -p bm42 -f docker-compose.prod.yml -f prod-test.yml --env-file prod-test.env up -d --build --wait`.
+3. In `frontend/`:
+   `E2E_BASE_URL=https://localhost E2E_KEYCLOAK_URL=https://localhost/auth/ E2E_KEYCLOAK_CLIENT_SECRET=<the env's secret> E2E_IGNORE_HTTPS_ERRORS=true npx playwright test`.
+   Mailpit keeps its default address.
+4. `docker compose -p bm42 ... down -v`, and remove the keystore.
+
+**What bit**
+
+- The overlay needs two things besides the addresses, as the ticket found:
+  production allows 5 sign ups an hour per address and the suite registers
+  more; and its demo users and Mailpit are not in production's files.
+- `inApp`'s exclusion does not change a sign in that succeeds: the click
+  already waits through Keycloak's redirects, and `signIn` returned on the
+  app's URL with or without it. It matters for a sign in that stays on
+  Keycloak, which it now fails at once instead of later.
+
+**Review**: inline, for a change to five specs and the config. Nothing found
+to fix.
+
+**Known limitations**
+
+- `E2E_KEYCLOAK_URL` must end with a slash, as the OIDC endpoints are
+  appended to it.
+- The production run is by hand; a committed overlay or script is out of
+  scope (a ticket of its own if wanted).

@@ -16,6 +16,9 @@ is forward only, so going back is safe only when the release ran none.
   `DIAGRAMS.md`'s ER diagram or its new package table drifts from the schema
   or the source, and `PublicRoutesTest` when a route answers without a
   session without being declared public. No change to the application.
+- The end to end suite runs against the production stack too (BM-42): the
+  specs read the stack's addresses from `E2E_*` settings, the development
+  stack's by default. No change to the application.
 - The phone app (BM-40): `flutter_mobile_app/`, for owners and assistants.
   It signs in on Keycloak's own page through the phone's browser (the code
   flow with PKCE, the new public client `bms-mobile`, an offline token good
