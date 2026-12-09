@@ -2215,3 +2215,100 @@ address that cannot work.
 - A phone on Wi-Fi alone cannot sign in against a compose stack.
 - The app's stack ports are fixed at 4200 and 8081, as the debug build's
   defaults; a stack on other `FRONTEND_PORT` or `KEYCLOAK_PORT` is not served.
+
+### BM-68 The phone tested end to end on an emulator against the stack - DONE
+
+`PLAN.md` E6.6. `flutter test` ran the app on fakes only, and the sign-in was
+walked by hand, so a change to the API, the realm or the app that broke the
+phone went unseen until someone walked it. `node tool/e2e.mjs` now runs the
+app on an emulator against the whole `bms-e2e` stack, signed in.
+
+**Decisions** (put to the user)
+
+- **The token pairs from a PKCE flow in Node's `fetch`**: Keycloak's page
+  read, its form posted with the page's cookies, the code read off the
+  redirect. Turned down: Playwright imported from `frontend/node_modules`,
+  which ties the phone's tool to the web's install; driving the phone's
+  Chrome with `adb` uiautomator, or Patrol, left out as the ticket allowed.
+  Keycloak's page in the phone's browser stays a walk by hand, and the
+  realm client stays proved by `mobile-token.desktop.spec.ts`.
+- **The emulator set up by BM-67's command**: `scripts/phone.sh --setup`
+  (`phone.ps1`) runs every check and both reverses, prints the serial as its
+  last line and stops before `flutter run`. Turned down: the runner doing
+  `adb reverse` itself, a second copy of BM-67.
+- **"Expired" as an access token the API refuses**: the pair's access token
+  with its signature broken gets the same 401 `not_signed_in` as an expired
+  one, so the app's real refresh runs. Turned down: a short access token
+  lifespan in the realm, which changes every stack and makes the test wait.
+- **The owner gets one building**, created through the API with their token,
+  so `/buildings` is proved with data and not only empty.
+
+**Built**
+
+- `flutter_mobile_app/tool/e2e.mjs`: refuses another `bms-` stack, as
+  `scripts/e2e.sh`; `docker compose -p bms-e2e up -d --build --wait`;
+  `phone.sh --setup`; pairs for `owner`, `assistant` and `admin`; a building
+  named for the run; `flutter test integration_test -d <serial>` with the
+  pairs in a temporary `--dart-define-from-file`; `down -v` in `finally`,
+  unless `E2E_KEEP_STACK=1`. Ctrl-C reaches flutter, not the script, so the
+  teardown runs and the exit is 130.
+- `integration_test/stack_test.dart`: writes a pair to the store `main`
+  uses and launches the app as `main` does. The owner starts on a refused
+  access token and sees the building (the refresh at Keycloak), a new pair
+  is stored, a cold restart is still signed in, sign-out shows the sign-in
+  and Keycloak then refuses the refresh token (400). The assistant without
+  an owner sees "nothing to show", the administrator the line to the web.
+  Without the pairs the three tests skip, so `flutter test integration_test`
+  alone still runs the widget tests on fakes.
+- `scripts/phone.sh` and `phone.ps1`: `--setup`.
+- Docs: the app's `README.md`, `MOBILE_APP_ARCHITECTURE.md` §1 and §7, a
+  Mobile rule in CONVENTIONS, `PLAN.md` E6.6, `RELEASE_NOTES.md`.
+
+**Verified** (Pixel 4 AVD, Android API 37, `-gpu swiftshader_indirect`, the
+development stack stopped)
+
+- `node tool/e2e.mjs` from a clean stack: 16 of 16 (13 on fakes, 3 against
+  the stack), about a minute, the stack removed after, exit 0. Again with
+  `E2E_KEEP_STACK=1` twice in a row: both green, the second on the first's
+  data.
+- Bite-checks: with the client's retry on the fresh pair dropped
+  (`api_client.dart`), the owner test failed with no building on screen;
+  with sign-out not telling Keycloak, it failed on the refresh answering 200
+  instead of 400. Restored after each.
+- Without the pairs, `flutter test integration_test/stack_test.dart` skipped
+  all three.
+- Ctrl-C sent to the run's process group mid-test: the stack came down and
+  the exit was 130.
+- `flutter analyze`, `dart format`, `flutter test` (38), `shellcheck
+  scripts/phone.sh`. `phone.ps1` was not run, as there is no Windows machine
+  here. The backend and frontend unit suites were not run: the change is a
+  test, two scripts and documentation, nothing they cover; CI runs them, and
+  the Playwright suite runs in the pre-push hook.
+
+**What bit**
+
+- A bite-check that made `_authorized` skip the refresh outright failed to
+  compile (`sent` was no longer promoted), so it proved nothing; the break
+  that bit drops only the retry.
+- `flutter test` exits 0 when interrupted, so a Ctrl-C passed as green until
+  the SIGINT handler set the exit code.
+- A kept stack re-run found two buildings of the same name, and
+  `findsOneWidget` failed: the building is now named for the run.
+
+**Review**: three reviewers, for bugs, simplicity and conventions. Taken:
+the defines in a file (the six tokens are 6,178 characters, near cmd.exe's
+8,191 limit, and a failed command printed them), the building named per run,
+the teardown on Ctrl-C, the `status` plumbing dropped for a plain
+`try`/`finally`, and the PKCE flow's comment naming its twin in Playwright.
+Left: null checks on Keycloak's page and token answer (the 302 check names
+a failed sign-in already), a loop over the roles, a shared builder with
+`main` (it has none), and `--setup` printing the serial alone (under
+`powershell -File`, `Write-Host` reaches stdout too, so the last line is the
+contract on both).
+
+**Known limitations**
+
+- CI has no emulator: the run is before a pull request, by hand, as the
+  web's walk.
+- Keycloak's page in the phone's browser is still walked by hand.
+- Android only; the ports are 4200 and 8081, as BM-67's.

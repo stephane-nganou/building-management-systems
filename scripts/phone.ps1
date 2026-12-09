@@ -7,8 +7,13 @@
 # the host's; 10.0.2.2 or a network address breaks the sign-in. A real phone is
 # plugged in by USB. A reverse is lost when the device restarts: run this again.
 #
-# Arguments go to flutter run. The same as scripts/phone.sh.
+# Arguments go to flutter run. With --setup first, it stops before it and prints
+# the device's serial as its last line (flutter_mobile_app/tool/e2e.mjs). The
+# same as scripts/phone.sh.
 $ErrorActionPreference = 'Stop'
+
+$setup = $args.Count -gt 0 -and $args[0] -eq '--setup'
+if ($setup) { $args = @($args | Select-Object -Skip 1) }
 
 Set-Location (Join-Path $PSScriptRoot '..')
 
@@ -80,6 +85,10 @@ if ($env:ANDROID_SERIAL) {
 adb -s $serial reverse tcp:4200 tcp:4200 | Out-Null
 adb -s $serial reverse tcp:8081 tcp:8081 | Out-Null
 Write-Host "On $serial, localhost:4200 and localhost:8081 now reach this machine."
+if ($setup) {
+    Write-Output $serial
+    exit 0
+}
 Write-Host 'Sign in as owner / owner-demo-pass.'
 
 Set-Location flutter_mobile_app

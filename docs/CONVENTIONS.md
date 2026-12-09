@@ -346,6 +346,12 @@ Paths here are under `flutter_mobile_app/`. The long form is
   `en.ts` first, and CI fails on a stale `dictionaries.g.dart`. A refusal is
   worded `errors.<code>`, as the web's `refusal`. (BM-40,
   `lib/core/i18n.dart::refusal`)
+- **The phone is tested against the stack by `node tool/e2e.mjs`**, from a
+  booted emulator, before a pull request: it signs the demo users in with
+  the PKCE flow in Node and passes their pairs by `--dart-define`, so a test
+  starts signed in and the rest is real. Keycloak's page in the browser is
+  the one step walked by hand. A test that needs the stack skips without
+  the pairs. (BM-68, `tool/e2e.mjs`)
 - **`tokens.dart` mirrors Classic's light tokens by hand**; `tokens_test.dart`
   reads `_tokens.scss` and fails on a drift. (BM-40, `lib/core/tokens.dart`)
 

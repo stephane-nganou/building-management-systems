@@ -11,8 +11,9 @@ part 4 of `DIAGRAMS.md`; the decisions and what bit are in
 HMS's: `lib/core/` holds what the screens share (the configuration, Keycloak,
 the API client and its `ApiException`, the session and where it is kept, the
 words and the tokens), `lib/features/` the screens, `test/` the unit and
-widget tests on a fake backend and a fake Keycloak, and
-`tool/generate_dictionaries.mjs` the words. Part 4 of `DIAGRAMS.md` draws
+widget tests on a fake backend and a fake Keycloak, `integration_test/`
+the tests on a device, `tool/generate_dictionaries.mjs` the words and
+`tool/e2e.mjs` the end to end run (section 7). Part 4 of `DIAGRAMS.md` draws
 how `lib/` fits together. Android and iOS are scaffolded; only Android is run
 so far.
 
@@ -119,11 +120,23 @@ with a measured reason.
   (`flutter test integration_test -d <device>`), still on fakes. `flutter run`
   on a test file fails every test there: the live test binding trips a
   semantics assertion on its first frame.
-- The sign-in itself opens the system browser, so it is walked on an Android
-  emulator before a pull request, against the development stack, with
-  `scripts/phone.sh` (the `README.md` of the app). CI has no emulator. The realm client and the
-  audience check are proved by `frontend/e2e/mobile-token.desktop.spec.ts`,
-  which drives the same PKCE flow in Playwright's browser.
+- `node tool/e2e.mjs` runs the app against the whole stack on an emulator,
+  before a pull request (BM-68). It starts the `bms-e2e` stack, sets the
+  emulator up with `scripts/phone.sh --setup`, signs `owner`, `assistant`
+  and `admin` in with the phone's PKCE flow (Keycloak's form posted with
+  `fetch`), creates the owner a building, and passes each token pair by
+  `--dart-define` to `integration_test/stack_test.dart`, which writes it to
+  the secure store and launches the app as `main` does. Everything after is
+  real: `/me` and `/buildings`, a refresh at Keycloak (the app starts on an
+  access token the API refuses, as an expired one), a cold restart, sign-out
+  ending the offline session (Keycloak then refuses its refresh token), the
+  assistant's and the administrator's screens. Without the pairs those tests
+  skip. `E2E_KEEP_STACK=1` leaves the stack up.
+- The sign-in itself opens the system browser, which Flutter's tests cannot
+  drive, so it is walked on an emulator by hand with `scripts/phone.sh`.
+  CI has no emulator. The realm client and the audience check are proved by
+  `frontend/e2e/mobile-token.desktop.spec.ts`, which drives the same PKCE
+  flow in Playwright's browser.
 - An emulator that draws no web content in Chrome (a black or white page with
   the DOM loaded) is the emulator's GPU, not the app: start it with
   `-gpu swiftshader_indirect`.
