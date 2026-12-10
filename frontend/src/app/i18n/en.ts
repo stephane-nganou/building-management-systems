@@ -475,6 +475,7 @@ export const en = {
   'home.contact.title': 'Get in touch',
   'home.contact.lead':
     'A question about Hausbuch, or about a subscription after your free month? We are happy to help.',
+  'home.contact.error': 'Our contact details could not be loaded. Please try again later.',
   'home.contact.email': 'Email',
   'home.contact.phone': 'Phone',
   'home.contact.address': 'Address',

@@ -141,6 +141,11 @@ services:
       # nginx serves the application and forwards /api to the backend, so the
       # browser only ever talks to one origin.
       BACKEND_ORIGIN: http://backend:8080
+      # The operator's contact details on the landing page, served by nginx as
+      # /contacts.json. Dummy until set in .env.
+      BMS_CONTACT_EMAIL: ${BMS_CONTACT_EMAIL:-contact@hausbuch.example}
+      BMS_CONTACT_PHONE: ${BMS_CONTACT_PHONE:-+49 30 1234 5678}
+      BMS_CONTACT_ADDRESS: ${BMS_CONTACT_ADDRESS:-Musterstraße 1, 10115 Berlin}
     ports:
       - "${FRONTEND_PORT:-4200}:80"
     depends_on:

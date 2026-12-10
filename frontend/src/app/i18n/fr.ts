@@ -490,6 +490,7 @@ export const fr: Messages = {
   'home.contact.title': 'Nous écrire',
   'home.contact.lead':
     'Une question sur Hausbuch, ou sur un abonnement après votre mois gratuit ? Nous sommes là pour vous aider.',
+  'home.contact.error': 'Nos coordonnées n’ont pas pu être chargées. Veuillez réessayer plus tard.',
   'home.contact.email': 'E-mail',
   'home.contact.phone': 'Téléphone',
   'home.contact.address': 'Adresse',

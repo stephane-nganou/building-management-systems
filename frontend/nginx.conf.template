@@ -29,6 +29,17 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # The operator's contact details on the landing page, from the BMS_CONTACT_*
+    # variables substituted when the container starts, so changing them needs a
+    # restart and no new image. The compose files hold their defaults. A value
+    # must not contain a double quote, a backslash or a dollar sign, which nginx
+    # or the JSON would read as syntax.
+    location = /contacts.json {
+        default_type application/json;
+        add_header Cache-Control "no-cache";
+        return 200 "{\"email\":\"${BMS_CONTACT_EMAIL}\",\"phone\":\"${BMS_CONTACT_PHONE}\",\"address\":\"${BMS_CONTACT_ADDRESS}\"}";
+    }
+
     # preboot.js keeps its name from build to build, so it is asked again every
     # time rather than kept for a year as the hashed files are.
     location = /preboot.js {

@@ -54,7 +54,7 @@ flowchart TB
     end
 
     subgraph host["Docker host"]
-        fe["frontend<br/>nginx, published on :4200<br/>serves the bundle, proxies /api"]
+        fe["frontend<br/>nginx, published on :4200<br/>serves the bundle and /contacts.json, proxies /api"]
         be["backend<br/>Spring Boot 4.1 :8080<br/>OAuth2 client and resource server"]
         kc["keycloak :8081<br/>realm bms, theme bms"]
         db[("postgres :5432<br/>bms + keycloak databases<br/>volume postgres-data")]
@@ -130,7 +130,7 @@ flowchart TB
 
         subgraph host["Docker, project hausbuch, subnet 172.29.38.0/24"]
             caddy["caddy :80 :443, pinned 172.29.38.5<br/>Let's Encrypt, security headers"]
-            fe["frontend<br/>nginx, the bundle"]
+            fe["frontend<br/>nginx, the bundle and /contacts.json"]
             be["backend :8080<br/>trusts X-Forwarded-* from Caddy only"]
             kc["keycloak :8080 under /auth<br/>trusts X-Forwarded-* from Caddy only"]
             sync["keycloak-sync<br/>realm + users-prod.json, then exits"]

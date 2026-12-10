@@ -79,7 +79,8 @@ Process). Decisions with more than one defensible answer go to the user first.
 - **E2.1 Legal pages**: an Impressum and a privacy policy, and a feedback link
   in the app.
 - **E2.2 Real contact details** on the landing page: `CONTACTS` in
-  `frontend/src/app/features/home-content.ts` holds placeholders.
+  `frontend/src/app/features/home/home-content.ts` holds placeholders. Done
+  in BM-49: the `BMS_CONTACT_*` settings of the frontend container.
 - **E2.3 Delete an account, or export its data**, from the app. Until then it is
   done by hand on request.
 - **E2.4 Subscription reminder and a manage subscription panel** - BM-15: today

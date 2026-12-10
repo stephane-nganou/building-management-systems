@@ -492,6 +492,7 @@ export const de: Messages = {
   'home.contact.title': 'Kontakt',
   'home.contact.lead':
     'Eine Frage zu Hausbuch oder zu einem Abonnement nach Ihrem Gratismonat? Wir helfen gern.',
+  'home.contact.error': 'Unsere Kontaktdaten konnten nicht geladen werden. Bitte versuchen Sie es später erneut.',
   'home.contact.email': 'E-Mail',
   'home.contact.phone': 'Telefon',
   'home.contact.address': 'Adresse',

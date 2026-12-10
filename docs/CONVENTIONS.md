@@ -297,6 +297,11 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   `:root[data-theme]` in its `_theme-<name>.scss`; Classic's dark block in
   `_tokens.scss` names the other themes, so a new theme is added there too.
   (BM-12, BM-37, `frontend/scripts/check-styles.mjs`)
+- **The operator's contact details are settings of the frontend container**,
+  not code: nginx writes `/contacts.json` from `BMS_CONTACT_*` when it starts,
+  the compose files hold their dummy defaults, and the landing page reads the
+  file, the one request not built on `API`. (BM-49,
+  `frontend/nginx.conf.template`)
 - **The theme and language are set before the first paint** by
   `public/preboot.js`, a file, so the CSP allows no inline script. Its keys and
   values mirror `core/theme.ts` and `core/i18n.ts`. (BM-12, BM-37,

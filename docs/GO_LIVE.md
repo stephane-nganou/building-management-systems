@@ -85,7 +85,9 @@ from Let's Encrypt. Everything is served from one domain:
       in spam.
 - [ ] `.env.prod` from `.env.prod.example`, every value filled in; each
       password and the client secret from `openssl rand -base64 32`, and
-      `BMS_VERSION` the newest release in `RELEASE_NOTES.md`.
+      `BMS_VERSION` the newest release in `RELEASE_NOTES.md`. The
+      `BMS_CONTACT_*` values are the operator's own: the landing page shows
+      them to every visitor.
 - [ ] The invoice signing keystore in `secrets/signing.p12` (see
       [Signing invoices](#signing-invoices)).
 - [ ] Started, and signed in as the administrator:
