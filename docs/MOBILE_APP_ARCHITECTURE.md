@@ -95,16 +95,20 @@ with a measured reason.
 
 - **`GET /me` first**: an administrator owns nothing and is pointed to the
   web; an assistant without `BUILDING_READ` sees the web's "nothing to show
-  yet". Otherwise `GET /buildings?limit=200`, by name: one page, more than an
-  owner runs (`PLAN.md`, E6, for paging).
+  yet". Otherwise `GET /buildings`, by name, every page of it.
+- **Every list is read whole** (BM-66): `core/paging.dart::readAll` asks for
+  pages of 200 (`limit`, `offset`) until the total, and stops at an empty
+  one, as the web's `core/paging.ts::readAll`. A failure on any page fails
+  the read. Up front rather than as the list scrolls: an owner's lists are
+  short, and the tenants must be read whole to find the current ones.
 - **Loading, failed with a retry, empty, ready**, as a web page's three
   states; pulled down, both are read again. Every screen that reads is a
   `Reading` (`core/reading.dart`): its page answers a `Message` or the data
   `Ready`, and `Reading` keeps the loading, the refusal and the pull.
 - **A building opens its apartments** (BM-60), pushed over the buildings:
   `GET /me` again, as a grant may have changed. Without `APARTMENT_READ`,
-  "nothing to show yet"; otherwise `GET /apartments?buildingId=&limit=200`,
-  then under `TENANT_READ` only `GET /tenants?buildingId=&limit=200`, the
+  "nothing to show yet"; otherwise `GET /apartments?buildingId=`, then under
+  `TENANT_READ` only `GET /tenants?buildingId=`, past tenants included, the
   active one matched to its apartment. Each card: label, rooms, kitchens and
   toilets, rent in the building's currency, status, tenant.
 - **The app is keyed on the session**, so the session's end, by sign-out or

@@ -776,6 +776,11 @@ classDiagram
         readMe() then readApartments(),
         readActiveTenants() under TENANT_READ
     }
+    class Paging {
+        <<core/paging.dart>>
+        +readAll() every page of 200,
+        until the total
+    }
     class Reading {
         <<core/reading.dart>>
         loading, failed + retry,
@@ -798,6 +803,8 @@ classDiagram
     BuildingsPage --> ApartmentsPage : pushes
     BuildingsPage --> Reading
     ApartmentsPage --> Reading
+    BuildingsPage --> Paging : every building
+    ApartmentsPage --> Paging : every apartment, tenant
 ```
 
 ### Signing in on a phone

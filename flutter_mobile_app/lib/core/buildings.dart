@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import 'paging.dart';
 
 /// Who is signed in, as `GET /me` describes them: only what the phone decides
 /// on.
@@ -41,9 +42,5 @@ class Building {
 
 Future<Me> readMe(ApiClient client) async => Me.fromJson(await client.get('/me') as Map<String, dynamic>);
 
-/// One page of 200, by name: more than an owner runs. A page beyond it is a
-/// story of its own, with the list's paging (PLAN.md, E6).
-Future<List<Building>> readBuildings(ApiClient client) async {
-  final page = await client.get('/buildings?limit=200') as Map<String, dynamic>;
-  return [for (final item in page['items'] as List) Building.fromJson(item as Map<String, dynamic>)];
-}
+/// Every building, by name, through every page (BM-66).
+Future<List<Building>> readBuildings(ApiClient client) => readAll(client, '/buildings', Building.fromJson);

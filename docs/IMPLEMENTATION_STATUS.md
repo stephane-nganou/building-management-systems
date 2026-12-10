@@ -2657,3 +2657,58 @@ included, which the comment states.
 
 **Known limitations**: a building with more than 200 tenants ever recorded
 may lose an active one past the page; paging is E6.9's.
+
+### BM-66 Phone: every list read page by page, past 200 - DONE
+
+`PLAN.md` E6.9, widened from the buildings to every phone list (BM-73 folded
+in). The phone read each list as one page of 200: a building past the 200th,
+an apartment past a building's 200th, and a current tenant sorted past 200
+tenants ever recorded went missing without a word.
+
+**Decisions** (put to the user)
+
+- **Every page up front**, as the web's `core/paging.ts::readAll`: pages of
+  200 until the total, stopping at an empty page. The screens keep their
+  states, and a failure on any page fails the read. Turned down: reading as
+  the list scrolls, which needs a "loading more" and a "failed further down"
+  state, and still reads the tenants whole to find the current ones.
+- **No `active` filter on `GET /tenants`**: the phone reads every page and
+  keeps the active ones. Turned down: `?active=true`, lighter on the
+  network but a backend and contract change for a few pages at most.
+
+**Built**
+
+- `flutter_mobile_app/lib/core/paging.dart`: `readAll(client, path,
+  fromJson)` and `maxLimit`. `readBuildings`, `readApartments` and
+  `readActiveTenants` call it.
+- Tests: `pageOf` in `test/fakes.dart` answers a request's own page; five new
+  widget tests (the 201st building and apartment shown after a scroll, the
+  active tenant on the second page shown on its apartment, a 500 on the
+  second page of buildings and of tenants shown as a failed read).
+- Docs: `PLAN.md` E6.9, `MOBILE_APP_ARCHITECTURE.md` §5, the phone's
+  structure in `DIAGRAMS.md`, CONVENTIONS (`MAX_LIMIT` now kept three
+  times), `RELEASE_NOTES.md`.
+
+**Verified**
+
+- `mvn test` 217, `npm test` 148, `flutter test` 55, `flutter analyze`,
+  `dart format`, `scripts/e2e.sh` 39 of 39.
+- `node tool/e2e.mjs` on a Pixel 4 AVD: 18 of 18.
+- Walked by hand on the emulator against the `bms-e2e` stack, seeded as the
+  demo owner with 201 more buildings, 201 apartments in the last and 202
+  tenants, the current one sorting last; the API's first page held none of
+  the three (checked). Signed in on Keycloak's page; `Walk 201` (the 202nd
+  building, 201 apartments) at the end of the list; in it `A201` at the end,
+  `Occupied`, with `Zoë Zimmer`.
+- Bite-check: with `readAll` returning after the first page, the five new
+  tests failed; restored, all passed.
+
+**What bit**
+
+- The emulator cold-booted with its default GPU mode left Keycloak's page in
+  Chrome blank: logcat said `GrContext creation failed`, Chrome's GPU
+  context never started. `-gpu swiftshader_indirect` painted it.
+
+**Review**: one reviewer for bugs, simplicity and conventions found nothing
+at high confidence; it noted `maxLimit` as a third copy of the page size,
+now named in CONVENTIONS.

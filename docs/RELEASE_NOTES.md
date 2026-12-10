@@ -12,6 +12,9 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- The phone app shows every building, apartment and tenant however many
+  there are (BM-66): each list is read through all its pages, where it
+  stopped at the first 200. Phone only; no migration.
 - The phone app opens a building's apartments (BM-60), read only: label,
   rooms, rent in the building's currency, status and the active tenant,
   under the reader's apartment and tenant grants. `GET /tenants` takes
