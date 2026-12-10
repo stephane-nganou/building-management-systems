@@ -19,8 +19,10 @@ so far.
 
 ## 2. No state library
 
-`http`, `flutter_secure_storage` and `flutter_appauth` are the packages,
-`flutter_lints` the dev one. `flutter_appauth` is the one HMS has not: it
+`http`, `flutter_secure_storage`, `flutter_appauth` and `intl` are the
+packages, `flutter_lints` the dev one. `intl` writes an amount as the web's
+`Intl.NumberFormat` does, in the language's locale and with the currency's
+own digits (BM-60). `flutter_appauth` is the one HMS has not: it
 wraps the native AppAuth libraries, which run the browser, PKCE and the code
 exchange the way RFC 8252 asks of a native app. State is a `ChangeNotifier`
 (`Auth`) and a `ValueNotifier` (`language`) the root listens to; `Services`
@@ -89,14 +91,27 @@ with a measured reason.
   refresh token to Keycloak's `/logout`, which ends the offline session. A
   phone can always sign out; offline, the offline session idles out instead.
 
-## 5. The buildings
+## 5. The buildings and their apartments
 
 - **`GET /me` first**: an administrator owns nothing and is pointed to the
   web; an assistant without `BUILDING_READ` sees the web's "nothing to show
   yet". Otherwise `GET /buildings?limit=200`, by name: one page, more than an
   owner runs (`PLAN.md`, E6, for paging).
 - **Loading, failed with a retry, empty, ready**, as a web page's three
-  states; pulled down, both are read again.
+  states; pulled down, both are read again. Every screen that reads is a
+  `Reading` (`core/reading.dart`): its page answers a `Message` or the data
+  `Ready`, and `Reading` keeps the loading, the refusal and the pull.
+- **A building opens its apartments** (BM-60), pushed over the buildings:
+  `GET /me` again, as a grant may have changed. Without `APARTMENT_READ`,
+  "nothing to show yet"; otherwise `GET /apartments?buildingId=&limit=200`,
+  then under `TENANT_READ` only `GET /tenants?buildingId=&limit=200`, the
+  active one matched to its apartment. Each card: label, rooms, kitchens and
+  toilets, rent in the building's currency, status, tenant.
+- **The app is keyed on the session**, so the session's end, by sign-out or
+  by Keycloak refusing the refresh, drops the pushed pages with the
+  navigator. A pushed page needs no listener of its own for a language
+  switch: the navigator tells its routes when the app rebuilds
+  (`ModalRoute.changedExternalState`).
 
 ## 6. Words and look
 
@@ -125,9 +140,10 @@ with a measured reason.
   emulator up with `scripts/phone.sh --setup`, signs `owner`, `assistant`
   and `admin` in with the phone's PKCE flow (Keycloak's form posted with
   `fetch`), creates the owner a building, and passes each token pair by
-  `--dart-define` to `integration_test/stack_test.dart`, which writes it to
+  `--dart-define` to `integration_test/stack_test.dart`, with an apartment and
+its tenant (BM-60), which writes it to
   the secure store and launches the app as `main` does. Everything after is
-  real: `/me` and `/buildings`, a refresh at Keycloak (the app starts on an
+  real: `/me`, `/buildings` and the building's apartments, a refresh at Keycloak (the app starts on an
   access token the API refuses, as an expired one), a cold restart, sign-out
   ending the offline session (Keycloak then refuses its refresh token), the
   assistant's and the administrator's screens. Without the pairs those tests

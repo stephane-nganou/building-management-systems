@@ -13,6 +13,8 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
     Page<Tenant> findByApartmentId(UUID apartmentId, Pageable page);
 
+    Page<Tenant> findByApartmentBuildingId(UUID buildingId, Pageable page);
+
     List<Tenant> findByApartmentBuildingOwnerIdInOrderByLastNameAsc(Collection<UUID> ownerIds);
 
     Page<Tenant> findByApartmentBuildingOwnerIdIn(Collection<UUID> ownerIds, Pageable page);

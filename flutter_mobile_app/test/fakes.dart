@@ -19,8 +19,8 @@ Map<String, dynamic> me({bool admin = false, List<String> permissions = const ['
   'permissions': permissions,
 };
 
-/// What `GET /buildings` answers: a page.
-Map<String, dynamic> buildingsPage(List<Map<String, dynamic>> items) => {
+/// What a list answers: a page.
+Map<String, dynamic> page(List<Map<String, dynamic>> items) => {
   'items': items,
   'total': items.length,
   'limit': 200,
@@ -37,6 +37,50 @@ Map<String, dynamic> building(String name, {String? street, String? city, int ap
   'notes': null,
   'currency': 'EUR',
   'apartmentCount': apartments,
+};
+
+/// What `GET /apartments` answers for one apartment: every field the backend
+/// writes, as it writes them, money as a JSON number.
+Map<String, dynamic> apartment(
+  String label, {
+  int rooms = 3,
+  num rent = 850,
+  String status = 'OCCUPIED',
+  String currency = 'EUR',
+}) => {
+  'id': 'apt-$label',
+  'buildingId': 'id-Lindenhof',
+  'buildingName': 'Lindenhof',
+  'label': label,
+  'floor': 1,
+  'sizeSqm': 72.5,
+  'rooms': rooms,
+  'bedrooms': 2,
+  'bathrooms': 1,
+  'kitchens': 1,
+  'toilets': 2,
+  'baseRent': rent,
+  'utilitiesAdvance': 120,
+  'status': status,
+  'currency': currency,
+};
+
+/// What `GET /tenants` answers for one tenant of `apartmentLabel`.
+Map<String, dynamic> tenant(String apartmentLabel, String firstName, String lastName, {bool active = true}) => {
+  'id': 'tenant-$lastName',
+  'apartmentId': 'apt-$apartmentLabel',
+  'apartmentLabel': apartmentLabel,
+  'buildingId': 'id-Lindenhof',
+  'buildingName': 'Lindenhof',
+  'firstName': firstName,
+  'lastName': lastName,
+  'email': null,
+  'phone': null,
+  'leaseStart': '2025-01-01',
+  'leaseEnd': null,
+  'deposit': 1700,
+  'active': active,
+  'currency': 'EUR',
 };
 
 /// As the backend writes JSON: no charset in the content type, and text that

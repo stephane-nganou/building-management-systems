@@ -28,8 +28,12 @@ public class TenantController {
     }
 
     @GetMapping("/tenants")
-    public Paged<TenantResponse> list(@RequestParam(required = false) UUID apartmentId, @Valid PageQuery query) {
-        return apartmentId == null ? tenants.listAll(query) : tenants.listForApartment(apartmentId, query);
+    public Paged<TenantResponse> list(@RequestParam(required = false) UUID apartmentId,
+                                      @RequestParam(required = false) UUID buildingId, @Valid PageQuery query) {
+        if (apartmentId != null) {
+            return tenants.listForApartment(apartmentId, query);
+        }
+        return buildingId == null ? tenants.listAll(query) : tenants.listForBuilding(buildingId, query);
     }
 
     @GetMapping("/tenants/{id}")

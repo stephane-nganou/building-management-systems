@@ -11,6 +11,8 @@ class Me {
   final Set<String> permissions;
 
   bool get readsBuildings => permissions.contains('BUILDING_READ');
+  bool get readsApartments => permissions.contains('APARTMENT_READ');
+  bool get readsTenants => permissions.contains('TENANT_READ');
 }
 
 /// A building, as `GET /buildings` lists it.

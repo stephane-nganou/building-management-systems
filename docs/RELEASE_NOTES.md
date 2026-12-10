@@ -12,6 +12,10 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- The phone app opens a building's apartments (BM-60), read only: label,
+  rooms, rent in the building's currency, status and the active tenant,
+  under the reader's apartment and tenant grants. `GET /tenants` takes
+  `buildingId`, as `GET /apartments` does. No migration.
 - Spanish (BM-56), addressed with "usted": every screen, the phone app, the
   sign in page, the invoice PDF and announcements. The language switcher is
   now a list of the languages by their own names. Migration `V12` adds the

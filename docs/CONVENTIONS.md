@@ -337,6 +337,12 @@ Paths here are under `flutter_mobile_app/`. The long form is
   a `ChangeNotifier`, handed down by constructor. `flutter_appauth` is the
   one package HMS has not, as nothing else runs PKCE through the system
   browser. (BM-40, `lib/core/services.dart`)
+- **A phone screen that reads data is a `Reading`**: loading, failed with a
+  retry, a message or the data, and read again when pulled down; its spec
+  covers each on a fake backend. The app is keyed on the session, so a
+  session's end drops the pages pushed over the buildings. An amount is
+  written by `money`, `intl`'s `simpleCurrency` in the web's locale for the
+  language. (BM-60, `lib/core/reading.dart`)
 - **The phone signs in on Keycloak's own page**, as the public client
   `bms-mobile`: the code flow with PKCE in the system browser,
   `prompt=login` so a phone that changes hands asks again, and an offline
