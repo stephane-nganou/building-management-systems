@@ -2355,6 +2355,10 @@ and `BMS_CONTACT_ADDRESS`, with dummy defaults until the operator sets theirs.
   image, `got=[]`. So each compose file holds `${BMS_CONTACT_*:-dummy}`.
 - Under `ng serve` there is no nginx, so the section says it could not load
   the details; the compose stacks serve them.
+- **The phone's dictionaries went stale.** `home.contact.error` was added to
+  `en.ts` without running `node tool/generate_dictionaries.mjs`, and CI's
+  Mobile job failed on the diff of `dictionaries.g.dart`. Regenerated; a new
+  web key is a new phone key too.
 
 **Verified**
 
@@ -2364,6 +2368,8 @@ and `BMS_CONTACT_ADDRESS`, with dummy defaults until the operator sets theirs.
   `scripts/prod.sh config` on `.env.prod.example` as CI runs it.
 - `home-page.spec.ts`: loading, failed and ready. Bite-checked: the `tel:`
   link without stripping and the failed branch removed each fail their test.
+- Mobile: dictionaries regenerated, `flutter analyze` clean, `flutter test`
+  38 passed.
 - `npm test` 146 passed, `lint:styles`, `lint:layers`, the production build
   with no budget warning; `mvn test` 200 passed; `scripts/e2e.sh` 37 passed,
   `landing.desktop.spec.ts` reading the compose default and `csp` passing
