@@ -223,6 +223,11 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **An issued invoice is signed at every download**, a draft never. The PDF is
   saved with a classic cross-reference table before signing. (BM-26,
   `signing/PdfSigner.java`)
+- **A download never fails on an outside service.** The timestamp authority
+  (`BMS_SIGNING_TSA_URL`, DigiCert's in production, none in development) and
+  the OCSP responders are asked with a 10 s timeout; a failure is a warning
+  and the signature goes without. Tests use `support/StandInAuthority`, never
+  the internet. (BM-55, `signing/Http.java`)
 - **The invoice PDF embeds its fonts without `GSUB`**, so ligatures never eat
   letters from copied text. (BM-13, `invoice/InvoicePdfRenderer.java`)
 

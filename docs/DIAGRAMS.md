@@ -114,7 +114,8 @@ can name the client. Every container drops every capability but those
 measured to be needed. Backups are no container: host cron runs
 `scripts/backup.sh`, which dumps both databases through the postgres
 container, encrypts them with `age` and copies them off the server with
-`rclone`.
+`rclone`. At every signed download the backend calls out to the timestamp
+authority and the OCSP responders its certificates name (BM-55).
 
 ```mermaid
 flowchart TB
@@ -123,6 +124,7 @@ flowchart TB
 
     registry[("Docker Hub<br/>BMS_IMAGE_REPOSITORY:<br/>BMS_VERSION-backend, -frontend")]
     offsite[("off-site rclone remote<br/>encrypted backups only")]
+    tsa["timestamp authority, DigiCert<br/>and the OCSP responders<br/>its certificates name (BM-55)"]
 
     subgraph server["Linux server"]
         cron["host cron<br/>backup.sh 02:17, backup-age.sh 02:47"]
@@ -146,6 +148,7 @@ flowchart TB
     sync -->|"admin REST API"| kc
     be -->|"http://keycloak:8080/auth"| kc
     be --> db
+    be -->|"at every signed download:<br/>RFC 3161 token, OCSP answers"| tsa
     kc --> db
     registry -->|"prod.sh pull"| fe
     registry -->|"prod.sh pull"| be
@@ -223,7 +226,7 @@ flowchart TB
     subgraph cross["Cross cutting"]
         ac["AccessControl<br/>may the caller touch this owner's data?<br/>may it be changed today?"]
         msg["Messages<br/>wording for the request's locale"]
-        pdf["InvoicePdfRenderer<br/>Thymeleaf then openhtmltopdf<br/>PdfSigner signs an issued one"]
+        pdf["InvoicePdfRenderer<br/>Thymeleaf then openhtmltopdf<br/>PdfSigner signs an issued one,<br/>timestamped, with its validation data"]
         kcc["KeycloakAdminClient<br/>RestClient, five calls"]
         paging["PageQuery, Sorting, Paged<br/>every list a page, sorted<br/>only by the names it allows"]
     end
@@ -275,7 +278,7 @@ disagree (BM-39).
 | `invoice` | invoices, their lines, numbers and PDF |
 | `metrics` | sign in activity and request statistics, the Metrics screen's data |
 | `report` | the profit and loss statement and the dashboard |
-| `signing` | `PdfSigner` and its key |
+| `signing` | `PdfSigner` and its key, the timestamp authority and the validation data |
 | `subscription` | subscription periods and whether an owner's data is writable |
 | `tenant` | tenants of an apartment |
 | `user` | the local user record, its role, the account interceptors |
@@ -414,6 +417,18 @@ classDiagram
         List~X509Certificate~ chain
     }
 
+    class TimestampAuthority {
+        stamp(signature) TimeStampToken
+    }
+
+    class ValidationData {
+        embed(pdf) byte[]
+    }
+
+    class OcspClient {
+        status(certificate, issuer) OCSPResp
+    }
+
     class TenantService {
         <<service>>
         require(id, permission) Tenant
@@ -450,6 +465,9 @@ classDiagram
     InvoicePdfRenderer ..> Invoice
     InvoicePdfRenderer --> PdfSigner
     PdfSigner --> SigningKey
+    PdfSigner --> TimestampAuthority
+    PdfSigner --> ValidationData
+    ValidationData --> OcspClient
 ```
 
 The DTOs are records and never leave the boundary: a request record is
@@ -1532,6 +1550,7 @@ sequenceDiagram
     participant O as openhtmltopdf
     participant G as PdfSigner
     participant DB as Postgres
+    participant X as Timestamp authority,<br/>OCSP responders
 
     U->>B: Download
     B->>C: GET /api/v1/invoices/{id}/pdf, Accept-Language: fr
@@ -1546,6 +1565,12 @@ sequenceDiagram
     O-->>P: PDF bytes
     opt sent, paid or cancelled: a draft is not signed
         P->>G: sign(pdf, issuer name, now)
+        opt BMS_SIGNING_TSA_URL set
+            G->>X: RFC 3161 request over the signature value
+            X-->>G: timestamp token, kept in the signature (B-T)
+            G->>X: OCSP request for each certificate with its issuer
+            X-->>G: good answers, stored in a second update (B-LT)
+        end
         G-->>P: PDF with a PAdES signature, an incremental update
     end
     C-->>B: 200, application/pdf<br/>Content-Disposition attachment, filename INV-2026-000042.pdf
@@ -1555,7 +1580,10 @@ sequenceDiagram
 The wording around the lines follows the download request; the line
 descriptions keep the language they were written in. An issued invoice is
 signed afresh at every download with the key `SigningKey` loaded at startup, and
-its footer says so (BM-26). `Content-Disposition` is
+its footer says so (BM-26). With an authority set, the signature is dated by
+it and the document carries the certificates and OCSP answers to check it
+offline (BM-55); an authority or responder that fails is logged and left out,
+so the download never fails on it. `Content-Disposition` is
 in the CORS exposed headers, otherwise the browser would hide the filename from
 the app.
 

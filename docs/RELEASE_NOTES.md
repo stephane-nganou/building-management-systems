@@ -12,6 +12,13 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- An issued invoice's signature stays checkable after its certificate
+  expires (BM-55): it is dated by a timestamp authority (PAdES B-T) and
+  carries the certificates and OCSP answers to check it offline (B-LT).
+  `BMS_SIGNING_TSA_URL` in `.env.prod` names the authority, DigiCert's
+  unless set; the backend needs to reach it and the OCSP responders over
+  the internet. An authority or responder that cannot be reached leaves the
+  invoice signed without, and a warning in the backend log.
 - The landing page's contact details are settings (BM-49):
   `BMS_CONTACT_EMAIL`, `BMS_CONTACT_PHONE` and `BMS_CONTACT_ADDRESS` in
   `.env.prod`, served by nginx as `/contacts.json` and applied by restarting

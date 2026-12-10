@@ -7,6 +7,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
+import java.util.Optional;
 import java.util.TimeZone;
 
 import org.apache.pdfbox.Loader;
@@ -24,29 +25,41 @@ import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.cert.jcajce.JcaCertStore;
 import org.bouncycastle.cms.CMSAttributeTableGenerator;
 import org.bouncycastle.cms.CMSProcessableByteArray;
+import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.CMSSignedDataGenerator;
 import org.bouncycastle.cms.DefaultSignedAttributeTableGenerator;
+import org.bouncycastle.cms.SignerInformation;
+import org.bouncycastle.cms.SignerInformationStore;
 import org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
-import org.springframework.stereotype.Component;
+import org.bouncycastle.tsp.TimeStampToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Signs a finished PDF so that a reader can tell who issued it and that it has
  * not been changed since: a PAdES baseline B signature, a detached CAdES
  * signature over the whole file but its own placeholder, appended as an
- * incremental update.
+ * incremental update. With a timestamp authority the signature carries its
+ * token (baseline B-T), and a second update the data to validate it in the
+ * long term (B-LT). Either one that cannot be had is left out with a warning,
+ * so the invoice still downloads.
  */
-@Component
 public class PdfSigner {
 
-    /** Room for a CA's chain of a few certificates, beyond PDFBox's default. */
+    private static final Logger log = LoggerFactory.getLogger(PdfSigner.class);
+
+    /** Room for a CA's chain and a timestamp token: DigiCert's made a signature of 8 kB. */
     private static final int SIGNATURE_SIZE = SignatureOptions.DEFAULT_SIGNATURE_SIZE * 2;
 
     private final SigningKey key;
+    private final Optional<TimestampAuthority> authority;
+    private final ValidationData validationData = new ValidationData(new OcspClient());
 
-    public PdfSigner(SigningKey key) {
+    public PdfSigner(SigningKey key, Optional<TimestampAuthority> authority) {
         this.key = key;
+        this.authority = authority;
     }
 
     public byte[] sign(byte[] pdf, String signer, Instant signedAt) {
@@ -64,7 +77,16 @@ public class PdfSigner {
         } catch (Exception exception) {
             throw new IllegalStateException("Could not sign the document", exception);
         }
-        return output.toByteArray();
+        return authority.isPresent() ? withValidationData(output.toByteArray()) : output.toByteArray();
+    }
+
+    private byte[] withValidationData(byte[] signed) {
+        try {
+            return validationData.embed(signed);
+        } catch (Exception exception) {
+            log.warn("Signing without long term validation data", exception);
+            return signed;
+        }
     }
 
     /**
@@ -91,9 +113,30 @@ public class PdfSigner {
                     .build(new JcaContentSignerBuilder(key.signatureAlgorithm()).build(key.privateKey()),
                             key.certificate()));
             generator.addCertificates(new JcaCertStore(key.chain()));
-            return generator.generate(new CMSProcessableByteArray(content.readAllBytes()), false).getEncoded();
+            CMSSignedData signed = generator.generate(new CMSProcessableByteArray(content.readAllBytes()), false);
+            return authority.map(tsa -> timestamped(signed, tsa)).orElse(signed).getEncoded();
         } catch (Exception exception) {
             throw new IllegalStateException("Could not build the signature", exception);
+        }
+    }
+
+    /**
+     * The signature with the authority's token over its value, as an unsigned
+     * attribute; the signature as it was when the authority cannot be reached,
+     * so the invoice still downloads.
+     */
+    private static CMSSignedData timestamped(CMSSignedData signed, TimestampAuthority tsa) {
+        SignerInformation signer = signed.getSignerInfos().iterator().next();
+        try {
+            TimeStampToken token = tsa.stamp(signer.getSignature());
+            Attribute timestamp = new Attribute(PKCSObjectIdentifiers.id_aa_signatureTimeStampToken,
+                    new DERSet(token.toCMSSignedData().toASN1Structure()));
+            SignerInformation stamped = SignerInformation.replaceUnsignedAttributes(signer,
+                    new AttributeTable(new DERSet(timestamp)));
+            return CMSSignedData.replaceSigners(signed, new SignerInformationStore(stamped));
+        } catch (Exception exception) {
+            log.warn("Signing without a timestamp: the timestamp authority failed", exception);
+            return signed;
         }
     }
 

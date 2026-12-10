@@ -179,6 +179,14 @@ chmod 644 secrets/signing.p12
 Replacing the file and restarting the backend changes the key. Invoices are
 signed again at every download, so nothing already issued needs redoing.
 
+Each signature is dated by a timestamp authority, DigiCert's
+(`http://timestamp.digicert.com`) unless `BMS_SIGNING_TSA_URL` names another,
+and carries the certificates and OCSP answers to check it once the
+certificate has expired (PAdES B-T and B-LT, BM-55). The backend asks both
+at every download, over the internet. When either cannot be reached, the
+invoice is still signed, without them, and the backend log says
+`Signing without a timestamp` or `Signing without long term validation data`.
+
 ## On the server
 
 **Keycloak's admin console** is not on the internet. Open an SSH tunnel and

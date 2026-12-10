@@ -185,6 +185,9 @@ services:
       # Issued invoices are signed with the key in secrets/signing.p12.
       BMS_SIGNING_KEYSTORE_PATH: /run/secrets/signing_keystore
       BMS_SIGNING_KEYSTORE_PASSWORD: ${BMS_SIGNING_KEYSTORE_PASSWORD:?set BMS_SIGNING_KEYSTORE_PASSWORD in .env.prod}
+      # The timestamp authority dating each signature (PAdES B-T, then B-LT);
+      # one that cannot be reached leaves the invoice signed without.
+      BMS_SIGNING_TSA_URL: ${BMS_SIGNING_TSA_URL:-http://timestamp.digicert.com}
       # Tomcat believes X-Forwarded-For and -Proto from Caddy's pinned address
       # only: the request counts as HTTPS, and the client is the one Caddy
       # names, whom the registration limit counts. Any other peer on this
