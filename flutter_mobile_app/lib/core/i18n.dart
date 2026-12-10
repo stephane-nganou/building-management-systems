@@ -6,12 +6,7 @@ import 'dictionaries.g.dart';
 export 'dictionaries.g.dart' show Language, TranslationKey;
 
 /// Each language named in itself, which is how a switcher should read.
-const languageNames = {
-  Language.en: 'English',
-  Language.fr: 'Français',
-  Language.de: 'Deutsch',
-  Language.es: 'Español',
-};
+const languageNames = {Language.en: 'English', Language.fr: 'Français', Language.de: 'Deutsch', Language.es: 'Español'};
 
 /// The device's language if the app is written in it, else English.
 Language resolveLanguage(String languageCode) =>
