@@ -7,7 +7,8 @@
   "supportedLocales": [
     "en",
     "fr",
-    "de"
+    "de",
+    "es"
   ],
   "defaultLocale": "en",
   "registrationAllowed": false,

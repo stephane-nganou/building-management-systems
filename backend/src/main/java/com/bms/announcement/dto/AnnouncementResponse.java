@@ -16,13 +16,14 @@ public record AnnouncementResponse(
         String messageEn,
         String messageFr,
         String messageDe,
+        String messageEs,
         Instant startsAt,
         Instant endsAt,
         Instant updatedAt) {
 
     public static AnnouncementResponse from(Announcement announcement) {
         return new AnnouncementResponse(announcement.getId(), announcement.getKind(), announcement.getMessageEn(),
-                announcement.getMessageFr(), announcement.getMessageDe(), announcement.getStartsAt(),
-                announcement.getEndsAt(), announcement.getUpdatedAt());
+                announcement.getMessageFr(), announcement.getMessageDe(), announcement.getMessageEs(),
+                announcement.getStartsAt(), announcement.getEndsAt(), announcement.getUpdatedAt());
     }
 }

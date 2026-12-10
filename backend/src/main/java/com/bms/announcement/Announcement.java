@@ -33,6 +33,9 @@ public class Announcement extends BaseEntity {
     @Column(name = "message_de", length = 1000)
     private String messageDe;
 
+    @Column(name = "message_es", length = 1000)
+    private String messageEs;
+
     @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
 
@@ -44,12 +47,12 @@ public class Announcement extends BaseEntity {
     }
 
     public Announcement(AnnouncementKind kind, String messageEn, String messageFr, String messageDe,
-                        Instant startsAt, Instant endsAt) {
-        change(kind, messageEn, messageFr, messageDe, startsAt, endsAt);
+                        String messageEs, Instant startsAt, Instant endsAt) {
+        change(kind, messageEn, messageFr, messageDe, messageEs, startsAt, endsAt);
     }
 
     public void change(AnnouncementKind kind, String messageEn, String messageFr, String messageDe,
-                       Instant startsAt, Instant endsAt) {
+                       String messageEs, Instant startsAt, Instant endsAt) {
         if (!endsAt.isAfter(startsAt)) {
             throw new ApiException(ErrorCode.ANNOUNCEMENT_RANGE);
         }
@@ -57,6 +60,7 @@ public class Announcement extends BaseEntity {
         this.messageEn = messageEn.strip();
         this.messageFr = translation(messageFr);
         this.messageDe = translation(messageDe);
+        this.messageEs = translation(messageEs);
         this.startsAt = startsAt;
         this.endsAt = endsAt;
     }
@@ -80,6 +84,10 @@ public class Announcement extends BaseEntity {
 
     public String getMessageDe() {
         return messageDe;
+    }
+
+    public String getMessageEs() {
+        return messageEs;
     }
 
     public Instant getStartsAt() {

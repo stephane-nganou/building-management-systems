@@ -15,7 +15,7 @@ to build is `PLAN.md`.
 - **Verification.** Every ticket is walked against a running stack, a throwaway
   one (`scripts/e2e.sh`'s project) unless a section says otherwise: every screen
   it touches at 1440 and 390 wide, in light and dark, in every theme (Classic,
-  Magic, Ocean blue) and every language (English, French, German), watching the
+  Magic, Ocean blue) and every language (English, French, German, Spanish), watching the
   wire for a request leaving our own origin, then the whole Playwright suite. A
   section's "Verified" records what that found.
 - **Bite-checks.** A test that guards a rule is confirmed to fail with the
@@ -2513,3 +2513,60 @@ names only a CRL distribution point leaves the document at B-T. Each
 download makes a few outside calls, up to 10 s each when they hang, one
 after the other. OCSP answers are stored as received: the validator checks
 their signature and freshness.
+
+### BM-56 Spanish - DONE
+
+**Built**: Spanish everywhere the other languages are, addressed with
+"usted" like the French "vous" and the German "Sie": every screen of the web
+and the phone, the sign in page, the invoice PDF and its generated lines, and
+announcements. The language switcher is a native select listing each
+language by its own name.
+
+**Decisions** (taken with the user)
+
+- *Spanish only.* Of the Latin-script languages offered, the user chose
+  Spanish. A language in another script would need fonts beyond Mona Sans's
+  Latin set, in the PDF and in the theme, and Arabic right-to-left layout.
+- *A select, not a fourth button.* BM-29 found three buttons already
+  crowding the rail's footer. The select names each language in itself
+  (`core/i18n.ts::LANGUAGE_NAMES`, the one set of words outside the
+  dictionaries, as a reader looks for their own language's name), and it
+  scales to any number. The phone already had a menu (`languageNames`).
+- *Announcements gain a Spanish message* (`V12`, `message_es`), rather than
+  Spanish readers always reading the English one. A blank one still falls
+  back to English. `announcementText` now types its map as
+  `Record<Language, ...>`, so a fifth language fails the build there.
+- *Formal address*, as French and German.
+- The invoice's date stays `dd/MM/yyyy`; `es-ES` gives the web's dates and
+  amounts (`1234,50`, Spanish groups only from five digits).
+
+**Verified**
+
+- Backend: `LanguageIntegrationTest` creates an invoice with
+  `Accept-Language: es-ES,es;q=0.9`, reads Spanish lines and a Spanish PDF
+  with its accents back; Italian still gets an English refusal. The
+  signature line and the `ui_locales=es` hand-over to Keycloak are tested.
+  Bite-checked: with Spanish out of `LocaleConfig.SUPPORTED`, the invoice
+  and sign in tests fail.
+- `MessageBundleParityTest` now requires `messages_es`; the TypeScript build
+  types `es.ts` against the English keys; a unit test holds that only
+  `common.total` reads the same as English, and every placeholder is kept.
+- End to end: the app switches to Spanish and back, a Spanish browser lands
+  on a Spanish landing page and a Spanish Keycloak page with our own
+  "Cree una cuenta", an announcement shows its Spanish text, and an invoice
+  refusal is worded in Spanish.
+- Walked on the throwaway stack with a scripted Chromium (the browser
+  extension was not connected): a Spanish browser's landing page, sign in
+  page, and the signed in app at 1440 and 390 wide, Classic, Magic and Ocean,
+  light and dark; the select on the dark rail and the light footer; all four
+  languages switched through the select; no request left our own origins.
+- The realm sync PUTs every realm setting, so an existing realm gains `es`
+  in `supportedLocales` on the next start.
+- `mvn test` 214 passed; `npm test` 148 passed and the production build with
+  no budget warning; `flutter analyze` clean and `flutter test` 39 passed;
+  `scripts/e2e.sh` 39 passed.
+
+**Known limitations**: Keycloak's own Spanish sign in page says "tú"
+("Acceder a tu cuenta"), its bundles' choice; overriding it means copying
+its Spanish keys into our theme. The development invoice signer's PDF was
+checked by its words, not opened in a reader.

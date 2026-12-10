@@ -18,7 +18,7 @@ import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 public class LocaleConfig {
 
     /** The languages the application speaks, which the sign in page is offered in too. */
-    static final List<Locale> SUPPORTED = List.of(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN);
+    static final List<Locale> SUPPORTED = List.of(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN, Locale.of("es"));
 
     @Bean
     LocaleResolver localeResolver() {

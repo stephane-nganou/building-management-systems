@@ -19,6 +19,7 @@ export interface Announcement {
   messageEn: string;
   messageFr: string | null;
   messageDe: string | null;
+  messageEs: string | null;
   startsAt: string;
   endsAt: string;
   /** Changes with every edit, so a dismissed announcement shows again once changed. */
@@ -30,6 +31,7 @@ export interface AnnouncementRequest {
   messageEn: string;
   messageFr: string;
   messageDe: string;
+  messageEs: string;
   startsAt: string;
   endsAt: string;
 }

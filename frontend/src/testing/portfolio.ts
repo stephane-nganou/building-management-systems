@@ -118,6 +118,7 @@ export const MAINTENANCE_WINDOW: Announcement = {
   messageEn: 'Maintenance on Sunday night',
   messageFr: null,
   messageDe: null,
+  messageEs: null,
   startsAt: '2026-12-01T00:00:00Z',
   endsAt: '2027-01-01T00:00:00Z',
   updatedAt: '2026-11-30T00:00:00Z',

@@ -13,6 +13,12 @@ void main() {
     expect(t(TranslationKey.buildingsTitle), 'Gebäude');
     language.value = Language.fr;
     expect(t(TranslationKey.buildingsTitle), 'Immeubles');
+    language.value = Language.es;
+    expect(t(TranslationKey.buildingsTitle), 'Edificios');
+  });
+
+  test('every language is named in the switcher', () {
+    expect(languageNames.keys, unorderedEquals(Language.values));
   });
 
   test('a parameter is filled in, by name', () {
@@ -22,6 +28,7 @@ void main() {
   test('a device in another language reads English', () {
     expect(resolveLanguage('it'), Language.en);
     expect(resolveLanguage('de'), Language.de);
+    expect(resolveLanguage('es'), Language.es);
   });
 
   test('a refusal is worded as the web words its code, else as the screen says', () {

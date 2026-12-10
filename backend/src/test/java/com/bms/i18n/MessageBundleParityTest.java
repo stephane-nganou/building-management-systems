@@ -29,7 +29,7 @@ class MessageBundleParityTest {
         }
 
         assertThat(languages).extracting(file -> file.getFileName().toString())
-                .contains("messages_fr.properties", "messages_de.properties");
+                .contains("messages_fr.properties", "messages_de.properties", "messages_es.properties");
         for (Path language : languages) {
             assertThat(keys(language)).as(language.getFileName().toString())
                     .containsExactlyInAnyOrderElementsOf(keys(english));

@@ -362,6 +362,7 @@ export const en = {
   'announcements.messageEn': 'Message in English',
   'announcements.messageFr': 'Message in French',
   'announcements.messageDe': 'Message in German',
+  'announcements.messageEs': 'Message in Spanish',
   'announcements.fallbackHint': 'Leave a translation empty and that language shows the English text.',
   'announcements.startsAt': 'Show from',
   'announcements.endsAt': 'Show until',
@@ -471,7 +472,7 @@ export const en = {
   'home.faq.q4': 'Who can see my data?',
   'home.faq.a4': 'Only you, and the assistants you invite, limited to what you allow them.',
   'home.faq.q5': 'Which languages does Hausbuch speak?',
-  'home.faq.a5': 'English, French and German, and you can switch at any time.',
+  'home.faq.a5': 'English, French, German and Spanish, and you can switch at any time.',
   'home.contact.title': 'Get in touch',
   'home.contact.lead':
     'A question about Hausbuch, or about a subscription after your free month? We are happy to help.',

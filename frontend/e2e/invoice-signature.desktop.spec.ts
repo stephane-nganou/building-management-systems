@@ -89,4 +89,6 @@ test('an invoice deleted meanwhile is reported in the language the owner reads',
   await expect(alert).toHaveText('La facture est introuvable.');
   await switchLanguage(page, 'de');
   await expect(alert).toHaveText('Die Rechnung wurde nicht gefunden.');
+  await switchLanguage(page, 'es');
+  await expect(alert).toHaveText('No se encontró la factura.');
 });

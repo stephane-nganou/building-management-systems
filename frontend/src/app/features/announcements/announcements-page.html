@@ -113,6 +113,15 @@
         maxlength="1000"
         [(ngModel)]="form.messageDe"
       ></textarea>
+    </div>
+    <div class="field">
+      <label for="messageEs">{{ 'announcements.messageEs' | t }}</label>
+      <textarea
+        id="messageEs"
+        rows="3"
+        maxlength="1000"
+        [(ngModel)]="form.messageEs"
+      ></textarea>
       <p class="hint">{{ 'announcements.fallbackHint' | t }}</p>
     </div>
     <div class="grid-2">

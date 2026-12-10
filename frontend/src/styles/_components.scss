@@ -199,30 +199,13 @@ label {
   color: var(--ink);
 }
 
-/* EN, FR and DE, one segmented control. */
-.languages {
-  display: inline-flex;
+/* The language switcher: a native select, as small as the controls beside it. */
+select.language-select {
   width: fit-content;
-  border: var(--hairline) solid var(--line-strong);
   border-radius: var(--radius-pill);
-  padding: var(--space-2);
-  gap: var(--space-2);
-}
-
-button.language {
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ink-3);
-  font-size: var(--step--2);
-  font-weight: 650;
-  letter-spacing: var(--tracking-wider);
+  font-size: var(--step--1);
+  font-weight: 550;
   padding: var(--space-3) var(--space-10);
-}
-
-button.language.on {
-  background: var(--ink);
-  color: var(--ground);
 }
 
 /* One swatch per theme, painted in that theme's colours whichever is in use:
