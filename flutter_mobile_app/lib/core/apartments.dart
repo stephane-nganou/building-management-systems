@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import 'paging.dart';
 
 /// An apartment, as `GET /apartments` lists it: only what the phone shows.
 class Apartment {
@@ -36,17 +37,15 @@ class Tenant {
   final bool active;
 }
 
-/// A building's apartments by label, one page of 200, as the buildings.
-Future<List<Apartment>> readApartments(ApiClient client, String buildingId) async {
-  final page = await client.get('/apartments?buildingId=$buildingId&limit=200') as Map<String, dynamic>;
-  return [for (final item in page['items'] as List) Apartment.fromJson(item as Map<String, dynamic>)];
-}
+/// A building's apartments by label, through every page (BM-66).
+Future<List<Apartment>> readApartments(ApiClient client, String buildingId) =>
+    readAll(client, '/apartments?buildingId=$buildingId', Apartment.fromJson);
 
-/// The tenant living in each of a building's apartments, by apartment id. One
-/// page of 200 holds past tenants too: a building's, not an owner's.
+/// The tenant living in each of a building's apartments, by apartment id.
+/// The list holds past tenants too, so every page is read: the current one
+/// can sit on any (BM-66).
 Future<Map<String, Tenant>> readActiveTenants(ApiClient client, String buildingId) async {
-  final page = await client.get('/tenants?buildingId=$buildingId&limit=200') as Map<String, dynamic>;
-  final tenants = [for (final item in page['items'] as List) Tenant.fromJson(item as Map<String, dynamic>)];
+  final tenants = await readAll(client, '/tenants?buildingId=$buildingId', Tenant.fromJson);
   return {
     for (final tenant in tenants)
       if (tenant.active) tenant.apartmentId: tenant,

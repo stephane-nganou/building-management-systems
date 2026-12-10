@@ -295,8 +295,9 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   page for a table under `bms-pager`, which steps back from a page emptied by a
   delete; its `list()` reads every page of 200 through `readAll`, for a select,
   the dashboard or a facade. A filter resets the offset (`linkedSignal`).
-  `MAX_LIMIT` is kept twice, here and in `PageQuery`. (BM-41,
-  `core/paging.ts::readAll`)
+  `MAX_LIMIT` is kept three times: here, in `PageQuery`, and in the phone's
+  `core/paging.dart::maxLimit`, whose `readAll` reads every list whole.
+  (BM-41, BM-66, `core/paging.ts::readAll`)
 - **An enum label is looked up per family**, never humanised from its value.
   (BM-4, `core/money.pipe.ts::LabelPipe`)
 - **A bare date is a calendar day**, read as local midnight. (BM-14,

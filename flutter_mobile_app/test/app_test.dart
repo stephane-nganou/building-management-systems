@@ -100,7 +100,38 @@ void main() {
       expect(find.text('Lindenstrasse 12, 10969 Berlin'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('Rosengarten'), findsOneWidget);
-      expect(backend.requests.last.url.query, 'limit=200');
+      expect(backend.requests.last.url.query, 'limit=200&offset=0');
+    });
+
+    testWidgets('past 200, every page is read, and the last one shows', (tester) async {
+      final buildings = [for (var i = 1; i <= 201; i++) building('Building ${i.toString().padLeft(3, '0')}')];
+      final backend = FakeBackend(
+        (request) async => request.url.path.endsWith('/me') ? json(me()) : json(pageOf(buildings, request)),
+      );
+      await open(tester, backend);
+
+      await tester.scrollUntilVisible(find.text('Building 201'), 500, scrollable: find.byType(Scrollable).last);
+
+      expect(find.text('Building 201'), findsOneWidget);
+      expect(
+        [for (final request in backend.requests.skip(1)) request.url.query],
+        ['limit=200&offset=0', 'limit=200&offset=200'],
+      );
+    });
+
+    testWidgets('a failure on a later page fails the read', (tester) async {
+      final buildings = [for (var i = 1; i <= 201; i++) building('Building $i')];
+      final backend = FakeBackend(
+        (request) async => switch (request.url.queryParameters['offset']) {
+          null => json(me()),
+          '0' => json(pageOf(buildings, request)),
+          _ => http.Response('Server error', 500),
+        },
+      );
+      await open(tester, backend);
+
+      expect(errorText(tester), 'The buildings could not be loaded.');
+      expect(find.text('Building 1'), findsNothing);
     });
 
     testWidgets('none yet reads as the web says it', (tester) async {

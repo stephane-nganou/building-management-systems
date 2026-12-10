@@ -27,6 +27,14 @@ Map<String, dynamic> page(List<Map<String, dynamic>> items) => {
   'offset': 0,
 };
 
+/// What a list of `items` answers `request`: the page its offset and limit
+/// ask for, as the backend pages (BM-41).
+Map<String, dynamic> pageOf(List<Map<String, dynamic>> items, http.Request request) {
+  final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
+  final limit = int.parse(request.url.queryParameters['limit'] ?? '50');
+  return {'items': items.skip(offset).take(limit).toList(), 'total': items.length, 'limit': limit, 'offset': offset};
+}
+
 Map<String, dynamic> building(String name, {String? street, String? city, int apartments = 0}) => {
   'id': 'id-$name',
   'name': name,

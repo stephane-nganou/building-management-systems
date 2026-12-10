@@ -148,7 +148,9 @@ dictionaries, and ends with a walk on an emulator.
 - **E6.8 Releases to the stores**: signing, the iOS build and its redirect
   scheme, store listings, and `API_ORIGIN` and `KEYCLOAK_ISSUER` for
   production.
-- **E6.9 More than 200 buildings**: the list read page by page.
+- **E6.9 Every phone list past 200** - BM-66, done: the buildings, a
+  building's apartments and its tenants, past ones included, are each read
+  whole through the pages, up front, as the web's `readAll`.
 
 ## 6. Decisions open (put to the user when the ticket is picked up)
 
