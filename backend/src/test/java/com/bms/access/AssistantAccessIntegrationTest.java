@@ -98,6 +98,30 @@ class AssistantAccessIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
+    /** A building's tenants are read under TENANT_READ, not the apartments' grant (BM-60). */
+    @Test
+    void aBuildingsTenantsNeedTheTenantGrant() throws Exception {
+        String building = scenario.createBuilding(OWNER, "Hauptstrasse 1");
+        scenario.createTenant(OWNER, scenario.createApartment(OWNER, building, "2B", "700.00"), "Meier");
+        assistantSignsInOnce();
+        grant("\"BUILDING_READ\",\"APARTMENT_READ\"");
+
+        assertRefused(mockMvc.perform(get(Api.path("/tenants")).param("buildingId", building).with(ASSISTANT)),
+                HttpStatus.NOT_FOUND, "building_not_found");
+    }
+
+    @Test
+    void theTenantGrantReadsABuildingsTenants() throws Exception {
+        String building = scenario.createBuilding(OWNER, "Hauptstrasse 1");
+        scenario.createTenant(OWNER, scenario.createApartment(OWNER, building, "2B", "700.00"), "Meier");
+        assistantSignsInOnce();
+        grant("\"BUILDING_READ\",\"TENANT_READ\"");
+
+        mockMvc.perform(get(Api.path("/tenants")).param("buildingId", building).with(ASSISTANT))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].lastName").value(org.hamcrest.Matchers.contains("Meier")));
+    }
+
     @Test
     void revokingTheGrantRemovesAccessAgain() throws Exception {
         String building = scenario.createBuilding(OWNER, "Hauptstrasse 1");

@@ -130,7 +130,9 @@ dictionaries, and ends with a walk on an emulator.
 - **E6.1 Sign in, and the buildings** - BM-40, done: Keycloak's page through
   the system browser (PKCE, the public client `bms-mobile`, an offline token),
   the buildings by name, sign-out, three languages, the `mobile` CI job.
-- **E6.2 A building's apartments**, each with its tenant and rent, read only.
+- **E6.2 A building's apartments** - BM-60, done: a building opens its
+  apartments, read only, each with its rooms, rent in the building's
+  currency, status and active tenant; `GET /tenants?buildingId=` added.
 - **E6.3 Record an expense** for a building or an apartment, with a photo of
   the receipt once E4.3 stores one.
 - **E6.4 Invoices**: the list, an invoice's PDF opened on the phone, and
@@ -169,8 +171,9 @@ and BM-27 do not exist.
 | Plan id | Jira | State |
 |---|---|---|
 | E1.1 .. E1.8 | BM-33 .. BM-40 | done; BM-40 is also E6.1 |
+| E6.2 | BM-60 | done |
 | E2.4 | BM-15 | open, nothing merged |
 | E5.1 | BM-10 | open |
 | E5.2 | BM-9 | open |
 | - | BM-7 "Keycloak importing realm" | open in Jira; the realm sync of BM-11 does it |
-| E2.1 .. E2.3, E3, E4, E5.3 .. E5.5, E6.2 .. E6.9 | not yet in Jira | - |
+| E2.1 .. E2.3, E3, E4, E5.3 .. E5.5, E6.3 .. E6.9 | not yet in Jira | - |

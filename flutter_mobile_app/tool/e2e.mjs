@@ -108,16 +108,40 @@ async function signIn(username, password) {
   return tokens.json();
 }
 
-/** The owner's building the test expects on screen: the stack seeds none. */
-async function createBuilding(accessToken) {
-  const created = await fetch(`${API}/buildings`, {
+/** What `path` answers the owner's POST of `body`, which must be a 201. */
+async function create(accessToken, path, body) {
+  const created = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: BUILDING, city: 'Konstanz', currency: 'EUR' }),
+    body: JSON.stringify(body),
   });
   if (created.status !== 201) {
-    throw new Error(`The building was not created: ${created.status} ${await created.text()}`);
+    throw new Error(`POST ${path} was refused: ${created.status} ${await created.text()}`);
   }
+  return created.json();
+}
+
+/** The owner's building the test expects on screen, the stack seeding none,
+ * with an apartment and its tenant (BM-60). */
+async function createBuilding(accessToken) {
+  const building = await create(accessToken, '/buildings', { name: BUILDING, city: 'Konstanz', currency: 'EUR' });
+  const apartment = await create(accessToken, `/buildings/${building.id}/apartments`, {
+    label: '1A',
+    rooms: 3,
+    bedrooms: 2,
+    bathrooms: 1,
+    kitchens: 1,
+    toilets: 1,
+    baseRent: 850,
+    utilitiesAdvance: 120,
+    status: 'VACANT',
+  });
+  await create(accessToken, `/apartments/${apartment.id}/tenants`, {
+    firstName: 'Zoë',
+    lastName: 'Meier',
+    leaseStart: '2026-01-01',
+    active: true,
+  });
 }
 
 // Ctrl-C stops flutter, not this script, so the stack is still torn down;

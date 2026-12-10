@@ -2570,3 +2570,90 @@ language by its own name.
 ("Acceder a tu cuenta"), its bundles' choice; overriding it means copying
 its Spanish keys into our theme. The development invoice signer's PDF was
 checked by its words, not opened in a reader.
+
+### BM-60 Phone: a building's apartments, with their tenant and rent - DONE
+
+`PLAN.md` E6.2. A building on the phone opens its apartments, read only:
+label, rooms, kitchens and toilets, rent in the building's currency, status
+and the active tenant, under the reader's `APARTMENT_READ` and `TENANT_READ`.
+
+**Decisions** (put to the user)
+
+- **`GET /tenants?buildingId=`**, as `GET /apartments` takes it: one request,
+  scoped by `BuildingService.require(buildingId, TENANT_READ)`, so a foreign
+  or ungranted building is 404 `building_not_found`. Turned down: every
+  tenant of every building read and matched on the phone (past tenants of
+  all buildings, capped at 200), and one request per apartment.
+  `apartmentId` wins when both are sent.
+- **`intl` for amounts**, `NumberFormat.simpleCurrency` in the web's locale
+  for the language (`en_GB`, `fr_FR`, `de_DE`, `es_ES`). Measured against
+  the web's `Intl.NumberFormat` for the six currencies in four languages: the
+  same digits, separators and symbols but for CLDR spacing (`CHF1,234.50`
+  for the web's `CHF 1,234.50` in English, `CFA` for `F CFA`, and Spanish's
+  four-digit grouping). Turned down: `850.00 EUR` by hand, the same in every
+  language.
+- **A card shows rooms, kitchens, toilets and status** beside the label,
+  rent and tenant, all in words the web's dictionaries had: no key added.
+  Turned down: the rooms alone, and the full breakdown.
+- Taken without asking: without `APARTMENT_READ`, the web's "nothing to
+  show yet"; with it but without `TENANT_READ`, the apartments and no
+  tenant request. Empty is the web's title alone, as its body asks to add
+  units, which the phone cannot.
+
+**Built**
+
+- Backend: `TenantController` takes `buildingId`;
+  `TenantService.listForBuilding`, `TenantRepository.findByApartmentBuildingId`.
+- `lib/core/reading.dart`: `Reading<T>`, the loading, failed with a retry,
+  message and ready states with pull to refresh, which `BuildingsPage` had
+  inline; a page's read answers `Message` or `Ready`. `BuildingsPage` is now
+  stateless on it.
+- `lib/core/apartments.dart` (`Apartment`, `Tenant`, `readApartments`,
+  `readActiveTenants`), `lib/core/money.dart`, `label()` in `i18n.dart`,
+  `Me.readsApartments` and `readsTenants`.
+- `lib/features/apartments_page.dart`, pushed from the building's card.
+- `app.dart`: the `MaterialApp` is keyed on `signedIn`.
+- `tool/e2e.mjs` gives the run's building an apartment `1A` and its tenant;
+  `stack_test.dart`'s owner opens it.
+- Docs: `MOBILE_APP_ARCHITECTURE.md` §2, §5, §7; the phone's diagram in
+  `DIAGRAMS.md`; a Mobile rule in CONVENTIONS; `PLAN.md`; `RELEASE_NOTES.md`.
+
+**Verified**
+
+- `mvn test` 217, `npm test` 148, `flutter test` 50 (11 new in
+  `apartments_test.dart`: every state, both grants, the currency, a language
+  switch, back, a session ended on the page), `flutter analyze`, `dart
+  format`, the dictionaries regenerated unchanged, `scripts/e2e.sh` 39 of 39.
+- `node tool/e2e.mjs` on a Pixel 4 AVD (Android API 37): 16 of 16, the owner
+  opening the building and seeing `1A`, `€850.00`, `Occupied` (created
+  vacant, made occupied by its tenant) and `Zoë Meier`.
+- Walked by hand on the emulator with `scripts/phone.sh` on the `bms-e2e`
+  stack: signed in on Keycloak's page, opened a building, switched to French
+  on the pushed page (`Pièces 3 · Cuisines 1 · Toilettes 1`, `850,00 €`,
+  `Occupé`).
+- Bite-checks: with the controller ignoring `buildingId`, both new backend
+  tests failed; with the active filter dropped, the listing test showed the
+  past tenant. The session test failed before the key on `MaterialApp`.
+
+**What bit**
+
+- A session ended on a pushed page (Keycloak refusing the refresh) left the
+  page over the sign-in: `home` changed under it, the pushed route stayed.
+  Keyed on the session, the navigator starts over.
+- A pushed page was assumed not to follow a language switch, and given a
+  listener; the test passed without it. The navigator calls
+  `changedExternalState` on its routes when the app rebuilds, so the
+  listener went.
+- The stack test tapped sign-out while the pop from the apartments was still
+  animating: the buildings stay mounted under a pushed route, so waiting for
+  the button proved nothing. It waits out the pop now.
+- The first emulator run hung after the install: the AVD's quick-boot
+  snapshot held a Chrome custom tab from an earlier walk over the app's
+  task. A cold boot (`-no-snapshot`) ran it.
+
+**Review**: one reviewer for bugs, simplicity and conventions found nothing
+at high confidence; it noted the one page of 200 tenants, past ones
+included, which the comment states.
+
+**Known limitations**: a building with more than 200 tenants ever recorded
+may lose an active one past the page; paging is E6.9's.

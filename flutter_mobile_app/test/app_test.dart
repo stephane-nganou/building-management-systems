@@ -46,7 +46,7 @@ void main() {
     });
 
     testWidgets('signing in on Keycloak\'s page lands on the buildings', (tester) async {
-      final backend = backendOf(me(), () async => json(buildingsPage([building('Lindenhof')])));
+      final backend = backendOf(me(), () async => json(page([building('Lindenhof')])));
       await open(tester, backend, keycloak: FakeAuthenticator(signInAnswer: signedIn), session: false);
 
       await tester.tap(find.byKey(const ValueKey('sign-in')));
@@ -88,7 +88,7 @@ void main() {
       final backend = backendOf(
         me(),
         () async => json(
-          buildingsPage([
+          page([
             building('Lindenhof', street: 'Lindenstrasse 12', city: 'Berlin', apartments: 2),
             building('Rosengarten'),
           ]),
@@ -104,13 +104,13 @@ void main() {
     });
 
     testWidgets('none yet reads as the web says it', (tester) async {
-      await open(tester, backendOf(me(), () async => json(buildingsPage([]))));
+      await open(tester, backendOf(me(), () async => json(page([]))));
 
       expect(find.text('No buildings yet'), findsOneWidget);
     });
 
     testWidgets('an assistant given no buildings is told to ask their owner', (tester) async {
-      final backend = backendOf(me(permissions: []), () async => json(buildingsPage([])));
+      final backend = backendOf(me(permissions: []), () async => json(page([])));
       await open(tester, backend);
 
       expect(find.text('Nothing to show yet'), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
     });
 
     testWidgets('an administrator is pointed to the web', (tester) async {
-      final backend = backendOf(me(admin: true, permissions: []), () async => json(buildingsPage([])));
+      final backend = backendOf(me(admin: true, permissions: []), () async => json(page([])));
       await open(tester, backend);
 
       expect(find.textContaining('Administrators work in the web app'), findsOneWidget);
@@ -129,7 +129,7 @@ void main() {
       var suspended = true;
       final backend = backendOf(
         me(),
-        () async => suspended ? refused(403, 'account_suspended') : json(buildingsPage([building('Lindenhof')])),
+        () async => suspended ? refused(403, 'account_suspended') : json(page([building('Lindenhof')])),
       );
       await open(tester, backend);
       expect(errorText(tester), 'This account is suspended.');
@@ -148,7 +148,7 @@ void main() {
     });
 
     testWidgets('are read again when pulled down', (tester) async {
-      final backend = backendOf(me(), () async => json(buildingsPage([building('Lindenhof')])));
+      final backend = backendOf(me(), () async => json(page([building('Lindenhof')])));
       await open(tester, backend);
 
       await tester.fling(find.text('Lindenhof'), const Offset(0, 400), 1000);
@@ -169,7 +169,7 @@ void main() {
     final keycloak = FakeAuthenticator();
     final services = await open(
       tester,
-      backendOf(me(), () async => json(buildingsPage([building('Lindenhof')]))),
+      backendOf(me(), () async => json(page([building('Lindenhof')]))),
       keycloak: keycloak,
     );
 

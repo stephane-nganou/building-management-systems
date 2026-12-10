@@ -31,3 +31,8 @@ TranslationKey refusal(ApiException failure, TranslationKey fallback) {
   final id = 'errors.${failure.code}';
   return TranslationKey.values.firstWhere((key) => key.id == id, orElse: () => fallback);
 }
+
+/// An enum value's label, looked up in its family, never humanised from the
+/// value: `enum.<family>.<value>`. The web's `label` pipe (BM-4).
+TranslationKey label(String family, String value) =>
+    TranslationKey.values.firstWhere((key) => key.id == 'enum.$family.$value');

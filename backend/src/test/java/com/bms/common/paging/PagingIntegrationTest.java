@@ -128,6 +128,21 @@ class PagingIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.total").value(1));
     }
 
+    /** The phone reads a building's tenants in one request (BM-60). */
+    @Test
+    void tenantsOfABuildingPageInTheOrderAsked() throws Exception {
+        String building = scenario.createBuilding(OWNER, "Alpha");
+        scenario.createTenant(OWNER, scenario.createApartment(OWNER, building, "1A", "900.00"), "Meier");
+        scenario.createTenant(OWNER, scenario.createApartment(OWNER, building, "1B", "900.00"), "Adler");
+        String elsewhere = scenario.createBuilding(OWNER, "Elsewhere");
+        scenario.createTenant(OWNER, scenario.createApartment(OWNER, elsewhere, "0X", "100.00"), "Berg");
+
+        mockMvc.perform(get(Api.path("/tenants")).param("buildingId", building).with(OWNER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].lastName").value(contains("Adler", "Meier")))
+                .andExpect(jsonPath("$.total").value(2));
+    }
+
     @Test
     void expensesAreNewestFirstUnlessAnotherOrderIsAsked() throws Exception {
         String building = scenario.createBuilding(OWNER, "Alpha");

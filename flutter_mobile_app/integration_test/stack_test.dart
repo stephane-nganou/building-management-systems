@@ -77,6 +77,16 @@ void main() {
     await launch(tester);
     await pumpUntil(tester, find.text(building));
 
+    // The building's apartment, its rent and its tenant (BM-60).
+    await tester.tap(find.text(building));
+    await pumpUntil(tester, find.text('Zoë Meier'));
+    expect(find.text('1A'), findsOneWidget);
+    expect(find.text('€850.00'), findsOneWidget);
+    expect(find.text(t(TranslationKey.enumStatusOCCUPIED)), findsOneWidget);
+    // The buildings stay mounted under it: wait out the pop, not the button.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byKey(const ValueKey('sign-out')));
     await pumpUntil(tester, find.byKey(const ValueKey('sign-in')));
     expect(await stored(), isNull);

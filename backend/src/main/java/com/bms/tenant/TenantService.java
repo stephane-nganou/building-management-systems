@@ -8,6 +8,7 @@ import com.bms.access.Permission;
 import com.bms.apartment.Apartment;
 import com.bms.apartment.ApartmentService;
 import com.bms.apartment.ApartmentStatus;
+import com.bms.building.BuildingService;
 import com.bms.common.exception.ApiException;
 import com.bms.common.exception.ErrorCode;
 import com.bms.common.paging.PageQuery;
@@ -28,13 +29,15 @@ public class TenantService {
 
     private final TenantRepository tenants;
     private final ApartmentService apartments;
+    private final BuildingService buildings;
     private final InvoiceRepository invoices;
     private final AccessControl accessControl;
 
-    public TenantService(TenantRepository tenants, ApartmentService apartments, InvoiceRepository invoices,
-                         AccessControl accessControl) {
+    public TenantService(TenantRepository tenants, ApartmentService apartments, BuildingService buildings,
+                         InvoiceRepository invoices, AccessControl accessControl) {
         this.tenants = tenants;
         this.apartments = apartments;
+        this.buildings = buildings;
         this.invoices = invoices;
         this.accessControl = accessControl;
     }
@@ -49,6 +52,12 @@ public class TenantService {
     public Paged<TenantResponse> listForApartment(UUID apartmentId, PageQuery query) {
         apartments.require(apartmentId, Permission.TENANT_READ);
         return Paged.of(tenants.findByApartmentId(apartmentId, query.pageable(SORT)), TenantResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public Paged<TenantResponse> listForBuilding(UUID buildingId, PageQuery query) {
+        buildings.require(buildingId, Permission.TENANT_READ);
+        return Paged.of(tenants.findByApartmentBuildingId(buildingId, query.pageable(SORT)), TenantResponse::from);
     }
 
     @Transactional(readOnly = true)

@@ -762,6 +762,7 @@ classDiagram
     class BmsApp {
         <<app.dart>>
         signed in ? BuildingsPage : SignInPage
+        keyed on the session
     }
     class SignInPage {
         <<features/sign_in_page.dart>>
@@ -769,6 +770,16 @@ classDiagram
     class BuildingsPage {
         <<features/buildings_page.dart>>
         readMe() then readBuildings()
+    }
+    class ApartmentsPage {
+        <<features/apartments_page.dart>>
+        readMe() then readApartments(),
+        readActiveTenants() under TENANT_READ
+    }
+    class Reading {
+        <<core/reading.dart>>
+        loading, failed + retry,
+        Message or Ready, pull to refresh
     }
 
     Services --> ApiClient
@@ -784,6 +795,9 @@ classDiagram
     BmsApp --> Auth : listens
     BmsApp --> SignInPage
     BmsApp --> BuildingsPage
+    BuildingsPage --> ApartmentsPage : pushes
+    BuildingsPage --> Reading
+    ApartmentsPage --> Reading
 ```
 
 ### Signing in on a phone
