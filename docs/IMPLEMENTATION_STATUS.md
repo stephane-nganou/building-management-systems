@@ -2379,3 +2379,137 @@ and `BMS_CONTACT_ADDRESS`, with dummy defaults until the operator sets theirs.
   not connected): the three details, `mailto:hello@ops.test`,
   `tel:+33123456789`. The one failed request was `/api/v1/me`, a visitor's
   expected 401.
+
+### BM-55 A trusted timestamp on the invoice signature - DONE
+
+`PLAN.md` E4.5. An issued invoice's signature (BM-26) was PAdES baseline B:
+only as good as its certificate's validity on the day it was checked. It is
+now dated by an outside timestamp authority (B-T) and carries what a
+validator needs to check it after the certificate and the responders are
+gone (B-LT).
+
+**Decisions** (put to the user)
+
+- **DigiCert's authority** (`http://timestamp.digicert.com`), the default of
+  `BMS_SIGNING_TSA_URL` in `docker-compose.prod.yml`: free, and on Adobe's
+  trust list, so readers trust the timestamp. Turned down: a qualified eIDAS
+  authority (paid, an account), and FreeTSA (on no trust list).
+- **An authority or responder that cannot be reached signs without**: the
+  invoice downloads at B, or B-T, and the log says
+  `Signing without a timestamp` or `Signing without long term validation
+  data`. Turned down: refusing the download with a new error code.
+- **Still signed at every download**, as BM-26 decided: one call to the
+  authority and one to OCSP per certificate, per download. Turned down:
+  signing once and storing the PDF, a schema change.
+- **No authority on the development stack** (blank, the stack and the end to
+  end suite need no internet); tests use a stand-in.
+- **A CA certificate whose issuer is left out ends the chain** (asked after
+  the first real run, below): no OCSP answer for it, and it is not stored.
+  A signer or timestamp responder without its issuer is a broken chain, and
+  the document gets no validation data. Turned down: fetching the missing
+  issuer from the certificate's `caIssuers` address.
+
+**Design**
+
+- `TimestampAuthority` sends an RFC 3161 request over the SHA-256 of the
+  signature value through `Http`, the package's one POST (the JDK
+  `HttpClient`, 10 s timeouts, also `OcspClient`'s), and checks the
+  answer against its request (`TimeStampResponse.validate`). `PdfSigner`
+  adds the token as the unsigned `signatureTimeStampToken` attribute.
+- `ValidationData` reads the signature back from the signed file, collects
+  its certificates and its token's, asks `OcspClient` (the responder named
+  in each certificate) for each one whose issuer is among them, requires the
+  answer `good` for that certificate, and appends a `/DSS` with `/Certs` and
+  `/OCSPs` as a second incremental update. OCSP only, no CRL: DigiCert's
+  certificates name a responder. No `/VRI`, optional in PAdES.
+- `PdfSigner` is now built by `SigningConfig` from `SigningProperties`
+  (`tsa-url`), with the authority an `Optional`. A new rule in
+  `CONVENTIONS.md`: a download never fails on an outside service.
+- BouncyCastle 1.86 to 1.87, which fixed two CVEs in the timestamp code this
+  parses (an MD5 imprint accepted, a signing time disagreeing with the
+  token's).
+- The signature's placeholder stays 18 944 bytes: with DigiCert's token and
+  a two-certificate chain the signature took 8 076.
+
+**What bit**
+
+- **DigiCert sends its root cross-signed.** Its token carries the responder,
+  `TimeStamping RSA4096 SHA256 2025 CA1` and `Trusted Root G4` issued by
+  `Assured ID Root CA`, which it leaves out. Requiring an issuer for every
+  certificate left every real document at B-T. Hence the chain rule above.
+- **The cross-signed copy made pyHanko refuse the root's OCSP answers.** It
+  finds an answer's signer by key hash, found the stored copy (same name and
+  key as the self-signed root, another issuer) before the trust anchor, and
+  judged it an unauthorized delegate (pyHanko's `validate_ocsp.py`,
+  `_precheck_ocsp_responder_auth`). Leaving the copy out of `/Certs`, while
+  still using it to address the OCSP request, fixed it.
+- **The catalog was written twice in the DSS update**, and pyHanko refused
+  the file ("Object number 5 appears in more than one subsection"). PDFBox 3
+  tracks the change to the catalog itself; passing it to
+  `saveIncremental(output, Set.of(catalog))` as well wrote it again. Plain
+  `saveIncremental(output)`; a test reads the last update and fails on an
+  object written twice.
+- **A self-signed root looked issued by its cross-signed twin** (same name,
+  same key), so it was sent to OCSP. A self-issued certificate is never
+  looked up.
+- The development certificate (BM-26) has no `keyCertSign`, so pyHanko
+  cannot verify it as its own anchor ("the signature of the end-entity
+  certificate could not be verified"). The real-authority runs therefore
+  signed with a certificate the stand-in root issued, as a production
+  certificate is issued by a CA.
+
+**Verified**
+
+- `PdfSignerTimestampTest` against `support/StandInAuthority` (a root, a
+  timestamp authority it issued and an OCSP responder on a local port): the
+  token is the authority's and stamps the signature value; the store holds
+  every certificate and a good answer for each issued one; a cross-signed
+  root ends the chain and is not stored; each object is written once; an
+  unreachable authority leaves no timestamp, an unreachable responder or a
+  signer without its issuer no store, and the signature verifies each time;
+  without an authority, neither. `InvoiceTimestampIntegrationTest` downloads
+  a sent invoice through the API with the stand-in set and reads the
+  timestamp and the store back through `support/Pdfs`.
+- Bite-checked: the token over other bytes, the token's certificates not
+  collected, the fallback made to throw, the CA clause removed, the
+  cross-signed copy stored, `SigningConfig` ignoring the setting, and the
+  catalog named again each fail their test.
+- **Against DigiCert, in pyHanko 0.38.2** (CLI 0.6.0), a blank page signed
+  with a certificate the stand-in root issued, the stand-in stopped before
+  validating so no responder answered:
+  1. B-T: `pyhanko sign validate --pretty-print --trust root.pem
+     --force-revinfo` reads the token, "backed by a time stamping
+     authority", the DigiCert responder chaining to `Trusted Root G4`, "The
+     TSA certificate is trusted"; the modifications "relate to signature
+     maintenance".
+  2. B-LT: `ades_with_time_validation` (ETSI EN 319 102-1 section 5.5) with
+     the stand-in root and DigiCert's G4 as anchors, `REQUIRE_REVINFO`,
+     `LOCAL_ONLY` fetching and the document's DSS as the only local
+     knowledge: `AdESPassed.OK`, trusted, best signature time the token's.
+     The control, the same with no DSS, is
+     `CERTIFICATE_CHAIN_GENERAL_FAILURE`, no revocation information.
+- The e2e stack with `BMS_SIGNING_TSA_URL=http://timestamp.digicert.com`:
+  `invoice-signature.desktop.spec.ts` passed, and the invoice it kept
+  carries DigiCert's trusted token and good answers for its responder and
+  CA1 (the development signer is self-signed, so none for it).
+- `scripts/prod.sh config` on `.env.prod.example`: DigiCert by default, an
+  override passed through; `docker compose config`: blank by default.
+- Reviewed for bugs, simplicity and conventions: no bug found; fixed the
+  duplicated HTTP code, the authority built twice, test duplication, and
+  stale text in `BACKEND_ARCHITECTURE.md` and three diagrams of
+  `DIAGRAMS.md` (the package table, the class diagram, the download
+  sequence). Left as known limitations: OCSP answers are stored unchecked
+  (their signature and freshness are the validator's to judge), and the
+  outside calls have no deadline over all of them.
+- `mvn test` 211 passed; `npm test` 146 passed and the production build with
+  no budget warning (no frontend change); `scripts/e2e.sh` 37 passed on the
+  default stack, without an authority. No screen changed, so no walk of
+  themes and languages.
+
+**Known limitations**: no B-LTA. Once DigiCert's timestamping certificate
+expires (2037), the timestamp itself needs a document timestamp over the
+store to stay provable: a ticket of its own. No CRL: a certificate that
+names only a CRL distribution point leaves the document at B-T. Each
+download makes a few outside calls, up to 10 s each when they hang, one
+after the other. OCSP answers are stored as received: the validator checks
+their signature and freshness.

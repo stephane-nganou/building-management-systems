@@ -1,5 +1,8 @@
 package com.bms.signing;
 
+import java.net.URI;
+import java.util.Optional;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
 
@@ -12,9 +15,13 @@ import org.springframework.util.StringUtils;
  * says this is a development machine: it then makes itself a certificate at
  * every start, which proves nothing to anyone outside. A keystore without its
  * password is refused too, rather than failing on the first read.
+ *
+ * <p>{@code tsaUrl} is the RFC 3161 timestamp authority whose token makes the
+ * signature checkable after its certificate expires; blank signs without one.
  */
 @ConfigurationProperties(prefix = "bms.signing")
-public record SigningProperties(String keystorePath, String keystorePassword, boolean allowSelfSigned) {
+public record SigningProperties(String keystorePath, String keystorePassword, boolean allowSelfSigned,
+                                String tsaUrl) {
 
     public SigningProperties {
         if (!StringUtils.hasText(keystorePath) && !allowSelfSigned) {
@@ -28,5 +35,9 @@ public record SigningProperties(String keystorePath, String keystorePassword, bo
 
     public boolean hasKeystore() {
         return StringUtils.hasText(keystorePath);
+    }
+
+    public Optional<TimestampAuthority> timestampAuthority() {
+        return StringUtils.hasText(tsaUrl) ? Optional.of(new TimestampAuthority(URI.create(tsaUrl))) : Optional.empty();
     }
 }

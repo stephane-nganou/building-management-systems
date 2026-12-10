@@ -67,6 +67,9 @@ bms:
     # Without a keystore only a development machine may start, with a
     # certificate it makes itself.
     allow-self-signed: ${BMS_SIGNING_ALLOW_SELF_SIGNED:false}
+    # The RFC 3161 timestamp authority that dates each signature (PAdES B-T);
+    # blank signs without a timestamp, as a development machine does.
+    tsa-url: ${BMS_SIGNING_TSA_URL:}
   subscription:
     trial-days: ${BMS_SUBSCRIPTION_TRIAL_DAYS:30}
   registration:

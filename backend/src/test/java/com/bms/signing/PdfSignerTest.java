@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -34,7 +35,7 @@ class PdfSignerTest {
     @BeforeAll
     static void signABlankPage() throws Exception {
         key = SigningKey.selfSigned("Building Management", SIGNED_AT);
-        signed = new PdfSigner(key).sign(blankPdf(), "Building Management", SIGNED_AT);
+        signed = new PdfSigner(key, Optional.empty()).sign(blankPdf(), "Building Management", SIGNED_AT);
         List<PDSignature> all = signatures(signed);
         assertThat(all).hasSize(1);
         signature = all.getFirst();
@@ -81,7 +82,7 @@ class PdfSignerTest {
     }
 
     /** Saved as PDFBox and openhtmltopdf save by default: with a cross-reference stream. */
-    private static byte[] blankPdf() throws Exception {
+    static byte[] blankPdf() throws Exception {
         try (PDDocument document = new PDDocument()) {
             document.addPage(new PDPage());
             ByteArrayOutputStream output = new ByteArrayOutputStream();

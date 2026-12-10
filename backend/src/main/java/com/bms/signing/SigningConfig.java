@@ -2,6 +2,7 @@ package com.bms.signing;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,5 +31,16 @@ public class SigningConfig {
         log.warn("Signing invoices with a self-signed certificate made at startup; "
                 + "set BMS_SIGNING_KEYSTORE_PATH in production");
         return SigningKey.selfSigned(issuerName, clock.instant());
+    }
+
+    @Bean
+    PdfSigner pdfSigner(SigningKey signingKey, SigningProperties properties) {
+        Optional<TimestampAuthority> authority = properties.timestampAuthority();
+        if (authority.isPresent()) {
+            log.info("Timestamping invoice signatures at {}", properties.tsaUrl());
+        } else {
+            log.warn("Signing invoices without a timestamp; set BMS_SIGNING_TSA_URL in production");
+        }
+        return new PdfSigner(signingKey, authority);
     }
 }

@@ -39,7 +39,8 @@ repository the queries. Java paths below are under
         tenant/                   tenants and leases (BM-1)
         expense/                  expenses (BM-1)
         invoice/                  invoices, lines, numbers, status, the PDF (BM-1, BM-22)
-        signing/                  the PAdES signature on an issued invoice (BM-26)
+        signing/                  the PAdES signature on an issued invoice (BM-26),
+                                  its timestamp and validation data (BM-55)
         report/                   dashboard and profit and loss (BM-1)
         metrics/                  activity, request counts, the Metrics screen (BM-31)
         announcement/             the administrator's announcements (BM-30)
@@ -280,7 +281,7 @@ The guard tests, which fail when a new route or bundle skips a rule:
 - `InputLimitsIntegrationTest` covers the bounds one request may ask for
   (BM-24).
 
-## 10. Signing (BM-26)
+## 10. Signing (BM-26, BM-55)
 
 `InvoiceController` serves `GET /invoices/{id}/pdf`: `InvoicePdfRenderer`
 renders the Thymeleaf template with openhtmltopdf (Mona Sans, `GSUB` dropped),
@@ -292,6 +293,14 @@ PKCS12 keystore of `SigningProperties` (`secrets/signing.p12` in production);
 without one only a development machine starts
 (`BMS_SIGNING_ALLOW_SELF_SIGNED`), on a certificate made at every start.
 Signed at every download, never stored: a new key applies to every invoice.
+
+With `BMS_SIGNING_TSA_URL` set (BM-55), `TimestampAuthority` adds an RFC 3161
+token over the signature value (PAdES B-T), and `ValidationData` appends a
+second update, a document security store with the certificates of the
+signature and its timestamp and an `OcspClient` answer for each (B-LT). What
+cannot be had is left out with a warning, so the invoice still downloads.
+Tests run against `support/StandInAuthority`, a root, timestamp authority
+and OCSP responder on a local port.
 
 ## 11. Buildings, apartments and tenants (BM-1, BM-5, BM-20)
 
@@ -383,8 +392,10 @@ refusal there leaves the record as it was). `/admin/metrics` is section 7.
 - A role change in the middle of a day keeps the day's first role in
   `user_activity`.
 - A self-signed signing certificate shows the signer as unknown; the
-  development certificate changes at every start. No trusted timestamp
-  (PAdES B-T).
+  development certificate changes at every start. Without
+  `BMS_SIGNING_TSA_URL`, or when the authority or a responder cannot be
+  reached, the signature has no timestamp or no validation data; no B-LTA
+  (BM-55).
 - Mona Sans ships three times (frontend, Keycloak theme, the PDF's static cuts)
   and the palette twice more (the theme's `bms.css`, the invoice template): a
   change to the look is made in all of them.
