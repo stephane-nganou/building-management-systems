@@ -12,6 +12,11 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- The landing page's contact details are settings (BM-49):
+  `BMS_CONTACT_EMAIL`, `BMS_CONTACT_PHONE` and `BMS_CONTACT_ADDRESS` in
+  `.env.prod`, served by nginx as `/contacts.json` and applied by restarting
+  the frontend, no new image. Unset, they are dummy values: set them before
+  going live.
 - The phone app is tested end to end on an emulator against the whole stack
   (BM-68): `node flutter_mobile_app/tool/e2e.mjs` signs the demo users in
   with the phone's PKCE flow and runs the app signed in, through a refresh

@@ -87,19 +87,23 @@
     <div class="home-wrap home-narrow">
       <h2 id="contact-title">{{ 'home.contact.title' | t }}</h2>
       <p class="home-section-lead">{{ 'home.contact.lead' | t }}</p>
-      <ul class="home-contacts">
-        @for (contact of contacts; track contact.value) {
-          <li>
-            <bms-icon [name]="contact.icon" [size]="20" />
-            <span class="home-contact-label">{{ contact.label | t }}</span>
-            @if (contact.href) {
-              <a [href]="contact.href">{{ contact.value }}</a>
-            } @else {
-              <span>{{ contact.value }}</span>
-            }
-          </li>
-        }
-      </ul>
+      @if (contacts.error()) {
+        <p class="notice" role="alert"><bms-icon name="alert" />{{ 'home.contact.error' | t }}</p>
+      } @else if (contacts.hasValue()) {
+        <ul class="home-contacts">
+          @for (contact of contactList(); track contact.label) {
+            <li>
+              <bms-icon [name]="contact.icon" [size]="20" />
+              <span class="home-contact-label">{{ contact.label | t }}</span>
+              @if (contact.href) {
+                <a [href]="contact.href">{{ contact.value }}</a>
+              } @else {
+                <span>{{ contact.value }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
     </div>
   </section>
 </main>

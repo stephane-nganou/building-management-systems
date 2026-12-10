@@ -11,9 +11,9 @@ test.describe('landing page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE);
     await expect(page).toHaveURL('/');
     await expect(page.getByText('30 days free. No card needed, nothing to cancel.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'contact@example.com' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'contact@hausbuch.example' })).toHaveAttribute(
       'href',
-      'mailto:contact@example.com',
+      'mailto:contact@hausbuch.example',
     );
   });
 

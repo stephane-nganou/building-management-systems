@@ -12,25 +12,33 @@ export interface Contact {
 }
 
 /**
- * How to reach us, shown on the landing page. This list is the one place to
- * change it: add, remove or reorder entries, and give a new label its key in
- * both dictionaries. The values are placeholders until launch.
+ * How to reach the operator, as nginx serves it at `/contacts.json` from the
+ * `BMS_CONTACT_*` variables of the frontend container (`nginx.conf.template`).
  */
-export const CONTACTS: Contact[] = [
-  {
-    icon: 'mail',
-    label: 'home.contact.email',
-    value: 'contact@example.com',
-    href: 'mailto:contact@example.com',
-  },
-  {
-    icon: 'phone',
-    label: 'home.contact.phone',
-    value: '+00 000 000 000',
-    href: 'tel:+00000000000',
-  },
-  { icon: 'pin', label: 'home.contact.address', value: '1 Example Street, 00000 City' },
-];
+export interface ContactDetails {
+  email: string;
+  phone: string;
+  address: string;
+}
+
+/** The details as the landing page lists them; a phone link keeps only `+` and digits. */
+export function contactsOf(details: ContactDetails): Contact[] {
+  return [
+    {
+      icon: 'mail',
+      label: 'home.contact.email',
+      value: details.email,
+      href: `mailto:${details.email}`,
+    },
+    {
+      icon: 'phone',
+      label: 'home.contact.phone',
+      value: details.phone,
+      href: `tel:${details.phone.replace(/[^+\d]/g, '')}`,
+    },
+    { icon: 'pin', label: 'home.contact.address', value: details.address },
+  ];
+}
 
 export interface Feature {
   icon: IconName;

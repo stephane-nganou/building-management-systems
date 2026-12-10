@@ -2312,3 +2312,64 @@ contract on both).
   web's walk.
 - Keycloak's page in the phone's browser is still walked by hand.
 - Android only; the ports are 4200 and 8081, as BM-67's.
+
+### BM-49 Contact details on the landing page as settings - DONE
+
+`PLAN.md` E2.2. `CONTACTS` in `features/home/home-content.ts` held
+placeholders in code, so changing them needed a release. They are now three
+settings of the frontend container, `BMS_CONTACT_EMAIL`, `BMS_CONTACT_PHONE`
+and `BMS_CONTACT_ADDRESS`, with dummy defaults until the operator sets theirs.
+
+**Decisions** (put to the user)
+
+- **Dummy values, editable by environment variable**, in place of the
+  ticket's "real details": the operator's details were not known yet.
+- **nginx writes `/contacts.json` when it starts**, from the
+  `nginx.conf.template` it already fills with `BACKEND_ORIGIN`; a change is a
+  restart of the frontend, no new image. Turned down: a public backend route
+  (`GET /api/contacts`, one more entry in `PublicRoutesTest` for static
+  text), and build arguments made esbuild defines like `API_VERSION`, which
+  would need a release per change, as production builds nothing.
+- **An unset variable is a dummy value**, not a hidden line, so the page
+  always lists three entries. Turned down: an empty value dropping its line.
+
+**Design**
+
+- `location = /contacts.json` answers `{"email","phone","address"}` with
+  `return 200`, `application/json`, `no-cache`. The JSON is written in a
+  double-quoted nginx string, so an apostrophe (`rue de l'Église`) is safe;
+  a double quote, a backslash or a dollar sign in a value is not, said in
+  the template and both env
+  examples.
+- The page reads it with `rxResource` (not under `API`: it is no backend
+  route), and `contactsOf` turns it into the rows: `mailto:` the email, `tel:`
+  the phone keeping only `+` and digits, the address as text. While it loads
+  the section lists nothing; a failed read says so (`home.contact.error`, in
+  the three dictionaries).
+
+**What bit**
+
+- **The defaults could not live in the Dockerfile.** A compose key with no
+  value (`BMS_CONTACT_EMAIL:`) resolves to `null` and reaches the container
+  as an empty string, hiding the image's `ENV`: proved with a throwaway
+  image, `got=[]`. So each compose file holds `${BMS_CONTACT_*:-dummy}`.
+- Under `ng serve` there is no nginx, so the section says it could not load
+  the details; the compose stacks serve them.
+
+**Verified**
+
+- nginx on the pinned image, the template mounted: the defaults, and an
+  override with `l'Église` and an umlaut, parsed as JSON.
+- `docker compose config`: the defaults unset, an override passed through;
+  `scripts/prod.sh config` on `.env.prod.example` as CI runs it.
+- `home-page.spec.ts`: loading, failed and ready. Bite-checked: the `tel:`
+  link without stripping and the failed branch removed each fail their test.
+- `npm test` 146 passed, `lint:styles`, `lint:layers`, the production build
+  with no budget warning; `mvn test` 200 passed; `scripts/e2e.sh` 37 passed,
+  `landing.desktop.spec.ts` reading the compose default and `csp` passing
+  with the new request.
+- Walk: the development stack started with French overrides, the landing
+  page in French in headless Chromium (Playwright; the Chrome extension was
+  not connected): the three details, `mailto:hello@ops.test`,
+  `tel:+33123456789`. The one failed request was `/api/v1/me`, a visitor's
+  expected 401.
