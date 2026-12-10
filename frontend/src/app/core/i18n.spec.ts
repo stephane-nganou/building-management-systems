@@ -7,6 +7,7 @@ import { TranslationService, acceptLanguageInterceptor } from './i18n';
 import { NAV_ENTRIES } from './navigation';
 import { de } from '../i18n/de';
 import { MessageKey, Messages, en } from '../i18n/en';
+import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 
 function serviceWith(browserLanguage: string): TranslationService {
@@ -31,8 +32,13 @@ describe('TranslationService', () => {
     expect(serviceWith('de-CH').language()).toBe('de');
   });
 
+  it('starts in Spanish for a Spanish browser, Latin American included', () => {
+    expect(serviceWith('es-ES').language()).toBe('es');
+    expect(serviceWith('es-MX').language()).toBe('es');
+  });
+
   it('starts in English for anything else', () => {
-    expect(serviceWith('es-ES').language()).toBe('en');
+    expect(serviceWith('it-IT').language()).toBe('en');
     expect(serviceWith('en-US').language()).toBe('en');
   });
 
@@ -63,6 +69,9 @@ describe('TranslationService', () => {
 
     i18n.use('de');
     expect(i18n.translate('buildings.title')).toBe('Gebäude');
+
+    i18n.use('es');
+    expect(i18n.translate('buildings.title')).toBe('Edificios');
   });
 
   it('asks Intl for the locale that matches the language', () => {
@@ -74,6 +83,9 @@ describe('TranslationService', () => {
 
     i18n.use('de');
     expect(i18n.locale()).toBe('de-DE');
+
+    i18n.use('es');
+    expect(i18n.locale()).toBe('es-ES');
   });
 });
 
@@ -97,7 +109,7 @@ describe('the dictionaries', () => {
   });
 
   it('keep every placeholder in every language', () => {
-    for (const dictionary of [fr, de]) {
+    for (const dictionary of [fr, de, es]) {
       for (const key of Object.keys(en) as MessageKey[]) {
         expect(placeholders(dictionary[key]), key).toEqual(placeholders(en[key]));
       }
@@ -123,6 +135,10 @@ describe('the dictionaries', () => {
     );
   });
 
+  it('translate every key into Spanish, bar the words that are the same', () => {
+    expect(sameAsEnglish(es)).toEqual(new Set(['common.total']));
+  });
+
   it('has a label for every screen in the navigation', () => {
     for (const entry of NAV_ENTRIES) {
       expect(en[entry.label]).toBeTruthy();
@@ -140,7 +156,7 @@ describe('acceptLanguageInterceptor', () => {
     const i18n = serviceWith('en-GB');
     const next = vi.fn((request: HttpRequest<unknown>) => request);
 
-    for (const language of ['fr', 'de'] as const) {
+    for (const language of ['fr', 'de', 'es'] as const) {
       i18n.use(language);
       TestBed.runInInjectionContext(() =>
         acceptLanguageInterceptor(new HttpRequest('GET', `${API}/buildings`), next as never),
@@ -150,6 +166,7 @@ describe('acceptLanguageInterceptor', () => {
     expect(next.mock.calls.map(([request]) => request.headers.get('Accept-Language'))).toEqual([
       'fr',
       'de',
+      'es',
     ]);
   });
 });

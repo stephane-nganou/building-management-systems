@@ -44,6 +44,17 @@ const GERMAN = [
   'Assistenz',
 ];
 
+const SPANISH = [
+  'Resumen',
+  'Edificios',
+  'Viviendas',
+  'Inquilinos',
+  'Gastos',
+  'Facturas',
+  'Pérdidas y ganancias',
+  'Asistentes',
+];
+
 test.describe('language', () => {
   test('the whole app switches to French and stays there', async ({ page }) => {
     await openSignIn(page);
@@ -90,6 +101,24 @@ test.describe('language', () => {
     await expectNavLabels(page, ENGLISH);
   });
 
+  test('the whole app switches to Spanish', async ({ page }) => {
+    await openSignIn(page);
+    await signIn(page, DEMO_OWNER.username, DEMO_OWNER.password);
+
+    await switchLanguage(page, 'es');
+
+    await expectNavLabels(page, SPANISH);
+    await expect(page.locator('.spine-foot .role')).toHaveText(/propietario/i);
+    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+
+    await page.locator('aside.spine').getByRole('link', { name: 'Edificios' }).click();
+    await expect(page.getByRole('button', { name: 'Añadir edificio' }).first()).toBeVisible();
+
+    await switchLanguage(page, 'en');
+    await expectNavLabels(page, ENGLISH);
+  });
+
   /** The sign in page is Keycloak's, so it takes realm, theme and backend together to speak German. */
   /** The acceptance case of BM-36: the API sends a code, the German words are the app's. */
   test('a German owner reads in German that a building is gone', async ({ page }) => {
@@ -123,6 +152,23 @@ test.describe('language', () => {
 
     await expect(page.getByRole('link', { name: 'Hier registrieren' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+
+    await context.close();
+  });
+
+  /** Spanish takes the same three: the realm's locales, the theme's, and the backend's list. */
+  test('a Spanish visitor signs in on a Spanish page', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'es-ES' });
+    const page = await context.newPage();
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Sus edificios, alquileres y recibos en un solo libro',
+    );
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+
+    await expect(page.getByRole('link', { name: 'Cree una cuenta' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 
     await context.close();
   });

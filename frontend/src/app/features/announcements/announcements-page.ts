@@ -36,6 +36,7 @@ function blank(): AnnouncementRequest {
     messageEn: '',
     messageFr: '',
     messageDe: '',
+    messageEs: '',
     startsAt: toLocalInput(new Date(now).toISOString()),
     endsAt: toLocalInput(new Date(now + DAY_MS).toISOString()),
   };
@@ -94,6 +95,7 @@ export class AnnouncementsPage {
           messageEn: announcement.messageEn,
           messageFr: announcement.messageFr ?? '',
           messageDe: announcement.messageDe ?? '',
+          messageEs: announcement.messageEs ?? '',
           startsAt: toLocalInput(announcement.startsAt),
           endsAt: toLocalInput(announcement.endsAt),
         }

@@ -3,16 +3,25 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
 import { de } from '../i18n/de';
 import { MessageKey, Messages, en } from '../i18n/en';
+import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 
-export type Language = 'en' | 'fr' | 'de';
+export type Language = 'en' | 'fr' | 'de' | 'es';
 
-export const LANGUAGES: readonly Language[] = ['en', 'fr', 'de'];
+export const LANGUAGES: readonly Language[] = ['en', 'fr', 'de', 'es'];
 
-const DICTIONARIES: Record<Language, Messages> = { en, fr, de };
+/** Each language by its own name, whichever language is in use, so a reader finds theirs. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: 'English',
+  fr: 'Français',
+  de: 'Deutsch',
+  es: 'Español',
+};
+
+const DICTIONARIES: Record<Language, Messages> = { en, fr, de, es };
 
 /** What `Intl` is asked for. Each puts the day before the month, as the app always has. */
-const LOCALES: Record<Language, string> = { en: 'en-GB', fr: 'fr-FR', de: 'de-DE' };
+const LOCALES: Record<Language, string> = { en: 'en-GB', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' };
 
 const STORAGE_KEY = 'bms.language';
 

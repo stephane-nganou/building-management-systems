@@ -22,10 +22,11 @@ const STORAGE_KEY = 'bms.dismissedAnnouncements';
 
 /** The reader's language, or English when the administrator wrote none in it. */
 export function announcementText(announcement: Announcement, language: Language): string {
-  const translated = {
+  const translated: Record<Language, string | null> = {
     en: announcement.messageEn,
     fr: announcement.messageFr,
     de: announcement.messageDe,
+    es: announcement.messageEs,
   };
   return translated[language] || announcement.messageEn;
 }

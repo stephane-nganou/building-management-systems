@@ -93,6 +93,8 @@ class AuthenticationIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(header().string("Location", containsString("ui_locales=fr")));
         mockMvc.perform(get(Api.path("/auth/login/keycloak")).param("ui_locales", "de"))
                 .andExpect(header().string("Location", containsString("ui_locales=de")));
+        mockMvc.perform(get(Api.path("/auth/login/keycloak")).param("ui_locales", "es"))
+                .andExpect(header().string("Location", containsString("ui_locales=es")));
     }
 
     @Test

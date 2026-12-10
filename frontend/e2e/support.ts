@@ -166,9 +166,9 @@ export async function expectNavLabels(page: Page, labels: string[]): Promise<voi
   await expect(page.locator('aside.spine nav a')).toHaveText(labels);
 }
 
-/** Clicks EN, FR or DE in the language switcher, on the sidebar or a gate page. */
-export async function switchLanguage(page: Page, language: 'en' | 'fr' | 'de'): Promise<void> {
-  await page.getByRole('button', { name: language.toUpperCase(), exact: true }).click();
+/** Picks a language in the switcher, on the sidebar or a gate page. */
+export async function switchLanguage(page: Page, language: 'en' | 'fr' | 'de' | 'es'): Promise<void> {
+  await page.locator('select.language-select').selectOption(language);
 }
 
 /**

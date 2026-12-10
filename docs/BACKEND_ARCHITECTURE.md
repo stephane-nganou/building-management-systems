@@ -18,7 +18,7 @@ repository the queries. Java paths below are under
       src/main/resources/
         application.yml           settings as ${BMS_*:default}; the datasource's SPRING_DATASOURCE_*
         db/migration/             Flyway, V1 to V11, forward only (BM-1)
-        messages*.properties      the API's words in en, fr, de (BM-4, BM-29)
+        messages*.properties      the API's words in en, fr, de, es (BM-4, BM-29, BM-56)
         templates/, fonts/        the invoice PDF's Thymeleaf template and Mona Sans (BM-1, BM-13)
       src/main/java/com/bms/
         BuildingManagementApplication.java   the root, scheduling on

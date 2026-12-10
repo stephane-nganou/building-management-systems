@@ -1,6 +1,6 @@
 import { Page, expect, test } from '@playwright/test';
 
-import { DEMO_ADMIN, DEMO_OWNER, openSignIn, registerOwner, signIn, signOut } from './support';
+import { DEMO_ADMIN, DEMO_OWNER, openSignIn, registerOwner, signIn, signOut, switchLanguage } from './support';
 
 function banner(page: Page, text: string) {
   return page.locator('.notice.announcement').filter({ hasText: text });
@@ -28,6 +28,7 @@ test.describe('announcements', () => {
     await dialog.getByLabel('Kind').selectOption('WARNING');
     await dialog.getByLabel('Message in English').fill(message);
     await dialog.getByLabel('Message in French').fill(`Maintenance ${message}`);
+    await dialog.getByLabel('Message in Spanish').fill(`Mantenimiento ${message}`);
     await dialog.getByRole('button', { name: 'Publish' }).click();
 
     const row = page.getByRole('row', { name: new RegExp(message) });
@@ -42,9 +43,11 @@ test.describe('announcements', () => {
     await expect(banner(page, message)).toHaveClass(/warning/);
 
     // The French translation follows the language switch, without asking again.
-    await page.getByRole('button', { name: 'FR', exact: true }).click();
+    await switchLanguage(page, 'fr');
     await expect(banner(page, `Maintenance ${message}`)).toBeVisible();
-    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await switchLanguage(page, 'es');
+    await expect(banner(page, `Mantenimiento ${message}`)).toBeVisible();
+    await switchLanguage(page, 'en');
 
     await banner(page, message).getByRole('button', { name: 'Dismiss' }).click();
     await expect(banner(page, message)).toHaveCount(0);

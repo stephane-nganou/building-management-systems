@@ -46,7 +46,7 @@ public class AnnouncementService {
     @Transactional
     public AnnouncementResponse create(AnnouncementRequest request) {
         Announcement announcement = new Announcement(request.kind(), request.messageEn(), request.messageFr(),
-                request.messageDe(), request.startsAt(), request.endsAt());
+                request.messageDe(), request.messageEs(), request.startsAt(), request.endsAt());
         return AnnouncementResponse.from(announcements.saveAndFlush(announcement));
     }
 
@@ -54,7 +54,7 @@ public class AnnouncementService {
     public AnnouncementResponse update(UUID id, AnnouncementRequest request) {
         Announcement announcement = require(id);
         announcement.change(request.kind(), request.messageEn(), request.messageFr(), request.messageDe(),
-                request.startsAt(), request.endsAt());
+                request.messageEs(), request.startsAt(), request.endsAt());
         // Flushed so the response carries the new updatedAt, which dismissals key on.
         return AnnouncementResponse.from(announcements.saveAndFlush(announcement));
     }

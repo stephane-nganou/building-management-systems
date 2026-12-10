@@ -372,6 +372,7 @@ export const fr: Messages = {
   'announcements.messageEn': 'Message en anglais',
   'announcements.messageFr': 'Message en français',
   'announcements.messageDe': 'Message en allemand',
+  'announcements.messageEs': 'Message en espagnol',
   'announcements.fallbackHint': 'Une traduction laissée vide affiche le texte anglais.',
   'announcements.startsAt': 'Afficher à partir du',
   'announcements.endsAt': 'Afficher jusqu’au',
@@ -486,7 +487,7 @@ export const fr: Messages = {
   'home.faq.a4':
     'Vous seul, et les assistants que vous invitez, dans la limite de ce que vous leur permettez.',
   'home.faq.q5': 'Quelles langues Hausbuch parle-t-il ?',
-  'home.faq.a5': 'Français, anglais et allemand, et vous pouvez changer à tout moment.',
+  'home.faq.a5': 'Français, anglais, allemand et espagnol, et vous pouvez changer à tout moment.',
   'home.contact.title': 'Nous écrire',
   'home.contact.lead':
     'Une question sur Hausbuch, ou sur un abonnement après votre mois gratuit ? Nous sommes là pour vous aider.',

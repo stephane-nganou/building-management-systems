@@ -213,6 +213,13 @@ under `backend/src/test/java/com/bms/`), a frontend path under
   The invoice PDF and generated lines are worded in the request's language; a
   refusal is a code. The languages are one list, and the system locale is
   never a fallback. (BM-4, BM-29, BM-36, `config/LocaleConfig.java::SUPPORTED`)
+- **A language lives in every layer, and is added to all of them at once**:
+  `i18n/<code>.ts`, `core/i18n.ts` and `public/preboot.js`; a
+  `messages_<code>.properties` with its `invoice.datePattern` and
+  `LocaleConfig.SUPPORTED`; the realm's `supportedLocales`, the theme's
+  `locales=` and its `messages_<code>.properties`; an announcement's
+  `message_<code>`; the phone's regenerated dictionaries and
+  `languageNames`. (BM-29, BM-56, `config/LocaleConfig.java::SUPPORTED`)
 - **Every `messages_xx.properties` holds the English keys**, tested. French
   uses the typographic apostrophe `’`, since `'` is MessageFormat's escape.
   (BM-29, BM-4, `i18n/MessageBundleParityTest.java`)
@@ -273,11 +280,13 @@ under `backend/src/test/java/com/bms/`), a frontend path under
 - **A background request carries `QUIET_UNAUTHORIZED`**, so a 401 leaves nobody
   signed in instead of navigating to the sign in page. (BM-25, BM-30,
   `core/auth.ts::QUIET_UNAUTHORIZED`)
-- **Every word is a key of the English dictionary**; French and German are
+- **Every word is a key of the English dictionary**; the other languages are
   typed `Record<MessageKey, string>`, so a missing key fails the build. The
   lookup is at runtime and the pipes are impure, so switching language needs
   no reload. A dictionary imports only types, with `import type`, so Node
-  can read it as data for the phone's. (BM-4, BM-40, `i18n/en.ts::MessageKey`)
+  can read it as data for the phone's. The one exception is each language's
+  own name in the switcher, the same whatever is in use
+  (`core/i18n.ts::LANGUAGE_NAMES`). (BM-4, BM-40, BM-56, `i18n/en.ts::MessageKey`)
 - **A refusal is stored as its key**, not its wording:
   `refusal(failure, fallback)` picks `errors.<code>` or the screen's fallback,
   and the `refusal` pipe words it, so it follows a language switch. (BM-36,

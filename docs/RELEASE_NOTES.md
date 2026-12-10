@@ -12,6 +12,10 @@ is forward only, so going back is safe only when the release ran none.
 
 ## Unreleased
 
+- Spanish (BM-56), addressed with "usted": every screen, the phone app, the
+  sign in page, the invoice PDF and announcements. The language switcher is
+  now a list of the languages by their own names. Migration `V12` adds the
+  announcements' Spanish message; the realm sync adds the locale on start.
 - An issued invoice's signature stays checkable after its certificate
   expires (BM-55): it is dated by a timestamp authority (PAdES B-T) and
   carries the certificates and OCSP answers to check it offline (B-LT).

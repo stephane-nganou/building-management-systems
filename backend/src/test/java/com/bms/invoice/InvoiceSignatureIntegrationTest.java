@@ -71,6 +71,7 @@ class InvoiceSignatureIntegrationTest extends AbstractIntegrationTest {
         assertThat(text(pdf(invoice, "en"))).contains("Digitally signed by Building Management on");
         assertThat(text(pdf(invoice, "fr"))).contains("Signée électroniquement par Building Management le");
         assertThat(text(pdf(invoice, "de"))).contains("Elektronisch signiert von Building Management am");
+        assertThat(text(pdf(invoice, "es"))).contains("Firmada electrónicamente por Building Management el");
     }
 
     private void assertSignedByUs(byte[] pdf) throws Exception {

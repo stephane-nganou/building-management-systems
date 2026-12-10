@@ -38,7 +38,7 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
     void aRefusalIsTheSameCodeAndEnglishMessageInEveryLanguage() throws Exception {
         UUID missing = UUID.randomUUID();
 
-        for (String language : List.of("en", "fr", "de-DE", "es-ES")) {
+        for (String language : List.of("en", "fr", "de-DE", "es-ES", "it")) {
             assertRefused(mockMvc.perform(get(Api.path("/buildings/") + missing).with(OWNER)
                             .header(HttpHeaders.ACCEPT_LANGUAGE, language)), HttpStatus.NOT_FOUND, "building_not_found")
                     .andExpect(jsonPath("$.error.message").value("Building not found"))
@@ -80,6 +80,35 @@ class LanguageIntegrationTest extends AbstractIntegrationTest {
         assertThat(pdfText(invoiceId, "en"))
                 .contains("15/03/2026")
                 .doesNotContain("15.03.2026");
+    }
+
+    /** Spanish, from a regional header: its accents read back out of the PDF as the letters they are. */
+    @Test
+    void anInvoiceCreatedInSpanishReadsInSpanish() throws Exception {
+        String building = scenario.createBuilding(OWNER, "Calle Mayor 5");
+        String apartment = scenario.createApartment(OWNER, building, "4A", "800.00");
+        String tenant = scenario.createTenant(OWNER, apartment, "García");
+
+        String body = """
+                {"tenantId":"%s","type":"RENT","periodStart":"2026-03-01","periodEnd":"2026-03-31",
+                 "issueDate":"2026-03-01","dueDate":"2026-03-15"}
+                """.formatted(tenant);
+        String created = mockMvc.perform(post(Api.path("/invoices")).with(OWNER)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "es-ES,es;q=0.9")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].description").value("Alquiler 4A"))
+                .andExpect(jsonPath("$.lines[0].unit").value("mes"))
+                .andExpect(jsonPath("$.lines[1].description").value("Anticipo de gastos comunes"))
+                .andReturn().getResponse().getContentAsString();
+
+        String invoiceId = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+
+        assertThat(pdfText(invoiceId, "es-ES"))
+                .contains("Factura de alquiler", "Facturado a", "Período de facturación", "Total a pagar")
+                .contains("Fecha de emisión", "Le rogamos que transfiera el total adeudado antes del 15/03/2026")
+                .contains("Alquiler 4A", "Anticipo de gastos comunes")
+                .doesNotContain("Total due");
     }
 
     /**

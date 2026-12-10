@@ -374,6 +374,7 @@ export const de: Messages = {
   'announcements.messageEn': 'Nachricht auf Englisch',
   'announcements.messageFr': 'Nachricht auf Französisch',
   'announcements.messageDe': 'Nachricht auf Deutsch',
+  'announcements.messageEs': 'Nachricht auf Spanisch',
   'announcements.fallbackHint':
     'Bleibt eine Übersetzung leer, zeigt diese Sprache den englischen Text.',
   'announcements.startsAt': 'Anzeigen ab',
@@ -488,7 +489,7 @@ export const de: Messages = {
   'home.faq.q4': 'Wer kann meine Daten sehen?',
   'home.faq.a4': 'Nur Sie und die Assistenz, die Sie einladen, im Rahmen dessen, was Sie erlauben.',
   'home.faq.q5': 'Welche Sprachen spricht Hausbuch?',
-  'home.faq.a5': 'Deutsch, Englisch und Französisch, und Sie können jederzeit wechseln.',
+  'home.faq.a5': 'Deutsch, Englisch, Französisch und Spanisch, und Sie können jederzeit wechseln.',
   'home.contact.title': 'Kontakt',
   'home.contact.lead':
     'Eine Frage zu Hausbuch oder zu einem Abonnement nach Ihrem Gratismonat? Wir helfen gern.',

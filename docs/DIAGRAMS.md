@@ -686,7 +686,7 @@ flowchart TB
     use --> hdr["acceptLanguageInterceptor<br/>Accept-Language on every request"]
     use --> uilocales["keycloak.login({ locale })<br/>ui_locales on the sign in page"]
 
-    hdr --> resolver["AcceptHeaderLocaleResolver<br/>supported: en, fr, de; default en"]
+    hdr --> resolver["AcceptHeaderLocaleResolver<br/>supported: en, fr, de, es; default en"]
     resolver --> msgs["Messages.get(code, args)<br/>messages.properties / _fr / _de"]
     use --> errwords["errors.* keys in the dictionaries<br/>a refusal worded by its code"]
     msgs --> lines["Generated invoice lines,<br/>stored once at creation"]
@@ -1138,6 +1138,7 @@ erDiagram
         varchar message_en "required"
         varchar message_fr "null falls back to English"
         varchar message_de "null falls back to English"
+        varchar message_es "null falls back to English"
         timestamptz starts_at
         timestamptz ends_at "shown until just before"
         timestamptz created_at

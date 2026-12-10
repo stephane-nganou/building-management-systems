@@ -155,7 +155,7 @@
   color: color-mix(in srgb, var(--dusk-ink) 56%, transparent);
 }
 
-/* Three languages and a long "Sign out" do not always share the rail's width. */
+/* The language select and a long "Sign out" do not always share the rail's width. */
 .foot-row {
   display: flex;
   flex-wrap: wrap;
@@ -164,21 +164,20 @@
   gap: var(--space-8);
 }
 
-.spine-foot .languages {
+.spine-foot select.language-select {
   border-color: var(--dusk-tint-4);
+  background: transparent;
+  color: var(--dusk-ink);
 }
 
-.spine-foot button.language {
-  color: color-mix(in srgb, var(--dusk-ink) 60%, transparent);
+.spine-foot select.language-select:hover {
+  border-color: var(--dusk-bright);
 }
 
-.spine-foot button.language:hover {
-  color: var(--dusk-bright);
-}
-
-.spine-foot button.language.on {
-  color: var(--night);
-  background: var(--dusk-ink);
+/* The open list is drawn by the system on a light ground. */
+.spine-foot select.language-select option {
+  color: var(--ink);
+  background: var(--surface);
 }
 
 .spine-foot button.swatch {

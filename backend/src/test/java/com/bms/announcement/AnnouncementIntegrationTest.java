@@ -92,14 +92,15 @@ class AnnouncementIntegrationTest extends AbstractIntegrationTest {
     void aBlankTranslationIsNoTranslation() throws Exception {
         String body = """
                 {"kind":"INFO","messageEn":"New reports","messageFr":"  ","messageDe":" Neue Berichte ",
-                 "startsAt":"%s","endsAt":"%s"}
+                 "messageEs":"Nuevos informes","startsAt":"%s","endsAt":"%s"}
                 """.formatted(NOW, NOW.plus(Duration.ofHours(1)));
 
         mockMvc.perform(post(Api.path("/admin/announcements")).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messageFr").doesNotExist())
-                .andExpect(jsonPath("$.messageDe").value("Neue Berichte"));
+                .andExpect(jsonPath("$.messageDe").value("Neue Berichte"))
+                .andExpect(jsonPath("$.messageEs").value("Nuevos informes"));
     }
 
     @Test

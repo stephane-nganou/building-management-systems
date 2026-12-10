@@ -7,7 +7,7 @@
   var theme = localStorage.getItem('bms.theme');
   document.documentElement.dataset.theme = themes.indexOf(theme) >= 0 ? theme : 'classic';
   // As initialLanguage: the stored choice, else the browser's, else English.
-  var languages = ['en', 'fr', 'de'];
+  var languages = ['en', 'fr', 'de', 'es'];
   var stored = localStorage.getItem('bms.language');
   var browser = navigator.language.slice(0, 2).toLowerCase();
   document.documentElement.lang =
