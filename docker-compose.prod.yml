@@ -88,7 +88,7 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
     restart: unless-stopped
     <<: *hardened
     logging: *logging
@@ -136,7 +136,7 @@ services:
   # Applies the realm export on every start, and seeds the one administrator a
   # new realm needs. It runs once and exits.
   keycloak-sync:
-    image: node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+    image: node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
     <<: *hardened
     logging: *logging
     command: ["node", "/app/scripts/sync-realm.mjs"]
