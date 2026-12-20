@@ -64,7 +64,7 @@ services:
       - keycloak
 
   postgres:
-    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
     <<: *hardened
     # The entrypoint starts as root: on a fresh volume it hands the data
@@ -88,7 +88,7 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
     restart: unless-stopped
     <<: *hardened
     logging: *logging
@@ -136,7 +136,7 @@ services:
   # Applies the realm export on every start, and seeds the one administrator a
   # new realm needs. It runs once and exits.
   keycloak-sync:
-    image: node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+    image: node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
     <<: *hardened
     logging: *logging
     command: ["node", "/app/scripts/sync-realm.mjs"]
@@ -247,7 +247,7 @@ services:
   # and its container actions and shell stay off, as they are by default. The
   # socket is mounted read only, but that does not limit the Docker API.
   logs:
-    image: amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b0bcb7cfa8df569f56d
+    image: amir20/dozzle:v11.6.3@sha256:c72706ef053551396484a067536a9784a1815e80f061c7e57aecdb366932a712
     restart: unless-stopped
     <<: *hardened
     logging: *logging
